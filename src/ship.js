@@ -82,7 +82,7 @@ export const TYPES = {
   // 10 m: a fast packet boat, a long cabin over a slim hold, one gun
   courier: { name: "COURIER", fac: "nomads", len: 10, w: 78, h: 44, armor: 1, sag: 1, deck: [0.24, 0.8],
     sec: [[0, 0.08, 0.44, 0.3, 0.66, 0.76], [0.08, 0.5, 0.3, 0.25, 0.76, 0.8], [0.5, 0.86, 0.25, 0.25, 0.8, 0.78], [0.86, 1, 0.25, 0.48, 0.78, 0.6, 1]], bells: [0.5],
-    rows: [[["engine", 0.23], ["reactor", 0.09], ["weapons", 0.08], ["cargo", 0.1], ["bridge", 0.5]]], blocks: [[0.16, 0.36, 3, 1, 2]], fin: 7, guns: [[0.38, "top", "cannon"]] },
+    rows: [[["engine", 0.2], ["reactor", 0.16], ["weapons", 0.07], ["cargo", 0.07], ["bridge", 0.5]]], blocks: [[0.16, 0.36, 3, 1, 2]], fin: 7, guns: [[0.38, "top", "cannon"]] },
   // 13 m: a stout pusher, a big engine block aft, landing skids
   tug: { name: "TUG", fac: "pirates", len: 13, w: 101, h: 50, armor: 1, sag: 1, deck: [0.22, 0.8],
     sec: [[0, 0.1, 0.42, 0.24, 0.68, 0.8], [0.1, 0.66, 0.24, 0.22, 0.8, 0.82], [0.66, 1, 0.22, 0.5, 0.82, 0.62, 1]], bells: [0.3, 0.7],
