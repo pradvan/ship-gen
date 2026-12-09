@@ -275,7 +275,7 @@ var TYPES = {
     skids: [[0.48, 0.74, 3]],
     guns: []
   },
-  // 15 m: a dogfighter, a gun on her back and one under, a pod over her engines
+  // 15 m: a dogfighter, a gun on her back and one under, a pod over her engines, a small hold for what she takes
   fighter: {
     name: "FIGHTER",
     fac: "pirates",
@@ -287,7 +287,7 @@ var TYPES = {
     deck: [0.26, 0.76],
     sec: [[0, 0.08, 0.42, 0.3, 0.64, 0.74], [0.08, 0.55, 0.3, 0.26, 0.74, 0.76], [0.55, 0.76, 0.26, 0.26, 0.76, 0.74], [0.76, 1, 0.26, 0.5, 0.74, 0.58, 1]],
     bells: [0.5],
-    rows: [[["engine", 0.22], ["reactor", 0.15], ["weapons", 0.2], ["bridge", 0.43]]],
+    rows: [[["engine", 0.2], ["reactor", 0.13], ["cargo", 0.14], ["weapons", 0.15], ["bridge", 0.38]]],
     blocks: [[0.3, 0.5, 4, 2, 3]],
     under: [[0.26, 0.46, 3, 1, 2]],
     pods: [[0, 0.22, 2, 6, "top"]],
