@@ -1,0 +1,1671 @@
+// ship-gen (github.com/pradvan/ship-gen): copy this file into a game, do not edit it there
+
+// src/view.js
+var D2R = Math.PI / 180;
+function makeView(s, A, ex, ey) {
+  const w = s.w, h = s.h, B = s.beam || 0, a = A * D2R, sn = Math.sin(a), cs = Math.cos(a), asn = Math.abs(sn), acs = Math.abs(cs), cx = ex + w / 2, hz = s.hz;
+  const total = w * asn + B * acs, x0 = cx - total / 2, flip = sn < 0, sideW = asn > 0.2 ? Math.round(w * asn) : 0, t = Math.max(0.5, asn / 2);
+  const X = (x, zc) => cx + (x - w / 2) * sn + zc * cs;
+  const half = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    return hz && xi >= 0 && yi >= 0 && xi < w && yi < h ? hz[yi * w + xi] : 0;
+  };
+  const v = {
+    s,
+    A,
+    flip,
+    sideW,
+    endW: 0,
+    end: null,
+    x0,
+    y0: ey,
+    ex,
+    ey,
+    sideX: x0,
+    cx,
+    sn,
+    cs,
+    w,
+    h,
+    B,
+    total,
+    /** A point of her side picture (ship pixels) to the plane; z: how far across her beam (0 to B, default her centre line), kept inside her there. */
+    at(x, y, z) {
+      const hw = z == null ? 0 : half(x, y);
+      return [X(x, z == null ? 0 : Math.max(-hw, Math.min(hw, z - B / 2))), ey + y];
+    },
+    /** The plane x of side column x, on her centre line. */
+    sx(x) {
+      return X(x, 0);
+    },
+    /** A plane point to her own pixels: { face: "side", x, y }, the nearest slice of her drawn there. Off her, the point carried on along her length. */
+    toLocal(px, py) {
+      const y = py - ey, yi = Math.floor(y), geo = asn > 0.15 ? (px - cx) / sn + w / 2 : (px - cx) * cs < 0 ? -2 : w + 1;
+      if (acs < 0.02 || !hz || yi < 0 || yi >= h) return { face: "side", x: geo, y };
+      const W = 2 * Math.ceil(total / 2 + 2) + (w & 1), q = Math.floor(px - (cx - W / 2)), img = s.img;
+      for (let k = 0; k < w; k++) {
+        const x = cs > 0 ? k : w - 1 - k, p = yi * w + x;
+        if (!img[p * 4 + 3]) continue;
+        const xc = W / 2 + (x + 0.5 - w / 2) * sn, hf = hz[p] * acs + t, x1 = Math.round(xc - hf);
+        if (q >= x1 && q < Math.max(x1 + 1, Math.round(xc + hf))) return { face: "side", x: x + 0.5, y };
+      }
+      return { face: "side", x: geo, y };
+    },
+    /** The reverse of toLocal. */
+    toPlane(face, x, y) {
+      return [X(x, 0), ey + y];
+    }
+  };
+  return v;
+}
+function project(s, A, into) {
+  const { w, h, img, hz } = s, B = s.beam || 0, a = A * D2R, sn = Math.sin(a), cs = Math.cos(a), asn = Math.abs(sn), acs = Math.abs(cs), t = Math.max(0.5, asn / 2);
+  const W = 2 * Math.ceil((w * asn + B * acs) / 2 + 2) + (w & 1), n = W * h, o = into && into.W === W && into.h === h ? into : { W, h, data: new Uint8ClampedArray(n * 4), c: W / 2 };
+  const d = o.data, u32 = o.u32 || (o.u32 = new Uint32Array(d.buffer, d.byteOffset, n)), src = new Uint32Array(img.buffer, img.byteOffset, w * h);
+  u32.fill(0);
+  o.A = A;
+  o.work = 0;
+  if (acs < 0.02) {
+    const off = (W - w) / 2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) u32[y * W + off + (sn < 0 ? w - 1 - x : x)] = src[y * w + x];
+    return o;
+  }
+  let work = 0;
+  for (let k = w - 1; k >= 0; k--) {
+    const x = cs > 0 ? w - 1 - k : k, xc = W / 2 + (x + 0.5 - w / 2) * sn;
+    for (let y = 0; y < h; y++) {
+      const p = y * w + x, c = src[p];
+      if (!(c >>> 24)) continue;
+      const hf = hz[p] * acs + t, x1 = Math.round(xc - hf), x2 = Math.max(x1 + 1, Math.round(xc + hf)), row = y * W;
+      if (x2 - x1 < 3) {
+        for (let q2 = x1; q2 < x2; q2++) if (!u32[row + q2]) u32[row + q2] = c;
+        continue;
+      }
+      if (!u32[row + x1]) u32[row + x1] = c;
+      if (!u32[row + x2 - 1]) u32[row + x2 - 1] = c;
+      let q = x1 + 1;
+      const qe = x2 - 1;
+      while (q < qe && u32[row + q]) q++;
+      if (q >= qe) continue;
+      let ci = c;
+      for (let j = Math.round(3 * acs); j > 0; j--) {
+        const xi = x + (cs > 0 ? j : -j);
+        if (xi >= 0 && xi < w && src[p + xi - x] >>> 24) {
+          ci = src[p + xi - x];
+          break;
+        }
+      }
+      const r = ci & 255, g = ci >> 8 & 255, b = ci >> 16 & 255;
+      for (; q < qe; q++) {
+        if (u32[row + q]) continue;
+        work++;
+        const u = (q + 0.5 - xc) / hf, m = 1 - acs * (0.3 * u + 0.14 * u * u), R = Math.min(255, r * m), G = Math.min(255, g * m), Bl = Math.min(255, b * m);
+        u32[row + q] = 4278190080 | Bl << 16 | G << 8 | R;
+      }
+    }
+  }
+  o.work = work;
+  return o;
+}
+function prepEnds(s, part) {
+  s.beam = Math.max(12, Math.round(s.h * 0.6));
+  hzOf(s, part);
+  const by = {};
+  for (const q of s.turrets) {
+    const n = (by[q.side] = (by[q.side] | 0) + 1) - 1;
+    q.z = s.beam / 2 + (n % 3 - 1) * s.beam * 0.28;
+  }
+}
+function hzOf(s, part) {
+  const { w, h } = s, B = s.beam, hz = s.hz = new Float32Array(w * h), A = new Int16Array(w).fill(-1), Z = new Int16Array(w).fill(-1), orig = (p) => s.plate0[p] || s.inner[p] || s.frame[p];
+  let maxHr = 1;
+  for (let x = 0; x < w; x++) {
+    for (let y = 0; y < h; y++) {
+      const p = y * w + x;
+      if (orig(p) && (!part || part[p] === 1)) {
+        if (A[x] < 0) A[x] = y;
+        Z[x] = y;
+      }
+    }
+    if (A[x] >= 0) maxHr = Math.max(maxHr, (Z[x] - A[x] + 1) / 2);
+  }
+  const K = B / 2 / maxHr, round = (y, a, b) => {
+    const hr = (b - a + 1) / 2, t = (y + 0.5 - (a + b + 1) / 2) / hr;
+    return Math.max(1.5, K * hr * Math.sqrt(Math.max(0, 1 - t * t)));
+  };
+  for (let x = 0; x < w; x++) {
+    const hull = A[x] >= 0, hrc = hull ? (Z[x] - A[x] + 1) / 2 : maxHr * 0.5;
+    for (let y = 0; y < h; y++) {
+      const p = y * w + x;
+      if (!orig(p)) continue;
+      const pt = part ? part[p] : 1;
+      if (hull && y >= A[x] && y <= Z[x] && (pt === 1 || !part)) {
+        hz[p] = round(y, A[x], Z[x]);
+        continue;
+      }
+      if (pt === 3) {
+        hz[p] = 1.2;
+        continue;
+      }
+      if (pt === 2 || pt === 5) {
+        hz[p] = Math.max(2, 0.5 * K * hrc);
+        continue;
+      }
+      let a = y, b = y;
+      while (a > 0 && orig(p - (y - a + 1) * w) && !(hull && a - 1 >= A[x] && a - 1 <= Z[x])) a--;
+      while (b < h - 1 && orig(p + (b - y + 1) * w) && !(hull && b + 1 >= A[x] && b + 1 <= Z[x])) b++;
+      hz[p] = round(y, a, b);
+    }
+  }
+}
+
+// src/ship.js
+function mulberry(a) {
+  return () => {
+    a = a + 1831565813 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+var hash = (x, y, s = 0) => {
+  let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177);
+  h ^= h >>> 13;
+  h = Math.imul(h, 1103515245);
+  return ((h ^ h >>> 16) >>> 0) / 4294967296;
+};
+var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+var dith = (x, y) => (BAYER[y & 3][x & 3] + 0.5) / 16;
+var rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+var FACTIONS = {
+  settlers: { name: "settlers", hull: ["#0d130f", "#1b281e", "#2f4233", "#4a634d", "#6d8a6c", "#9cb894", "#d8e8cc"], accent: ["#3d2a0c", "#d08a2a", "#ffd07a"], win: "#fff2b0", family: "round", glass: "bubble", door: "plug" },
+  corp: { name: "corp", hull: ["#0a0e1a", "#161f33", "#24324e", "#394e70", "#587398", "#86a2c0", "#c8dcea"], accent: ["#6a2a14", "#c8541e", "#ffa050"], win: "#ffe9a8", family: "straight", glass: "raked", door: "blast" },
+  pirates: { name: "pirates", hull: ["#140b0e", "#2b1517", "#4a211c", "#6e3324", "#965032", "#c07a4c", "#eab884"], accent: ["#3a3a30", "#8a8a70", "#e8e4c0"], win: "#7dffd8", family: "round", glass: "bands", door: "iris" },
+  cult: { name: "cult", hull: ["#08070d", "#13111b", "#201d2c", "#322e42", "#4b465e", "#6f6a84", "#a29eb4"], accent: ["#5a0f1c", "#b01e2c", "#ff5a48"], win: "#ff8a6a", family: "round", glass: "slit", door: "iris" },
+  nomads: { name: "nomads", hull: ["#12100a", "#272213", "#433a1f", "#655a2e", "#8c7f44", "#b6a868", "#e6da9c"], accent: ["#17404a", "#2e7a84", "#7fd4d0"], win: "#ffd98a", family: "straight", glass: "bomber", door: "blast" },
+  independent: { name: "independent", hull: ["#0b0c0e", "#17191d", "#272b31", "#3b4048", "#555c66", "#7b838e", "#b3bac2"], accent: ["#3a2e08", "#c8a020", "#f4dc6a"], win: "#fff2b0", family: "straight", glass: "plain", door: "double" }
+};
+var FACTION_ALIAS = { merc: "independent", mercenaries: "independent" };
+var PX_PER_M = 7.8;
+var COCKPIT = { len: Math.round(4.5 * PX_PER_M), tall: Math.round(2.5 * PX_PER_M) };
+var GLASS = {
+  bubble: { cols: [0, 0.2, 0.4, 0.62, 1.01], rows: [0, 0.28, 1.01], noseRows: [0, 0.24, 1.01], r: 2.2, sill: 0.62 },
+  // roof lights over tall side windows, a bubble front
+  raked: { cols: [0, 0.22, 0.44, 0.66, 1.01], rows: [0, 0.5, 1.01], r: 0, rake: 0.14, sill: 0.56 },
+  // panes two high, raked aft
+  plain: { cols: [0, 0.25, 0.5, 0.75, 1.01], rows: [0, 0.5, 1.01], r: 0, sill: 0.56 },
+  // two by two, upright
+  bands: { cols: [0, 0.18, 0.36, 0.56, 1.01], rows: [0, 0.22, 0.62, 1.01], noseRows: [0, 0.22, 1.01], r: 1.6, sill: 0.56 },
+  // rounded bands: a roof row and two rows down her side
+  slit: { cols: [0, 0.3, 0.6, 1.01], rows: [0, 0.35, 1.01], noseRows: [0, 0.35, 1.01], r: 1.2, sill: 0.34 },
+  // narrow dark bands, little glass
+  bomber: { polar: true, fx: -7, rings: [0, 22, 36, 49, 65], sect: [0.5, 0.74, 0.84, 0.91, 0.96, 1.01], sill: 0.62 }
+  // a bomber's nose: frames fanning back from the tip, crossed by hoops (px at scale 1)
+};
+var smoothSec = (sec, n = 6) => sec.flatMap(([t0, t1, a0, a1, b0, b1, cap]) => a0 === a1 && b0 === b1 ? [[t0, t1, a0, a1, b0, b1]] : Array.from({ length: n }, (_, q) => {
+  const f = (u) => cap ? 1 - Math.sqrt(1 - u * u) : u * u * (3 - 2 * u), u0 = f(q / n), u1 = f((q + 1) / n);
+  return [t0 + (t1 - t0) * q / n, t0 + (t1 - t0) * (q + 1) / n, a0 + (a1 - a0) * u0, a0 + (a1 - a0) * u1, b0 + (b1 - b0) * u0, b0 + (b1 - b0) * u1];
+}));
+function scaled(sp, k) {
+  if (k === 1) return sp;
+  const d = (a, idx) => a && a.map((q) => q.map((v, i) => idx.includes(i) && typeof v === "number" ? v * k : v));
+  return { ...sp, w: sp.w * k, h: sp.h * k, blocks: d(sp.blocks, [2, 3, 4]), under: d(sp.under, [2, 3, 4]), pods: d(sp.pods, [2, 3]), cont: d(sp.cont, [2]), skids: d(sp.skids, [2]), fin: sp.fin && sp.fin * k, sag: sp.sag != null ? sp.sag * k : sp.sag, skeg: sp.skeg != null ? sp.skeg * k : sp.skeg };
+}
+var ROOMS = {
+  bridge: { label: "BRIDGE", crewed: true },
+  reactor: { label: "REACTOR", crewed: false },
+  engine: { label: "ENGINE", crewed: false },
+  weapons: { label: "GUNS", crewed: true },
+  fuel: { label: "FUEL", crewed: false },
+  cargo: { label: "CARGO", crewed: false },
+  crew: { label: "CREW", crewed: true }
+};
+var TYPES = {
+  // 8 m: a cab-forward pod, the cockpit half the ship, a hold and the reactor behind it
+  shuttle: {
+    name: "SHUTTLE",
+    fac: "settlers",
+    len: 8,
+    w: 62,
+    h: 40,
+    armor: 1,
+    sag: 1,
+    deck: [0.2, 0.82],
+    sec: [[0, 0.1, 0.44, 0.31, 0.66, 0.76], [0.1, 0.32, 0.31, 0.2, 0.76, 0.82], [0.32, 0.7, 0.2, 0.2, 0.82, 0.82], [0.7, 1, 0.2, 0.52, 0.82, 0.6, 1]],
+    bells: [0.5],
+    rows: [[["engine", 0.14], ["reactor", 0.09], ["cargo", 0.1], ["bridge", 0.67]]],
+    skids: [[0.3, 0.76, 3]],
+    fin: 6,
+    skeg: 0,
+    guns: []
+  },
+  // 10 m: a fast packet boat, a long cabin over a slim hold, one gun
+  courier: {
+    name: "COURIER",
+    fac: "nomads",
+    len: 10,
+    w: 78,
+    h: 44,
+    armor: 1,
+    sag: 1,
+    deck: [0.24, 0.8],
+    sec: [[0, 0.08, 0.44, 0.3, 0.66, 0.76], [0.08, 0.5, 0.3, 0.25, 0.76, 0.8], [0.5, 0.86, 0.25, 0.25, 0.8, 0.78], [0.86, 1, 0.25, 0.48, 0.78, 0.6, 1]],
+    bells: [0.5],
+    rows: [[["engine", 0.13], ["reactor", 0.1], ["weapons", 0.1], ["cargo", 0.12], ["bridge", 0.55]]],
+    blocks: [[0.16, 0.36, 3, 1, 2]],
+    fin: 7,
+    guns: [[0.33, "top", "cannon"]]
+  },
+  // 13 m: a stout pusher, a big engine block aft, landing skids
+  tug: {
+    name: "TUG",
+    fac: "pirates",
+    len: 13,
+    w: 101,
+    h: 50,
+    armor: 1,
+    sag: 1,
+    deck: [0.22, 0.8],
+    sec: [[0, 0.1, 0.42, 0.24, 0.68, 0.8], [0.1, 0.66, 0.24, 0.22, 0.8, 0.82], [0.66, 1, 0.22, 0.5, 0.82, 0.62, 1]],
+    bells: [0.3, 0.7],
+    rows: [[["engine", 0.28], ["reactor", 0.12], ["cargo", 0.18], ["bridge", 0.42]]],
+    blocks: [[0.08, 0.26, 6, 2, 2]],
+    under: [[0.3, 0.56, 3, 2, 2]],
+    skids: [[0.48, 0.74, 3]],
+    guns: []
+  },
+  // 15 m: a dogfighter, a gun on her back and one under, a pod over her engines
+  fighter: {
+    name: "FIGHTER",
+    fac: "pirates",
+    len: 15,
+    w: 117,
+    h: 50,
+    armor: 1,
+    sag: 1,
+    deck: [0.26, 0.76],
+    sec: [[0, 0.08, 0.42, 0.3, 0.64, 0.74], [0.08, 0.55, 0.3, 0.26, 0.74, 0.76], [0.55, 0.76, 0.26, 0.26, 0.76, 0.74], [0.76, 1, 0.26, 0.5, 0.74, 0.58, 1]],
+    bells: [0.5],
+    rows: [[["engine", 0.22], ["reactor", 0.15], ["weapons", 0.2], ["bridge", 0.43]]],
+    blocks: [[0.3, 0.5, 4, 2, 3]],
+    under: [[0.26, 0.46, 3, 1, 2]],
+    pods: [[0, 0.22, 2, 6, "top"]],
+    fin: 9,
+    guns: [[0.4, "top", "cannon"], [0.5, "bot", "cannon"]]
+  },
+  // 19 m: fast and well armed for her size, pods above and below
+  interceptor: {
+    name: "INTERCEPTOR",
+    fac: "corp",
+    len: 19,
+    w: 148,
+    h: 56,
+    armor: 2,
+    sag: 1,
+    deck: [0.28, 0.74],
+    sec: [[0, 0.05, 0.38, 0.28, 0.66, 0.74], [0.05, 0.6, 0.28, 0.26, 0.74, 0.76], [0.6, 0.88, 0.26, 0.26, 0.76, 0.72], [0.88, 1, 0.26, 0.46, 0.72, 0.58]],
+    bells: [0.35, 0.7],
+    rows: [[["engine", 0.2], ["reactor", 0.15], ["weapons", 0.17], ["crew", 0.16], ["bridge", 0.32]]],
+    blocks: [[0.4, 0.6, 5, 3, 4]],
+    pods: [[0, 0.18, 3, 6, "top"], [0, 0.18, 3, 6, "bot"]],
+    fin: 10,
+    guns: [[0.34, "top", "cannon"], [0.6, "bot", "cannon"], [0.72, "top", "missile"]]
+  },
+  // 20 m: a working boat with boxes lashed on her back, unarmed
+  hauler: {
+    name: "HAULER",
+    fac: "pirates",
+    len: 20,
+    w: 156,
+    h: 70,
+    armor: 1,
+    sag: 2,
+    deck: [0.3, 0.78],
+    sec: [[0, 0.07, 0.42, 0.3, 0.7, 0.78], [0.07, 0.8, 0.3, 0.3, 0.78, 0.78], [0.8, 1, 0.3, 0.52, 0.78, 0.6, 1]],
+    bells: [0.3, 0.7],
+    rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.22], ["cargo", 0.2], ["bridge", 0.28]]],
+    cont: [[0.1, 0.42, 8, "top"], [0.46, 0.68, 8, "top"]],
+    mast: 0.7,
+    guns: []
+  },
+  // 21 m: a raider, a deckhouse and a gun tower, a pod over her stern
+  gunship: {
+    name: "GUNSHIP",
+    fac: "pirates",
+    len: 21,
+    w: 164,
+    h: 66,
+    armor: 1,
+    sag: 2,
+    deck: [0.28, 0.76],
+    sec: [[0, 0.08, 0.4, 0.28, 0.68, 0.76], [0.08, 0.5, 0.28, 0.27, 0.76, 0.78], [0.5, 0.8, 0.27, 0.27, 0.78, 0.74], [0.8, 1, 0.27, 0.5, 0.74, 0.58, 1]],
+    bells: [0.35, 0.7],
+    rows: [[["engine", 0.18], ["fuel", 0.1], ["reactor", 0.14], ["weapons", 0.16], ["cargo", 0.14], ["bridge", 0.28]]],
+    blocks: [[0.4, 0.6, 6, 2, 4], [0.45, 0.55, 10, 1, 3]],
+    under: [[0.3, 0.6, 4, 2, 3]],
+    pods: [[0, 0.2, 3, 7, "top"]],
+    mast: 0.5,
+    guns: [[0.32, "top", "cannon"], [0.5, "bot", "cannon"]]
+  },
+  // 26 m: two decks of hold, boxes on her back and under her belly, a missile rack
+  freighter: {
+    name: "FREIGHTER",
+    fac: "nomads",
+    len: 26,
+    w: 203,
+    h: 100,
+    armor: 1,
+    sag: 0,
+    deck: [0.29, 0.74],
+    sec: [[0, 0.05, 0.38, 0.29, 0.66, 0.74], [0.05, 0.88, 0.29, 0.29, 0.74, 0.74], [0.88, 0.96, 0.29, 0.36, 0.74, 0.65], [0.96, 1, 0.36, 0.46, 0.65, 0.56]],
+    bells: [0.3, 0.7],
+    rows: [[["engine", 0.17], ["reactor", 0.14], ["crew", 0.2], ["weapons", 0.15], ["cargo", 0.12], ["bridge", 0.22]], [["engine", 0.17], ["fuel", 0.12], ["cargo", 0.26], ["cargo", 0.25], ["cargo", 0.2]]],
+    cont: [[0.12, 0.42, 10, "top"], [0.5, 0.72, 10, "top"], [0.14, 0.7, 9, "bot"]],
+    mast: 0.76,
+    guns: [[0.47, "top", "cannon"], [0.8, "bot", "missile"]]
+  },
+  // 27 m: two decks, a faceted hull with chamfered ends, a deckhouse and sensor tower amidships
+  corvette: {
+    name: "CORVETTE",
+    fac: "corp",
+    len: 27,
+    w: 211,
+    h: 96,
+    armor: 2,
+    sag: 2,
+    deck: [0.29, 0.75],
+    sec: [[0, 0.04, 0.37, 0.29, 0.67, 0.75], [0.04, 0.5, 0.29, 0.29, 0.75, 0.75], [0.5, 0.53, 0.29, 0.31, 0.75, 0.74], [0.53, 0.92, 0.31, 0.31, 0.74, 0.72], [0.92, 0.975, 0.31, 0.38, 0.72, 0.64], [0.975, 1, 0.38, 0.47, 0.64, 0.56]],
+    bells: [0.3, 0.7],
+    rows: [[["engine", 0.17], ["reactor", 0.15], ["weapons", 0.15], ["crew", 0.18], ["cargo", 0.15], ["bridge", 0.2]], [["engine", 0.17], ["fuel", 0.13], ["cargo", 0.18], ["crew", 0.2], ["weapons", 0.32]]],
+    blocks: [[0.4, 0.6, 7, 3, 4], [0.45, 0.55, 13, 1, 3], [0.7, 0.76, 3, 1, 2]],
+    under: [[0.36, 0.58, 4, 2, 2], [0.2, 0.3, 3, 1, 1]],
+    pods: [[0, 0.2, 3, 7, "top"], [0, 0.2, 3, 7, "bot"]],
+    mast: 0.5,
+    guns: [[0.26, "top", "cannon"], [0.66, "top", "beam"], [0.62, "bot", "cannon"]]
+  },
+  // 30 m: a gun platform, four guns, a tower aft of her middle, a pod under her stern
+  destroyer: {
+    name: "DESTROYER",
+    fac: "corp",
+    len: 30,
+    w: 234,
+    h: 104,
+    armor: 2,
+    sag: 2,
+    deck: [0.27, 0.76],
+    sec: [[0, 0.04, 0.36, 0.28, 0.68, 0.76], [0.04, 0.45, 0.28, 0.26, 0.76, 0.78], [0.45, 0.5, 0.26, 0.29, 0.78, 0.76], [0.5, 0.92, 0.29, 0.29, 0.76, 0.73], [0.92, 0.975, 0.29, 0.37, 0.73, 0.64], [0.975, 1, 0.37, 0.46, 0.64, 0.56]],
+    bells: [0.3, 0.7],
+    rows: [[["engine", 0.17], ["weapons", 0.16], ["crew", 0.15], ["weapons", 0.16], ["cargo", 0.14], ["bridge", 0.22]], [["engine", 0.17], ["fuel", 0.13], ["reactor", 0.2], ["weapons", 0.2], ["cargo", 0.3]]],
+    blocks: [[0.56, 0.76, 8, 2, 5], [0.6, 0.7, 14, 1, 3], [0.2, 0.42, 4, 2, 2]],
+    under: [[0.3, 0.56, 5, 2, 3]],
+    pods: [[0, 0.17, 3, 8, "bot"]],
+    fin: 12,
+    mast: 0.65,
+    guns: [[0.25, "top", "cannon"], [0.48, "top", "cannon"], [0.44, "bot", "missile"], [0.66, "bot", "cannon"]]
+  },
+  // 30 m: tanks below and behind, unarmed, a long blister under her belly
+  tanker: {
+    name: "TANKER",
+    fac: "nomads",
+    len: 30,
+    w: 234,
+    h: 92,
+    armor: 1,
+    sag: 2,
+    deck: [0.3, 0.76],
+    sec: [[0, 0.05, 0.4, 0.3, 0.68, 0.76], [0.05, 0.88, 0.3, 0.3, 0.76, 0.76], [0.88, 0.96, 0.3, 0.37, 0.76, 0.66], [0.96, 1, 0.37, 0.46, 0.66, 0.56]],
+    bells: [0.3, 0.7],
+    rows: [[["engine", 0.17], ["reactor", 0.13], ["crew", 0.14], ["fuel", 0.2], ["fuel", 0.16], ["bridge", 0.2]], [["engine", 0.17], ["fuel", 0.21], ["fuel", 0.21], ["fuel", 0.21], ["cargo", 0.2]]],
+    blocks: [[0.2, 0.3, 4, 1, 1], [0.44, 0.54, 4, 1, 1]],
+    under: [[0.12, 0.72, 6, 3, 4]],
+    mast: 0.76,
+    guns: []
+  },
+  // 33 m: ore and bulk in two decks, boxes on her back and belly, one gun
+  bulker: {
+    name: "BULKER",
+    fac: "settlers",
+    len: 33,
+    w: 257,
+    h: 112,
+    armor: 1,
+    sag: 0,
+    deck: [0.3, 0.76],
+    sec: [[0, 0.06, 0.4, 0.3, 0.68, 0.76], [0.06, 0.9, 0.3, 0.3, 0.76, 0.76], [0.9, 1, 0.3, 0.5, 0.76, 0.6, 1]],
+    bells: [0.25, 0.5, 0.75],
+    rows: [[["engine", 0.16], ["reactor", 0.12], ["crew", 0.14], ["weapons", 0.12], ["cargo", 0.26], ["bridge", 0.2]], [["engine", 0.16], ["fuel", 0.1], ["cargo", 0.26], ["cargo", 0.26], ["cargo", 0.22]]],
+    cont: [[0.08, 0.4, 12, "top"], [0.5, 0.74, 12, "top"], [0.1, 0.74, 11, "bot"]],
+    mast: 0.78,
+    guns: [[0.48, "top", "cannon"]]
+  },
+  // 35 m: a line warship, an armour belt, five guns, pods above and below
+  frigate: {
+    name: "FRIGATE",
+    fac: "corp",
+    len: 35,
+    w: 273,
+    h: 112,
+    armor: 3,
+    sag: 2,
+    deck: [0.27, 0.77],
+    sec: [[0, 0.04, 0.38, 0.3, 0.66, 0.76], [0.04, 0.24, 0.3, 0.3, 0.76, 0.76], [0.24, 0.28, 0.3, 0.27, 0.76, 0.78], [0.28, 0.6, 0.27, 0.27, 0.78, 0.78], [0.6, 0.66, 0.27, 0.31, 0.78, 0.74], [0.66, 0.93, 0.31, 0.31, 0.74, 0.72], [0.93, 0.98, 0.31, 0.39, 0.72, 0.63], [0.98, 1, 0.39, 0.47, 0.63, 0.56]],
+    bells: [0.3, 0.5, 0.7],
+    rows: [[["engine", 0.16], ["weapons", 0.14], ["crew", 0.14], ["weapons", 0.14], ["crew", 0.12], ["weapons", 0.12], ["bridge", 0.18]], [["engine", 0.16], ["fuel", 0.11], ["reactor", 0.17], ["cargo", 0.16], ["weapons", 0.14], ["fuel", 0.1], ["cargo", 0.16]]],
+    blocks: [[0.42, 0.6, 10, 3, 6], [0.46, 0.56, 18, 1, 4], [0.3, 0.38, 4, 1, 1], [0.68, 0.76, 4, 1, 2]],
+    under: [[0.32, 0.52, 6, 2, 2], [0.56, 0.66, 4, 2, 3]],
+    pods: [[0, 0.16, 4, 8, "top"], [0, 0.16, 4, 8, "bot"]],
+    mast: 0.51,
+    guns: [[0.2, "top", "cannon"], [0.34, "top", "missile"], [0.74, "top", "beam"], [0.36, "bot", "cannon"], [0.72, "bot", "cannon"]]
+  },
+  // 42 m: the biggest: seven guns, a tall citadel, a notch cut in her nose
+  cruiser: {
+    name: "CRUISER",
+    fac: "cult",
+    len: 42,
+    w: 328,
+    h: 132,
+    armor: 3,
+    sag: 2,
+    deck: [0.27, 0.79],
+    sec: [[0, 0.05, 0.4, 0.31, 0.66, 0.76], [0.05, 0.2, 0.31, 0.31, 0.76, 0.76], [0.2, 0.24, 0.31, 0.27, 0.76, 0.79], [0.24, 0.6, 0.27, 0.27, 0.79, 0.79], [0.6, 0.66, 0.27, 0.31, 0.79, 0.74], [0.66, 0.93, 0.31, 0.31, 0.74, 0.72], [0.93, 1, 0.31, 0.48, 0.72, 0.58, 1]],
+    bells: [0.2, 0.4, 0.6, 0.8],
+    rows: [[["engine", 0.14], ["weapons", 0.12], ["crew", 0.12], ["weapons", 0.12], ["crew", 0.1], ["weapons", 0.12], ["cargo", 0.1], ["bridge", 0.18]], [["engine", 0.14], ["fuel", 0.1], ["reactor", 0.16], ["weapons", 0.12], ["cargo", 0.14], ["fuel", 0.08], ["weapons", 0.12], ["cargo", 0.14]]],
+    blocks: [[0.4, 0.6, 12, 3, 7], [0.44, 0.56, 22, 2, 5], [0.26, 0.36, 5, 1, 1], [0.68, 0.8, 5, 1, 3]],
+    under: [[0.28, 0.5, 8, 2, 2], [0.54, 0.64, 5, 2, 3]],
+    pods: [[0, 0.14, 4, 9, "top"], [0, 0.14, 4, 9, "bot"]],
+    mast: 0.5,
+    guns: [[0.18, "top", "cannon"], [0.33, "top", "missile"], [0.72, "top", "beam"], [0.3, "bot", "cannon"], [0.58, "bot", "beam"], [0.75, "bot", "missile"]]
+  }
+};
+var HULLS = {
+  // Civix: a cab-forward runabout: a slim tail boom, a tall cabin, a slung engine pod, a tail fin
+  civix: {
+    name: "CIVIX",
+    cockpit: "cockpit1",
+    len: 17.7,
+    w: 138,
+    h: 68,
+    armor: 1,
+    deck: [0.3, 0.75],
+    sec: [[0, 0.24, 0.46, 0.44, 0.6, 0.62], [0.24, 0.48, 0.44, 0.19, 0.62, 0.8], [0.48, 0.76, 0.19, 0.18, 0.8, 0.8], [0.76, 1, 0.18, 0.43, 0.8, 0.63, 1]],
+    bells: [0.5],
+    rows: [[["engine", 0.22], ["reactor", 0.12], ["crew", 0.26], ["bridge", 0.4]]],
+    blocks: [[0.3, 0.44, 4, 2, 3]],
+    under: [[0.5, 0.74, 3, 2, 2]],
+    pods: [[0, 0.24, 3, 7, "bot"]],
+    fin: 13,
+    mast: 0.36,
+    guns: [[0.56, "top", "cannon"]],
+    style: { hull: ["#13080d", "#2e1510", "#47221a", "#79463b", "#9f5f4d", "#c49186", "#ecc8b8"], accent: ["#1a0e08", "#c8782c", "#f0b070"], win: "#ffb060", family: "round", glass: "bubble", door: "plug" }
+  },
+  // Takoma: a tug: a tall engine block with stacks, a low deck with lashed boxes, a tall square cab with the bomber nose
+  takoma: {
+    name: "TAKOMA",
+    cockpit: "cockpit6",
+    len: 32.3,
+    w: 252,
+    h: 78,
+    armor: 1,
+    sag: 0,
+    deck: [0.3, 0.8],
+    sec: [[0, 0.05, 0.4, 0.27, 0.68, 0.8], [0.05, 0.27, 0.27, 0.27, 0.8, 0.8], [0.27, 0.34, 0.27, 0.36, 0.8, 0.86], [0.34, 0.58, 0.36, 0.36, 0.86, 0.86], [0.58, 0.67, 0.36, 0.19, 0.86, 0.8], [0.67, 0.87, 0.19, 0.19, 0.8, 0.8], [0.87, 0.95, 0.19, 0.3, 0.8, 0.72], [0.95, 1, 0.3, 0.42, 0.72, 0.6]],
+    bells: [0.3, 0.7],
+    rows: [[["engine", 0.2], ["fuel", 0.12], ["cargo", 0.3], ["crew", 0.14], ["bridge", 0.24]], [["engine", 0.2], ["reactor", 0.14], ["cargo", 0.2], ["crew", 0.22], ["weapons", 0.24]]],
+    blocks: [[0.07, 0.12, 9, 1, 1], [0.16, 0.21, 7, 1, 1], [0.7, 0.8, 3, 2, 2]],
+    under: [[0.36, 0.56, 5, 3, 3]],
+    pods: [[0, 0.2, 3, 8, "bot"]],
+    cont: [[0.35, 0.57, 8, "top"]],
+    fin: 9,
+    mast: 0.24,
+    guns: [[0.25, "top", "cannon"]],
+    style: { hull: ["#0b0d14", "#1e2638", "#34405a", "#4a5a7c", "#5c6d91", "#8494b6", "#c4cfe6"], accent: ["#1a1206", "#d89a1c", "#f2c040"], win: "#cfe6ff", family: "straight", glass: "bomber", door: "blast" }
+  },
+  // Silvrado: a hammerhead warship: a deep body under a gun tower, a narrow neck, a heavy rounded head
+  silvrado: {
+    name: "SILVRADO",
+    cockpit: "cockpit4",
+    len: 37.4,
+    w: 292,
+    h: 76,
+    armor: 2,
+    deck: [0.32, 0.72],
+    sec: [[0, 0.07, 0.38, 0.3, 0.68, 0.75], [0.07, 0.4, 0.3, 0.28, 0.75, 0.77], [0.4, 0.55, 0.28, 0.42, 0.77, 0.63], [0.55, 0.68, 0.42, 0.42, 0.63, 0.63], [0.68, 0.8, 0.42, 0.25, 0.63, 0.77], [0.8, 0.9, 0.25, 0.25, 0.77, 0.76], [0.9, 1, 0.25, 0.43, 0.76, 0.6, 1]],
+    bells: [0.5],
+    rows: [[["engine", 0.16], ["fuel", 0.12], ["weapons", 0.2], ["crew", 0.24], ["bridge", 0.28]], [["engine", 0.16], ["reactor", 0.14], ["crew", 0.2], ["cargo", 0.22], ["weapons", 0.28]]],
+    blocks: [[0.18, 0.4, 9, 3, 5], [0.24, 0.34, 12, 1, 3]],
+    under: [[0.12, 0.44, 6, 2, 3]],
+    pods: [[0, 0.18, 3, 7, "top"], [0, 0.18, 3, 7, "bot"]],
+    fin: 12,
+    mast: 0.3,
+    guns: [[0.29, "top", "cannon"], [0.62, "top", "beam"], [0.36, "bot", "missile"]],
+    style: { hull: ["#0b090a", "#2a201c", "#56443b", "#6f5951", "#816962", "#98857b", "#c9b9ad"], accent: ["#140606", "#b8281c", "#e85040"], win: "#ff5a40", family: "round", glass: "bands", door: "iris" }
+  },
+  // Aurum: a yacht: a long low bow, a deckhouse amidships, a tall fin, a keel
+  aurum: {
+    name: "AURUM",
+    cockpit: "cockpit5",
+    len: 27.4,
+    w: 214,
+    h: 68,
+    armor: 1,
+    deck: [0.36, 0.72],
+    sec: [[0, 0.08, 0.45, 0.36, 0.62, 0.72], [0.08, 0.56, 0.36, 0.3, 0.72, 0.76], [0.56, 0.84, 0.3, 0.28, 0.76, 0.74], [0.84, 1, 0.28, 0.5, 0.74, 0.62]],
+    bells: [0.5],
+    rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.14], ["crew", 0.22], ["bridge", 0.34]]],
+    blocks: [[0.14, 0.46, 6, 4, 9], [0.22, 0.36, 10, 2, 4]],
+    under: [[0.24, 0.4, 5, 3, 5]],
+    fin: 15,
+    mast: 0.3,
+    guns: [[0.5, "bot", "beam"]],
+    style: { hull: ["#0a0c10", "#1c2228", "#2e3842", "#46525e", "#5e6c78", "#8a98a4", "#cfd8de"], accent: ["#140f06", "#a8822c", "#f4dc90"], win: "#ffd890", family: "straight", glass: "raked", door: "double" }
+  }
+};
+var HULL_OF = { cockpit1: "civix", cockpit6: "takoma", cockpit4: "silvrado", cockpit5: "aurum" };
+var CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
+var BELL_PX = 7;
+function withGear(t) {
+  const H = t.h + 8, f = t.h / H;
+  return {
+    ...t,
+    h: H,
+    deck: t.deck.map((v) => v * f),
+    sec: t.sec.map(([t0, t1, a0, a1, b0, b1, cap]) => [t0, t1, a0 * f, a1 * f, b0 * f, b1 * f, cap].slice(0, cap == null ? 6 : 7)),
+    cut: t.cut && t.cut.map(([t0, t1, a, b]) => [t0, t1, a * f, b * f]),
+    skids: t.skids || [[0.3, 0.68, 4]]
+  };
+}
+function buildShip(opt = {}) {
+  if (typeof opt === "string") opt = { type: opt };
+  const hullId = opt.cockpit ? HULL_OF[opt.cockpit] : opt.hull;
+  if (opt.cockpit && !hullId) throw new Error("ship-gen: no cockpit " + opt.cockpit);
+  const base = hullId ? HULLS[hullId] : typeof opt.type === "object" ? opt.type : TYPES[opt.type || "corvette"];
+  if (!base) throw new Error("ship-gen: no type " + (hullId || opt.type));
+  const fid = base.style ? null : FACTION_ALIAS[opt.faction] || opt.faction || base.fac, fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : FACTIONS[fid];
+  if (!fac) throw new Error("ship-gen: no faction " + opt.faction);
+  const seed = opt.seed ?? 1, k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
+  const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
+  const s = {
+    type: base,
+    typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null),
+    cockpit: base.cockpit || null,
+    name: sp.name,
+    faction: fid,
+    w,
+    h,
+    fac,
+    scale: k,
+    bell: BELL,
+    len: sp.len,
+    tough: tier,
+    seed,
+    plate: new Uint8Array(n),
+    plate0: new Uint8Array(n),
+    inner: new Uint8Array(n),
+    frame: new Uint8Array(n),
+    fc: new Uint8Array(n * 3),
+    pc: new Uint8Array(n * 3),
+    ic: new Uint8Array(n * 3),
+    room: new Uint8Array(n),
+    sc: new Uint8Array(n),
+    hot: new Uint8Array(n),
+    hotList: [],
+    flag: new Uint8Array(n),
+    img: new Uint8ClampedArray(n * 4),
+    rooms: [null],
+    turrets: [],
+    bells: [],
+    solid: 0,
+    solid0: 0,
+    power: true,
+    changed: false,
+    dirty: [0, 0, w, h],
+    glass: null,
+    hatch: null
+  };
+  const P = (x, y) => y * w + x, L = w - BELL, tx = (t) => BELL + Math.round(t * (L - 1));
+  const yT = Math.round(h * sp.deck[0]), yB = Math.round(h * sp.deck[1]), topY = new Int16Array(w), botY = new Int16Array(w);
+  for (let x = BELL; x < w; x++) {
+    const t = (x - BELL) / (L - 1), sc = sp.sec.find((q) => t <= q[1]) || sp.sec[sp.sec.length - 1], u = (t - sc[0]) / (sc[1] - sc[0]);
+    topY[x] = Math.round(h * (sc[2] + (sc[3] - sc[2]) * u));
+    botY[x] = Math.max(topY[x] + 1, Math.round(h * (sc[4] + (sc[5] - sc[4]) * u)));
+  }
+  const sag = sp.sag ?? ((sp.cont || []).some((c) => c[3] === "bot") ? 0 : Math.max(2, Math.round(h * 0.065)));
+  const bot0 = botY.slice();
+  for (let x = BELL; x < w; x++) {
+    const t = (x - BELL) / (L - 1);
+    if (sag && t > 0.05 && t < 0.88) botY[x] += Math.round(sag * Math.sin(Math.PI * (t - 0.05) / 0.83) ** 0.6);
+  }
+  const part = new Uint8Array(n), shade = new Float32Array(n), tint = new Uint8Array(n);
+  for (let x = BELL; x < w; x++) for (let y = topY[x]; y <= botY[x]; y++) {
+    part[P(x, y)] = 1;
+    shade[P(x, y)] = (y - topY[x]) / Math.max(1, botY[x] - topY[x]);
+  }
+  for (const [t0, t1, a, b] of sp.cut || []) {
+    const xa = tx(t0), ym = h * (a + b) / 2;
+    for (let x = xa; x <= tx(t1); x++) for (let y = Math.round(h * a); y <= Math.round(h * b); y++) if (x - xa >= Math.abs(y - ym) * 2.5) part[P(x, y)] = 0;
+  }
+  const block = (t0, t1, bh, leanA, leanB, up) => {
+    const x0 = tx(t0), x1 = tx(t1);
+    for (let k2 = 1; k2 <= bh; k2++) {
+      const a = x0 + Math.round((k2 - 1) / bh * leanA * 2), b = x1 - Math.round((k2 - 1) / bh * leanB * 2);
+      for (let x = a; x <= b; x++) {
+        const y = up ? topY[x] - k2 : botY[x] + k2;
+        if (y < 0 || y >= h || part[P(x, y)]) continue;
+        part[P(x, y)] = 2;
+        shade[P(x, y)] = up ? 0.1 + 0.5 * (1 - k2 / bh) : 0.55 + 0.4 * (k2 / bh);
+      }
+    }
+  };
+  const bell = (cy, hh, x1) => {
+    s.bells.push({ x: x1 - BELL, y: cy, r: hh + 2 });
+    for (let x = x1 - BELL; x < x1 + 2; x++) {
+      const r = hh + Math.round((x1 - x) / BELL * 2);
+      for (let y = cy - r; y <= cy + r; y++) if (x >= 0 && y >= 0 && y < h && !part[P(x, y)]) {
+        part[P(x, y)] = 4;
+        shade[P(x, y)] = 0.5 + (y - cy) / (r + 1) * 0.45;
+      }
+    }
+  };
+  for (const [t0, t1, bh, la, lb] of sp.blocks || []) block(t0, t1, bh, la, lb, true);
+  for (const [t0, t1, bh, la, lb] of sp.under || []) block(t0, t1, bh, la, lb, false);
+  for (const [t0, t1, gap, ph, side] of sp.pods || []) {
+    const up = side === "top", x0 = tx(t0) + BELL, x1 = tx(t1), xm = x0 + x1 >> 1;
+    for (let k2 = 1; k2 <= ph; k2++) for (let x = x0 + (k2 === 1 || k2 === ph ? 1 : 0); x <= x1 - Math.round((up ? k2 - 1 : ph - k2) * 0.8); x++) {
+      const y = up ? topY[xm] - gap - k2 : botY[xm] + gap + k2;
+      if (y >= 0 && y < h && !part[P(x, y)]) {
+        part[P(x, y)] = 2;
+        shade[P(x, y)] = up ? 0.1 + 0.7 * (1 - k2 / ph) : 0.3 + 0.6 * (k2 / ph);
+      }
+    }
+    for (const sx of [x0 + 3, x1 - 8]) for (let x = sx; x < sx + 3; x++) for (let k2 = 0; k2 <= gap + 2; k2++) {
+      const y = up ? topY[x] - k2 : botY[x] + k2;
+      if (y >= 0 && y < h && !part[P(x, y)]) {
+        part[P(x, y)] = 3;
+        shade[P(x, y)] = 0.6;
+      }
+    }
+    bell(up ? topY[xm] - gap - (ph >> 1) - 1 : botY[xm] + gap + (ph >> 1) + 1, Math.max(2, (ph >> 1) - 2), x0);
+  }
+  for (const [t0, t1, ch, side] of sp.cont || []) {
+    const up = side === "top";
+    let x = tx(t0);
+    while (x < tx(t1) - 6) {
+      const cw = (9 + (rnd() * 5 | 0)) * k, col = 1 + (rnd() * 5 | 0), tall = rnd() < 0.8 ? ch : ch - 3 * k;
+      for (let i = 0; i < cw; i++) for (let k2 = 1; k2 <= tall; k2++) {
+        const y = up ? topY[x + i] - k2 : botY[x + i] + k2;
+        if (y < 0 || y >= h || part[P(x + i, y)]) continue;
+        part[P(x + i, y)] = 5;
+        tint[P(x + i, y)] = col;
+        shade[P(x + i, y)] = i === 0 || i === cw - 1 || k2 === 1 ? 0.9 : i & 1 ? 0.3 : 0.55;
+        if (k2 === tall) shade[P(x + i, y)] = up ? 0.05 : 0.9;
+      }
+      x += cw + k;
+    }
+  }
+  if (sp.fin) for (let k2 = 0; k2 < sp.fin; k2++) for (let x = BELL + 2 + k2; x < BELL + 5 + sp.fin - (k2 >> 2); x++) {
+    const y = topY[BELL + 8] - k2;
+    if (y >= 0 && !part[P(x, y)]) {
+      part[P(x, y)] = 3;
+      shade[P(x, y)] = 0.3;
+    }
+  }
+  const skeg = sp.skeg ?? ((sp.pods || []).some((q) => q[4] === "bot") ? 0 : Math.round((sp.fin || 6) * 0.8));
+  for (let k2 = 0; k2 < skeg; k2++) for (let x = BELL + 2 + Math.round(k2 * 0.6); x < BELL + 4 + skeg + 3 - k2; x++) {
+    const y = botY[BELL + 8] + 1 + k2;
+    if (y < h && !part[P(x, y)]) {
+      part[P(x, y)] = 3;
+      shade[P(x, y)] = 0.8;
+    }
+  }
+  for (const [t0, t1, drop] of sp.skids || []) {
+    const x0 = tx(t0), x1 = tx(t1);
+    let low = 0;
+    for (let x = 0; x < w; x++) for (let y2 = h - 1; y2 >= 0; y2--) if (part[P(x, y2)]) {
+      low = Math.max(low, y2);
+      break;
+    }
+    const y = low + drop;
+    if (y + 2 * k > h) continue;
+    s.foot = Math.max(s.foot || 0, y + 2 * k - 1);
+    for (const l0 of [x0 + 2 * k, x1 - 4 * k]) for (let lx = l0; lx < l0 + 2 * k; lx++) {
+      let yy = h - 1;
+      while (yy > 0 && !part[P(lx, yy - 1)]) yy--;
+      for (yy = Math.max(yy, 0); yy < y; yy++) if (!part[P(lx, yy)]) {
+        part[P(lx, yy)] = 3;
+        shade[P(lx, yy)] = 0.6;
+      }
+    }
+    for (let x = x0 - k; x <= x1 + k; x++) for (let yy = y; yy < y + 2 * k; yy++) if (!part[P(x, yy)]) {
+      part[P(x, yy)] = 3;
+      shade[P(x, yy)] = 0.7;
+    }
+  }
+  let mastTop = null;
+  if (sp.mast) {
+    const x = tx(sp.mast);
+    let y = 0;
+    while (y < h && !part[P(x, y)]) y++;
+    for (let j = 1; j <= 9 * k && y - j >= 0; j++) for (let i = 0; i < k; i++) {
+      part[P(x + i, y - j)] = 3;
+      shade[P(x + i, y - j)] = 0.5;
+    }
+    if (y - 6 * k >= 0) for (const dx of [-2, -1, 1]) for (let i = 0; i < k; i++) {
+      part[P(x + dx * k + i, y - 6 * k)] = 3;
+      shade[P(x + dx * k + i, y - 6 * k)] = 0.5;
+    }
+    mastTop = [x, Math.max(0, y - 9 * k)];
+  }
+  for (const f of sp.bells) {
+    const a = topY[BELL + 1], b = botY[BELL + 1];
+    bell(Math.round(a + (b - a) * f), Math.max(2, Math.round((b - a) / sp.bells.length * 0.3)), BELL);
+  }
+  const decks = sp.rows.length, deckY = [];
+  for (let d = 0; d <= decks; d++) deckY.push(Math.round(yT + (yB - yT) * d / decks));
+  sp.rows.forEach((row, d) => {
+    let t = 0;
+    const sum = row.reduce((a, r) => a + r[1], 0);
+    for (const [type, share] of row) {
+      const x0 = d === 0 || t > 0 ? tx(t) : BELL, x1 = tx(t + share / sum);
+      t += share / sum;
+      const r = { id: s.rooms.length, type, label: ROOMS[type].label, crewed: ROOMS[type].crewed, x0: t - share / sum < 1e-6 ? 0 : x0, x1: t > 0.999 ? w - 1 : x1 - 1, y0: d === 0 ? 0 : deckY[d], y1: d === decks - 1 ? h - 1 : deckY[d + 1] - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
+      s.rooms.push(r);
+      for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (part[P(x, y)]) s.room[P(x, y)] = r.id;
+    }
+  });
+  const H = fac.hull.map(rgb), A = fac.accent.map(rgb), WIN = rgb(fac.win), put = (arr, p, c) => {
+    arr[p * 3] = c[0];
+    arr[p * 3 + 1] = c[1];
+    arr[p * 3 + 2] = c[2];
+  };
+  const gl = glassAt(s, part, P, GLASS[fac.glass]), hatch = hatchAt(s, part, P, gl, fac.door);
+  if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) {
+    const p = P(x, y);
+    if (part[p]) continue;
+    part[p] = 2;
+    shade[p] = 0.3;
+    s.room[p] = s.room[P(x, hatch.top[x])];
+  }
+  const seamX = new Uint8Array(w);
+  for (let x = BELL + 5 + (rnd() * 6 | 0); x < w - 4; x += 7 + (rnd() * 9 | 0)) seamX[x] = 1;
+  const stripe = [tx(0.8 + rnd() * 0.06), tx(0.13 + rnd() * 0.05)];
+  if (gl) stripe[0] = Math.min(stripe[0], gl.x0 - 4 * k);
+  if (gl && stripe[0] - stripe[1] < 16 * k) stripe[0] = -99;
+  if (hatch && Math.abs(stripe[1] - hatch.x - hatch.w / 2) < hatch.w) stripe[1] = hatch.x - 4 * k;
+  const edge = (x, y) => x < 0 || y < 0 || x >= w || y >= h || !part[P(x, y)];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = P(x, y), pt = part[p];
+    if (!pt) continue;
+    const v = shade[p], hull = pt === 1, v0 = hull ? (y - topY[x]) / Math.max(1, bot0[x] - topY[x]) : v;
+    let panel = 0, pid = 0;
+    if (hull || pt === 2) {
+      let sx = x;
+      while (sx > BELL && !seamX[sx]) sx--;
+      const dk = deckY.findIndex((d) => y < d);
+      pid = sx * 7 + dk;
+      const q = hash(sx, dk, seed);
+      panel = q < 0.16 ? -1 : q > 0.86 ? 1 : 0;
+    }
+    let lv = v < 0.07 ? 6 : 5.4 - v * 4.3 + (opt.dither ? (dith(x, y) - 0.5) * 0.9 : 0) + panel * 0.8;
+    if (v > 0.93) lv += 0.9;
+    lv = clamp(Math.round(lv), 1, 6);
+    let c = H[lv], hp = sp.armor + Math.min(2, tier);
+    if (pt === 4) {
+      c = H[clamp(Math.round(4.2 - v * 3 + (x & 1 ? 0.5 : 0)), 1, 5)];
+      if (x < 2 && Math.abs(v - 0.5) < 0.3) {
+        c = [190, 245, 255];
+        s.flag[p] = 2;
+      }
+      hp = 2;
+    } else if (pt === 3) {
+      c = A[1];
+      hp = 1;
+    } else if (pt === 5) {
+      const C = CONT[tint[p] - 1];
+      c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1];
+      hp = 1;
+    } else {
+      const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3;
+      if (band || line) c = A[clamp(lv - 3, 0, 2)];
+      else if (pt === 2 && hash(pid, 9, seed) > 0.8) c = A[clamp(lv - 3, 0, 2)];
+      if (hull && sp.armor > 2 && v0 > 0.3 && v0 < 0.72) {
+        hp++;
+        const tall = Math.max(1, bot0[x] - topY[x]), bt = Math.round(topY[x] + 0.3 * tall) + 1, bb = Math.round(topY[x] + 0.72 * tall) - 1;
+        if (y === bt || y === bb) c = H[Math.max(1, lv - 2)];
+        else if ((y === bt + 1 || y === bb - 1) && x % (4 * k) === 2 && lv < 6) c = H[lv + 1];
+      }
+      if (seamX[x] && hull) c = H[Math.max(1, lv - 2)];
+      else if (hull && seamX[x - 1] && lv < 6 && (y & 3) === 1) c = H[lv + 1];
+      if (hull && deckY.includes(y) && y !== yT) c = H[Math.max(1, lv - 2)];
+      if (hash(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1];
+    }
+    if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) c = H[0];
+    else if (edge(x, y - 2) && pt !== 4 && !s.flag[p]) c = H[6];
+    put(s.pc, p, c);
+    s.plate[p] = s.plate0[p] = hp;
+  }
+  const clear = (x0, y0, x1, y1) => (!gl || x1 < gl.x0 - 3 * k) && (!hatch || x1 < hatch.x - 2 * k || x0 > hatch.x + hatch.w + 2 * k || y1 < hatch.y - 2 * k || y0 > hatch.y + hatch.h + 2 * k);
+  const port = (round ? 3 : 2) * k, inPort = (i, j) => !round || Math.hypot(i - (port - 1) / 2, j - (port - 1) / 2) <= port / 2 - 0.05;
+  for (let d = 0; d < decks; d++) {
+    const y = Math.round((deckY[d] + deckY[d + 1]) / 2) - (decks > 1 ? 1 : 2) * k;
+    for (let x = tx(0.2); x < tx(0.9); x += port + 2 * k) {
+      const p = P(x, y), r = s.rooms[s.room[p]];
+      if (!r || part[p] !== 1 || !part[P(x + 1, y)] || seamX[x] || seamX[x + 1]) continue;
+      const on = r.type === "crew" || r.type === "bridge" ? hash(x, y, seed) < 0.85 : r.type === "cargo" || r.type === "fuel" ? false : hash(x, y, seed) < 0.3;
+      if (!on) continue;
+      if (!clear(x - 1, y - 1, x + port, y + port)) continue;
+      let ok = true;
+      for (let j = -1; j <= port && ok; j++) for (let i = -1; i <= port; i++) if (part[P(x + i, y + j)] !== 1 || seamX[x + i]) {
+        ok = false;
+        break;
+      }
+      if (!ok) continue;
+      for (let j = 0; j < port; j++) for (let i = 0; i < port; i++) if (inPort(i, j)) {
+        const q = P(x + i, y + j);
+        put(s.pc, q, j < port / 3 ? WIN : [WIN[0] * 0.75, WIN[1] * 0.75, WIN[2] * 0.75]);
+        s.flag[q] = 1;
+      }
+      for (let i = 0; i < port; i++) if (inPort(i, 0)) put(s.pc, P(x + i, y - 1), H[1]);
+    }
+  }
+  paintGlass(s, gl, H, WIN, seed);
+  if (hatch) paintHatch(s, hatch, H, A);
+  if (mastTop) {
+    const p = P(mastTop[0], mastTop[1]);
+    put(s.pc, p, [255, 70, 50]);
+    s.flag[p] = 3;
+  }
+  const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb), WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
+  const RIB = 10 * k, rw = k, KNEE = 3 * k, PIPE = [A[0], A[1], A[2]], ribX = new Int16Array(w).fill(-1), ribOf = new Int16Array(w);
+  for (let x = BELL + 4 * k, i = 0; x < w - 2 * k; x += RIB, i++) for (let j = 0; j < rw; j++) if (x + j < w) {
+    ribX[x + j] = j;
+    ribOf[x + j] = i;
+  }
+  const nearRib = (x) => {
+    let d = 1e9;
+    for (let j = -KNEE; j <= KNEE; j++) if (x + j >= 0 && x + j < w && ribX[x + j] >= 0) d = Math.min(d, Math.abs(j) - (j > 0 ? 0 : 0));
+    return d;
+  };
+  const lines = (x) => {
+    const L2 = [topY[x]];
+    for (const d of deckY) if (d > topY[x] + 2 * k && d < botY[x] - 2 * k) L2.push(d);
+    L2.push(botY[x]);
+    return L2;
+  };
+  const frameAt = (x, y, r) => {
+    const ring = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || k > 1 && (edge(x - k, y) || edge(x + k, y) || edge(x, y - k) || edge(x, y + k));
+    if (ring) return [3, y > botY[x] - 2 * k ? FR[1] : FR[2]];
+    if (part[P(x, y)] === 2) return ribX[x] >= 0 ? [3, FR[2]] : null;
+    const L2 = lines(x);
+    let band = 0;
+    while (band < L2.length - 2 && y >= L2[band + 1]) band++;
+    const ya = L2[band], yb = L2[band + 1], dTop = y - ya, dBot = yb - y, beamH = Math.max(1, k + (k > 1 ? 1 : 0));
+    if (y > botY[x] - 3 * k) return [4, y === botY[x] - 3 * k + 1 ? FR[3] : FR[1]];
+    if (band > 0 && dTop < beamH) {
+      if (beamH >= 3 && dTop === 1 && (x - BELL) % (6 * k) >= 2 && (x - BELL) % (6 * k) < 2 + 2 * k - 1) return null;
+      return [4, dTop === 0 ? FR[4] : FR[3]];
+    }
+    const BW = 2 * k + 1, inL = r && r.x0 > BELL + 2 && x - r.x0 < BW, inR = r && x > r.x1 - BW && r.x1 < w - 3;
+    if (inL || inR) {
+      const hx = inL ? r.x0 - 0.5 : r.x1 + 0.5, hy = Math.round(Math.max(ya + 3 * k, yb - 5 * k)), d = Math.hypot(x + 0.5 - hx, y + 0.5 - hy), R = 1.6 * k + 1;
+      if (d < R) return null;
+      if (d < R + 1) return [4, y + 0.5 < hy ? FR[1] : FR[4]];
+      return [4, (inL ? x === r.x0 + BW - 1 : x === r.x1 - BW + 1) ? FR[1] : x === r.x0 ? FR[3] : FR[2]];
+    }
+    if (ribX[x] >= 0) return [3, rw > 1 && ribX[x] === 0 ? FR[3] : FR[2]];
+    const nr = nearRib(x), ne = Math.min(dTop, dBot);
+    if (nr + ne < KNEE) return [3, FR[2]];
+    if (dTop >= beamH + k && dTop < beamH + 2 * k && (band > 0 || dTop > 2 * k)) {
+      const q = (x * 3 + band * 7) % (13 * k);
+      return [2, q < k ? FR[4] : dTop === beamH + k ? PIPE[2] : PIPE[1]];
+    }
+    let rx = x;
+    while (rx > BELL && ribX[rx] < 0) rx--;
+    const bay = ribOf[rx], u = (x - rx) / RIB, v = (y - ya) / Math.max(1, yb - ya);
+    if (hash(bay, band, seed + 11) < 0.25) return null;
+    const dd = Math.abs(bay + band & 1 ? u - v : u - (1 - v)) * Math.min(RIB, yb - ya);
+    return dd < 0.5 * k + 0.2 ? [2, FR[1]] : null;
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = P(x, y);
+    if (!part[p]) continue;
+    const wall = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || edge(x - 2, y) || edge(x + 2, y) || edge(x, y - 2) || edge(x, y + 2), r = s.rooms[s.room[p]];
+    let c = ST[1];
+    if (x % 6 === 0) c = ST[2];
+    if ((y + (x >> 1)) % 8 === 0 && x % 6 > 2) c = ST[0];
+    if (r && (x === r.x0 || x === r.x1)) c = ST[3];
+    if (deckY.includes(y)) c = ST[4];
+    else if (deckY.includes(y - 1)) c = ST[2];
+    if (r && c !== ST[4] && c !== ST[3]) {
+      const t = WALL[r.type], up = 1 + 0.35 * (1 - (y - r.y0) / Math.max(1, r.y1 - r.y0));
+      c = [Math.min(255, c[0] * t[0] * up), Math.min(255, c[1] * t[1] * up), Math.min(255, c[2] * t[2] * up)];
+    }
+    if (wall) c = ST[3];
+    if (part[p] === 4) c = ST[(x & 1) + 1];
+    put(s.ic, p, c);
+    s.inner[p] = part[p] === 3 || part[p] === 5 ? 1 : 2;
+    if (part[p] === 1 || part[p] === 2) {
+      const f = frameAt(x, y, r);
+      if (f) {
+        s.frame[p] = f[0];
+        put(s.fc, p, f[1]);
+      }
+    }
+  }
+  for (const r of s.rooms) if (r) furnish(s, r, part, rnd);
+  for (let p = 0; p < n; p++) if (part[p]) {
+    s.solid++;
+    const r = s.room[p];
+    if (r) {
+      s.rooms[r].total++;
+      s.rooms[r].left++;
+    }
+  }
+  s.solid0 = s.solid;
+  for (const [t, side, kind] of sp.guns) {
+    const x = tx(t);
+    let y;
+    if (side === "top") {
+      y = 0;
+      while (y < h - 1 && !part[P(x, y)]) y++;
+      y -= 1;
+    } else {
+      y = h - 1;
+      while (y > 0 && !part[P(x, y)]) y--;
+      y += 1;
+    }
+    let room = 0, best = 1e9;
+    for (const r of s.rooms) if (r && r.type === "weapons") {
+      const d = Math.abs((r.x0 + r.x1) / 2 - x) + (side === "top" ? r.y0 : h - r.y1);
+      if (d < best) {
+        best = d;
+        room = r.id;
+      }
+    }
+    s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 });
+  }
+  paint(s, 0, 0, w, h);
+  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes };
+  prepEnds(s, part);
+  return s;
+}
+function hullRows(s, part, P) {
+  const { w, h } = s, top = new Int16Array(w).fill(-1), bot = new Int16Array(w).fill(-1);
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (part[P(x, y)] === 1) {
+    if (top[x] < 0) top[x] = y;
+    bot[x] = y;
+  }
+  return { top, bot };
+}
+var seg = (v, a) => {
+  for (let q = 0; q < a.length - 1; q++) if (v >= a[q] && v < a[q + 1]) return q;
+  return -1;
+};
+function glassAt(s, part, P, C) {
+  const { w, h, scale: k } = s, br = s.rooms.find((r) => r && r.type === "bridge"), { top, bot } = hullRows(s, part, P);
+  const hull = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
+  let nx = w - 1;
+  while (nx > 0 && top[nx] < 0) nx--;
+  const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
+  const sill = Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
+  const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h);
+  for (let x = gx0; x <= nx; x++) {
+    const yt = top[x] + rim, ht = sill - yt;
+    for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) {
+      if (!hull(x + 2 * k, y) || !hull(x + k, y - k) || !hull(x + k, y + k)) continue;
+      let id = -1;
+      if (C.polar) {
+        const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect);
+        id = a < 0 || b < 0 ? -1 : a * 8 + b;
+      } else if (ht >= 5 * k) {
+        const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
+        if (a >= 0 && b >= 0) {
+          const ex = Math.min(u - C.cols[a], C.cols[a + 1] - u) * Lc, ey = Math.min(v - rows[b], rows[b + 1] - v) * ht, R = C.r * k;
+          id = ex < R && ey < R && Math.hypot(R - ex, R - ey) > R ? -1 : a * 8 + b;
+        }
+      }
+      zone[P(x, y)] = id;
+    }
+  }
+  const inZ = (x, y) => x >= 0 && y >= 0 && x < w && y < h && zone[P(x, y)] > -2;
+  let n = 0;
+  for (let y = 0; y < h; y++) for (let x = gx0; x <= nx; x++) {
+    const p = P(x, y), id = zone[p];
+    if (id < -1) continue;
+    let frame = id < 0;
+    for (let j = 1; j <= k && !frame; j++) frame = !inZ(x - j, y) || !inZ(x + j, y) || !inZ(x, y - j) || !inZ(x, y + j) || zone[P(x - j, y)] !== id || zone[P(x, y - j)] !== id;
+    kind[p] = frame ? 1 : 2;
+    if (!frame) n++;
+  }
+  return { x0: gx0, x1: nx, Lc, sill, top, zone, kind, panes: n, seat: gx0 + Math.round(Lc * 0.42) };
+}
+var GLS = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]];
+var COWL = [3, 4, 8];
+function paintGlass(s, gl, H, WIN, seed) {
+  const { w, scale: k } = s, q = 2 / k, at = (x, y) => x < gl.x0 || x > gl.x1 || y < 0 || y >= s.h ? 0 : gl.kind[y * w + x], put = (p, c) => {
+    s.pc[p * 3] = c[0];
+    s.pc[p * 3 + 1] = c[1];
+    s.pc[p * 3 + 2] = c[2];
+  };
+  const dim = WIN.map((v) => v * 0.45);
+  for (let y = 0; y < s.h; y++) for (let x = gl.x0; x <= gl.x1; x++) {
+    const p = y * w + x, kd = gl.kind[p];
+    if (!kd) continue;
+    s.flag[p] = 0;
+    if (kd === 1) {
+      let c2;
+      if (!at(x, y - 1) || !at(x + 1, y)) c2 = H[1];
+      else if (!at(x, y + 1) || !at(x - 1, y)) c2 = H[3];
+      else {
+        const up = gl.zone[p - w], dn = gl.zone[p + w];
+        c2 = up >= 0 && dn >= 0 && up % 8 !== dn % 8 ? H[5] : H[4];
+      }
+      if (k > 1 && c2 === H[4] && (x * 3 + y * 5) % 13 === 0) c2 = H[6];
+      put(p, c2);
+      continue;
+    }
+    const sx = (x - gl.seat) * q, sy = (gl.sill - y) * q, f = (gl.sill - y) / Math.max(1, gl.sill - gl.top[x]);
+    let c = GLS[clamp(Math.floor(f * 4), 0, 3)], lit = false;
+    if (sx >= -6 && sx <= 3 && sy < 21 - (sx < -3 || sx > 1 ? 2 : 0)) c = COWL;
+    else if (sx >= 12 && sx <= 30 && sy < 9 - Math.max(0, sx - 22) * 0.6) {
+      if (sy > 5 && sx % 4 === 0) {
+        c = WIN;
+        lit = true;
+      } else c = sy > 6 ? dim : COWL;
+    } else if (sx >= 8 && sx <= 10 && sy < 13) c = COWL;
+    else if (k > 1 && hash(gl.zone[p], 7, seed) < 0.5 && ((x + y) % (16 * k) === 0 || (x + y) % (16 * k) === 3)) c = [96, 132, 176];
+    put(p, c);
+    s.plate[p] = s.plate0[p] = 1;
+    s.flag[p] = lit ? 1 : 4;
+  }
+  for (let x = gl.x0; x <= gl.x1; x++) if (at(x, gl.sill)) for (const [dy, c] of [[1, H[0]], [2, H[5]]]) {
+    const p = (gl.sill + dy) * w + x;
+    if (s.plate0[p] && !gl.kind[p]) put(p, c);
+  }
+}
+function hatchAt(s, part, P, gl, kind) {
+  const { w, scale: k } = s, { top, bot } = hullRows(s, part, P), dw = 13 * k, dh = 19 * k, half = dw >> 1, end = gl ? gl.x0 - 3 * k : w;
+  let best = null;
+  for (const r of s.rooms) if (r && (r.type === "crew" || r.type === "cargo")) for (let cx = r.x0 + half + k; cx <= Math.min(r.x1 - half - k, end - half - 1); cx++) {
+    let sl = 1e9, rf = -1;
+    for (let x = cx - half - k; x <= cx + half + k; x++) {
+      if (top[x] < 0) {
+        rf = 1e9;
+        break;
+      }
+      sl = Math.min(sl, bot[x] - 2 * k);
+      rf = Math.max(rf, top[x] + 2 * k);
+    }
+    if (sl - rf + 1 < dh) continue;
+    const score = -Math.abs(cx - w * 0.4);
+    if (!best || score > best.score) best = { score, x: cx - half, y: sl - dh + 1 };
+  }
+  if (best) return { x: best.x, y: best.y, w: dw, h: dh, kind, side: true, top };
+  for (let d = 0; d < w; d++) for (const cx of [Math.round(w * 0.4) - d, Math.round(w * 0.4) + d]) {
+    const x0 = cx - half, x1 = x0 + dw - 1;
+    if (x0 < s.bell || x1 >= (gl ? gl.x1 - 6 * k : w)) continue;
+    let ok = true;
+    for (let x = x0; x <= x1 && ok; x++) {
+      const r = s.rooms[s.room[P(x, top[x] + k)]];
+      ok = top[x] >= 0 && Math.abs(top[x] - top[cx]) <= k && !!r && r.type !== "engine";
+    }
+    if (ok) return { x: x0, y: top[cx] - 2 * k, w: dw, h: 2 * k, kind, side: false, top };
+  }
+  return null;
+}
+var doorShape = (type, d, k) => {
+  const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
+  return (x, y, g = 0) => {
+    x += 0.5;
+    y += 0.5;
+    if (type === "iris") return Math.hypot((x - cx) / (d.w / 2 + g), (y - cy) / (d.h / 2 + g)) <= 1;
+    if (type === "double") {
+      const ry = d.y + d.w / 2;
+      return x >= d.x - g && x < d.x + d.w + g && y < d.y + d.h + g && (y >= ry || Math.hypot(x - cx, y - ry) <= d.w / 2 + g);
+    }
+    const r = type === "plug" ? 3 * k + g : k, qx = Math.max(0, Math.abs(x - cx) - (d.w / 2 + g - r)), qy = Math.max(0, Math.abs(y - cy) - (d.h / 2 + g - r));
+    return Math.hypot(qx, qy) <= r;
+  };
+};
+function paintHatch(s, d, H, A) {
+  const { w, scale: k } = s, put = (x, y, c) => {
+    const p = y * w + x;
+    if (!s.plate0[p]) return;
+    s.pc[p * 3] = c[0];
+    s.pc[p * 3 + 1] = c[1];
+    s.pc[p * 3 + 2] = c[2];
+    s.flag[p] = 0;
+  }, haz = (x, y) => (x + y) % (4 * k) < 2 * k ? A[1] : H[0];
+  s.hatch = { x: d.x, y: d.y, w: d.w, h: d.h, kind: d.kind, side: d.side };
+  if (!d.side) {
+    for (let x = d.x; x < d.x + d.w; x++) for (let y = d.y; y < d.top[x]; y++) {
+      const j = y - d.y;
+      put(x, y, j === 0 || x === d.x || x === d.x + d.w - 1 ? H[0] : j === 1 && k > 1 ? H[6] : haz(x, 0));
+    }
+    return;
+  }
+  const L = { x: d.x + 2 * k, y: d.y + 2 * k, w: d.w - 4 * k, h: d.h - 4 * k }, inD = doorShape(d.kind, L, k), cx = L.x + (L.w >> 1), cy = L.y + (L.h >> 1);
+  for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) {
+    let c = null;
+    if (inD(x, y, 0)) {
+      const v = (y - L.y) / L.h, u = (x - L.x) / L.w;
+      c = H[clamp(Math.round(5.2 - v * 2 - u * 0.8), 2, 6)];
+      if (!inD(x - 1, y, 0) || !inD(x, y - 1, 0)) c = H[1];
+      else if (!inD(x + 1, y, 0) || !inD(x, y + 1, 0)) c = H[5];
+    } else if (inD(x, y, k)) c = H[0];
+    else if (inD(x, y, 2 * k)) c = haz(x, y);
+    if (c) put(x, y, c);
+  }
+  if (d.kind === "blast") {
+    for (let y = L.y + 1; y < L.y + L.h - 1; y++) put(cx, y, H[0]);
+    for (const yy of [L.y + Math.round(L.h * 0.28), L.y + Math.round(L.h * 0.7)]) for (let x = L.x + k; x < L.x + L.w - k; x++) if (x !== cx) {
+      put(x, yy, H[6]);
+      if (k > 1) put(x, yy + 1, H[1]);
+    }
+  }
+  if (d.kind === "plug") {
+    const py = L.y + 3 * k, R = 1.5 * k + 0.2;
+    for (let j = -2 * k; j <= 2 * k; j++) for (let i = -2 * k; i <= 2 * k; i++) {
+      const r = Math.hypot(i, j);
+      if (r <= R + 0.6) put(cx + i, py + j, r > R - 0.4 ? H[0] : j < 0 && i <= 0 ? [200, 230, 250] : [30, 50, 80]);
+    }
+    for (let x = cx - 2 * k; x <= cx + 2 * k; x++) put(x, cy + 2 * k, H[6]);
+  }
+  if (d.kind === "iris") for (let a = 0; a < 8; a++) for (let r = 1; r < L.w / 2 - 1; r++) {
+    const an = a * 0.785 + r * 0.14 / k, x = Math.round(cx + Math.cos(an) * r), y = Math.round(cy + Math.sin(an) * r * L.h / L.w);
+    if (inD(x, y, -1)) put(x, y, H[1]);
+  }
+  if (d.kind === "double") {
+    for (let y = L.y + 2 * k; y < L.y + L.h; y++) put(cx, y, H[0]);
+    for (const side of [-1, 1]) for (let y = L.y + 4 * k; y < L.y + 6 * k; y++) for (let i = 0; i < 2 * k; i++) put(cx + (side < 0 ? -1 - 2 * k : 1 + k) + i, y, [40, 60, 90]);
+  }
+}
+function furnish(s, r, part, rnd) {
+  const w = s.w, x0 = Math.max(r.x0, s.bell) + 2, x1 = r.x1 - 2;
+  let y0 = r.y0, y1 = r.y1;
+  const cxm = x0 + x1 >> 1;
+  while (y0 < y1 && !part[y0 * w + cxm]) y0++;
+  while (y1 > y0 && !part[y1 * w + cxm]) y1--;
+  y0 += 3;
+  y1 -= 3;
+  const rw = x1 - x0 + 1, rh = y1 - y0 + 1;
+  if (rw < 5 || rh < 4) return;
+  const px = (x, y, hex, hp = 3) => {
+    x |= 0;
+    y |= 0;
+    if (x < x0 || x > x1 || y < y0 || y > y1) return;
+    const p = y * w + x;
+    if (!part[p] || part[p] === 3) return;
+    const c = rgb(hex);
+    s.ic[p * 3] = c[0];
+    s.ic[p * 3 + 1] = c[1];
+    s.ic[p * 3 + 2] = c[2];
+    s.inner[p] = hp;
+  };
+  const box = (x, y, bw, bh, cols) => {
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) px(x + i, y + j, j === 0 ? cols[2] : i === bw - 1 || j === bh - 1 ? cols[0] : cols[1]);
+  };
+  if (r.type === "reactor") {
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.min(rw, rh) * 0.42;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const d = Math.hypot(x - cx, y - cy) / R;
+      if (d < 0.38) px(x, y, "#fffbe0", 5);
+      else if (d < 0.62) px(x, y, "#ffd24a", 5);
+      else if (d < 0.84) px(x, y, dith(x, y) < 0.5 ? "#f0701e" : "#ff9a30", 4);
+      else if (d < 1.02) px(x, y, "#4a5266", 4);
+      else if (d < 1.14) px(x, y, "#262a36", 4);
+    }
+    for (let x = x0; x <= x1; x++) if (Math.abs(x - cx) > R * 1.14) {
+      px(x, cy - 1, "#3c6a7a");
+      px(x, cy, "#7fe0ff");
+      px(x, cy + 1, "#3c6a7a");
+    }
+    for (let y = y0; y <= y1; y++) if (Math.abs(y - cy) > R * 1.14) {
+      px(cx - 1, y, "#3a4050");
+      px(cx, y, "#5a6278");
+    }
+  } else if (r.type === "engine") {
+    const rows = Math.max(1, rh / 8 | 0);
+    for (let k = 0; k < rows; k++) {
+      const cy = y0 + (k + 0.5) * rh / rows;
+      for (let x = x0; x <= x1; x++) for (let j = -2; j <= 2; j++) px(x, cy + j, (x - x0) % 5 === 0 ? "#1c2230" : j === -2 ? "#8494b0" : j === 2 ? "#2a3244" : j === -1 ? "#5c6a84" : "#434e66");
+      for (let x = x0; x <= x1; x++) px(x, cy + 3, x % 3 ? "#4fd8ff" : "#b8f4ff");
+    }
+  } else if (r.type === "bridge") {
+    for (let x = x0 + 1; x < x1 - 3; x += 5) {
+      box(x, y1 - 3, 4, 3, ["#1a1e2a", "#343c50", "#5a6480"]);
+      px(x + 1, y1 - 3, ["#5fe08a", "#ffb030", "#ff5a48", "#7fe0ff"][rnd() * 4 | 0]);
+      px(x + 2, y1 - 3, ["#5fe08a", "#ffb030"][rnd() * 2 | 0]);
+    }
+    for (let x = x0 + 2; x < x1 - 1 && rh > 8; x++) for (let j = 0; j < Math.min(4, rh - 7); j++) px(x, y0 + 1 + j, (x + j) % 7 === 0 ? "#bff4ff" : j === 0 ? "#3a8aa8" : "#1e5a78");
+  } else if (r.type === "weapons") {
+    for (let x = x0 + 1; x < x0 + rw * 0.55; x += 2) for (let y = y0 + 1; y < y1; y += 3) {
+      px(x, y, "#f0cc50");
+      px(x, y + 1, "#a8842c");
+    }
+    box(x0 + (rw * 0.6 | 0), y0 + (rh * 0.25 | 0), Math.max(3, rw * 0.36 | 0), Math.max(3, rh * 0.5 | 0), ["#20242e", "#4a5262", "#7a8498"]);
+  } else if (r.type === "fuel") {
+    const tanks = rw > 16 ? 2 : 1, tw = (rw - 1) / tanks | 0;
+    for (let k = 0; k < tanks; k++) {
+      const a = x0 + k * tw + 1, b = a + tw - 3;
+      for (let y = y0; y <= y1; y++) for (let x = a; x <= b; x++) {
+        if ((x === a || x === b) && (y === y0 || y === y1)) continue;
+        const v = (x - a) / Math.max(1, b - a);
+        px(x, y, y - y0 < 3 && (x + y & 3) < 2 ? (x + y & 3) === 0 ? "#f0cc30" : "#18180c" : v < 0.2 ? "#b4c050" : v < 0.6 ? "#869238" : "#565e22", 2);
+      }
+    }
+  } else if (r.type === "cargo") {
+    let x = x0;
+    const cols = [["#3a2a16", "#8a6434", "#c09454"], ["#33240f", "#6e5026", "#a47a40"], ["#123c3a", "#2e7a74", "#6ec4b8"], ["#3a1a14", "#8a3c28", "#c86a48"]];
+    while (x < x1 - 2) {
+      const bw = 4 + (rnd() * 4 | 0);
+      let y = y1;
+      while (y > y0 + 3) {
+        const bh = 3 + (rnd() * 3 | 0);
+        if (rnd() < 0.86) {
+          box(x, y - bh + 1, Math.min(bw, x1 - x + 1), bh, cols[rnd() * cols.length | 0]);
+          for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+            const p = (y - bh + 1 + j) * w + x + i;
+            if (x + i <= x1 && part[p]) s.flag[p] |= 8;
+          }
+        }
+        y -= bh;
+        if (rnd() < 0.25) break;
+      }
+      x += bw + 1;
+    }
+  } else if (r.type === "crew") {
+    for (let x = x0 + 1; x < x1 - 4; x += 7) {
+      for (let y = y0 + 2; y < y1; y += 3) {
+        for (let i = 0; i < 5; i++) px(x + i, y, i === 0 ? "#c8c0d0" : "#6a5a7a", 2);
+      }
+      px(x + 5, y0, "#ffd98a", 2);
+    }
+  }
+}
+var HOTC = [[138, 42, 20], [240, 112, 30], [255, 192, 64], [255, 246, 200]];
+function paint(s, x0, y0, x1, y1) {
+  const { w, h, img } = s;
+  x0 = Math.max(0, x0);
+  y0 = Math.max(0, y0);
+  x1 = Math.min(w, x1);
+  y1 = Math.min(h, y1);
+  if (x0 >= x1 || y0 >= y1) return;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const p = y * w + x, o = p * 4, pl = s.plate[p];
+    if (!pl && !s.inner[p] && !s.frame[p]) {
+      img[o + 3] = 0;
+      continue;
+    }
+    const bare = !pl && !s.inner[p], src = pl ? s.pc : bare ? s.fc : s.ic, room = s.rooms[s.room[p]];
+    let r = src[p * 3], g = src[p * 3 + 1], b = src[p * 3 + 2], k = 1;
+    if (pl) {
+      const f = s.flag[p] & 7;
+      if (f && f !== 4 && (!s.power || s.dim || room && room.dead || f === 2 && room && room.type === "engine" && room.dead)) {
+        r = 22;
+        g = 25;
+        b = 34;
+      }
+      k = 1 - 0.2 * (s.plate0[p] - pl);
+    } else if (bare) k = s.frame[p] > 2 ? 1.1 : s.frame[p] > 1 ? 0.9 : 0.7;
+    else {
+      if (!s.power || room && room.dead) k = 0.42;
+      else if (s.dim) k = 0.6;
+      else if (room && room.hurt) k = 0.8;
+      if (s.inner[p] === 1) k *= 0.6;
+    }
+    k *= 1 - (pl ? 0.2 : 0.1) * s.sc[p];
+    if (k < 0.12) k = 0.12;
+    r *= k;
+    g *= k;
+    b *= k;
+    const ht = s.hot[p];
+    if (ht > 24) {
+      const c = HOTC[ht >> 6], a = ht > 190 ? 1 : ht < 64 ? ht / 64 * 0.3 : 0.3 + (ht - 64) / 126 * 0.6;
+      r += (c[0] - r) * Math.min(1, a);
+      g += (c[1] - g) * Math.min(1, a);
+      b += (c[2] - b) * Math.min(1, a);
+    }
+    img[o] = r;
+    img[o + 1] = g;
+    img[o + 2] = b;
+    img[o + 3] = 255;
+  }
+  const d = s.dirty;
+  if (d[2] <= d[0]) {
+    d[0] = x0;
+    d[1] = y0;
+    d[2] = x1;
+    d[3] = y1;
+  } else {
+    d[0] = Math.min(d[0], x0);
+    d[1] = Math.min(d[1], y0);
+    d[2] = Math.max(d[2], x1);
+    d[3] = Math.max(d[3], y1);
+  }
+}
+var heat = (s, p, v) => {
+  if (!s.hot[p]) s.hotList.push(p);
+  if (v > s.hot[p]) s.hot[p] = v;
+};
+function cool(s, by = 14) {
+  const l = s.hotList;
+  for (let k = l.length - 1; k >= 0; k--) {
+    const p = l[k], v = s.hot[p] - by;
+    if (v <= 0) {
+      s.hot[p] = 0;
+      l[k] = l[l.length - 1];
+      l.pop();
+    } else s.hot[p] = v;
+    const x = p % s.w, y = p / s.w | 0;
+    paint(s, x, y, x + 1, y + 1);
+  }
+}
+var solidAt = (s, x, y) => x >= 0 && y >= 0 && x < s.w && y < s.h && (s.plate[(y | 0) * s.w + (x | 0)] > 0 || s.inner[(y | 0) * s.w + (x | 0)] > 0 || s.frame[(y | 0) * s.w + (x | 0)] > 0);
+var roomAt = (s, x, y) => x >= 0 && y >= 0 && x < s.w && y < s.h ? s.rooms[s.room[(y | 0) * s.w + (x | 0)]] || null : null;
+function punch(s, cx, cy, r, pow, rnd, out, core = 0.55) {
+  const { w, h } = s, R = r + 2.2, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(w - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(h - 1, Math.ceil(cy + R));
+  let any = false, plates = 0, inners = 0;
+  for (let y = y0; y <= y1 && !any; y++) for (let x = x0; x <= x1; x++) {
+    const p = y * w + x;
+    if ((s.plate[p] || s.inner[p] || s.frame[p]) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r + 0.5) {
+      any = true;
+      break;
+    }
+  }
+  if (!any) return null;
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const p = y * w + x;
+    if (!s.plate[p] && !s.inner[p] && !s.frame[p]) continue;
+    const was = !s.plate[p] && !s.inner[p], d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy), rr = r + (rnd() - 0.5) * Math.min(1.8, r * 0.7);
+    if (d <= rr) {
+      let left = pow;
+      if (s.plate[p]) {
+        const take = Math.min(s.plate[p], Math.ceil(d < rr * 0.7 ? pow : pow * 0.5));
+        s.plate[p] -= take;
+        left -= take * 0.5;
+        if (!s.plate[p]) {
+          plates++;
+          if (out && out.length < 80 && rnd() < 0.45) out.push(x, y, s.pc[p * 3], s.pc[p * 3 + 1], s.pc[p * 3 + 2]);
+        }
+      }
+      if (left > 0 && d <= rr * core && !s.plate[p] && s.inner[p]) {
+        const take = Math.min(s.inner[p], Math.ceil(left));
+        s.inner[p] -= take;
+        if (!s.inner[p]) {
+          inners++;
+          const rm = s.room[p];
+          if (rm) s.rooms[rm].left--;
+          if (out && out.length < 80 && rnd() < 0.3) out.push(x, y, s.ic[p * 3], s.ic[p * 3 + 1], s.ic[p * 3 + 2]);
+        }
+      }
+      if (s.frame[p] && d <= rr * core && (was || pow >= 8)) s.frame[p] -= Math.min(s.frame[p], pow >= 8 ? 4 : pow >= 5 ? 2 : 1);
+      if (!s.plate[p] && !s.inner[p] && !s.frame[p]) {
+        s.solid--;
+        s.hot[p] = 0;
+      } else {
+        if (s.sc[p] < 1 && d > rr * core) s.sc[p]++;
+        heat(s, p, d > rr * 0.8 ? 255 : 150);
+      }
+    } else if (d <= R) {
+      if (s.sc[p] < 3 && rnd() < 0.75) s.sc[p]++;
+      heat(s, p, Math.round(230 * (1 - (d - r) / (R - r + 0.01))));
+    }
+  }
+  s.changed = true;
+  if (plates) s.stripped = (s.stripped || 0) + plates;
+  paint(s, x0, y0, x1 + 1, y1 + 1);
+  return { plates, inners };
+}
+function strip(s, cx, cy, r, n, rnd, out) {
+  const { w, h } = s;
+  let took = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+  for (let k = 0; k < n * 14 && took < n; k++) {
+    const a = rnd() * 6.2832, d = Math.sqrt(rnd()) * r, x = Math.floor(cx + Math.cos(a) * d), y = Math.floor(cy + Math.sin(a) * d);
+    if (x < 0 || y < 0 || x >= w || y >= h) continue;
+    const p = y * w + x;
+    if (!s.plate[p] && !s.inner[p] && !s.frame[p]) continue;
+    const c = s.plate[p] ? s.pc : s.inner[p] ? s.ic : s.fc;
+    if (out) out.push(x, y, c[p * 3], c[p * 3 + 1], c[p * 3 + 2]);
+    if (s.inner[p]) {
+      const rm = s.room[p];
+      if (rm) s.rooms[rm].left--;
+    }
+    s.plate[p] = 0;
+    s.inner[p] = 0;
+    s.frame[p] = 0;
+    s.hot[p] = 0;
+    s.solid--;
+    took++;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  if (took) {
+    s.changed = true;
+    paint(s, Math.max(0, x0 - 1), Math.max(0, y0 - 1), Math.min(w, x1 + 2), Math.min(h, y1 + 2));
+  }
+  return took;
+}
+function blast(s, cx, cy, R, pow, rnd, out) {
+  const first = punch(s, cx, cy, R, pow, rnd, out, 0.45) || { plates: 0, inners: 0 };
+  for (let k = 0; k < R * 1.2; k++) {
+    const a = rnd() * 6.2832, d = R * (0.55 + rnd() * 0.75), q = punch(s, cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, 0.8 + rnd() * 1.4, 2, rnd, out);
+    if (q) {
+      first.plates += q.plates;
+      first.inners += q.inners;
+    }
+  }
+  const r = roomAt(s, cx, cy);
+  if (r) r.fire = Math.min(1, r.fire + 0.55);
+  return first;
+}
+var SEEN = new Int32Array(0);
+var QUEUE = new Int32Array(0);
+function shed(s) {
+  const { w, h } = s, n = w * h;
+  if (SEEN.length < n) {
+    SEEN = new Int32Array(n);
+    QUEUE = new Int32Array(n);
+  }
+  SEEN.fill(0, 0, n);
+  const sizes = [0];
+  let label = 0, bestL = 0;
+  for (let p0 = 0; p0 < n; p0++) {
+    if (SEEN[p0] || !(s.plate[p0] || s.inner[p0] || s.frame[p0])) continue;
+    label++;
+    let qa = 0, qb = 0;
+    QUEUE[qb++] = p0;
+    SEEN[p0] = label;
+    while (qa < qb) {
+      const p = QUEUE[qa++], x = p % w;
+      if (x > 0 && !SEEN[p - 1] && (s.plate[p - 1] || s.inner[p - 1] || s.frame[p - 1])) {
+        SEEN[p - 1] = label;
+        QUEUE[qb++] = p - 1;
+      }
+      if (x < w - 1 && !SEEN[p + 1] && (s.plate[p + 1] || s.inner[p + 1] || s.frame[p + 1])) {
+        SEEN[p + 1] = label;
+        QUEUE[qb++] = p + 1;
+      }
+      if (p >= w && !SEEN[p - w] && (s.plate[p - w] || s.inner[p - w] || s.frame[p - w])) {
+        SEEN[p - w] = label;
+        QUEUE[qb++] = p - w;
+      }
+      if (p < n - w && !SEEN[p + w] && (s.plate[p + w] || s.inner[p + w] || s.frame[p + w])) {
+        SEEN[p + w] = label;
+        QUEUE[qb++] = p + w;
+      }
+    }
+    sizes.push(qb);
+    if (qb > sizes[bestL]) bestL = label;
+  }
+  s.changed = false;
+  if (label <= 1) return [];
+  const box = Array.from({ length: label + 1 }, () => [w, h, -1, -1]);
+  for (let p = 0; p < n; p++) {
+    const l = SEEN[p];
+    if (!l || l === bestL) continue;
+    const x = p % w, y = p / w | 0, b = box[l];
+    if (x < b[0]) b[0] = x;
+    if (y < b[1]) b[1] = y;
+    if (x > b[2]) b[2] = x;
+    if (y > b[3]) b[3] = y;
+  }
+  const pieces = [];
+  for (let l = 1; l <= label; l++) {
+    if (l === bestL) continue;
+    const [bx0, by0, bx1, by1] = box[l], bw = bx1 - bx0 + 1, bh = by1 - by0 + 1, big = sizes[l] >= 14;
+    const img = big ? new Uint8ClampedArray(bw * bh * 4) : null;
+    let col = null;
+    for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) {
+      const p = y * w + x;
+      if (SEEN[p] !== l) continue;
+      if (img) img.set(s.img.subarray(p * 4, p * 4 + 4), ((y - by0) * bw + x - bx0) * 4);
+      else col = [s.img[p * 4], s.img[p * 4 + 1], s.img[p * 4 + 2]];
+      if (s.inner[p]) {
+        const rm = s.room[p];
+        if (rm) s.rooms[rm].left--;
+      }
+      s.plate[p] = 0;
+      s.inner[p] = 0;
+      s.frame[p] = 0;
+      s.hot[p] = 0;
+      s.solid--;
+    }
+    paint(s, bx0, by0, bx1 + 1, by1 + 1);
+    pieces.push({ x: bx0, y: by0, w: bw, h: bh, img, col, n: sizes[l] });
+  }
+  for (const t of s.turrets) {
+    if (t.hp <= 0) continue;
+    let hold = 0;
+    const y0 = t.side === "top" ? t.y + 1 : t.y - 6;
+    for (let y = y0; y < y0 + 6; y++) for (let x = t.x - 4; x <= t.x + 4; x++) if (solidAt(s, x, y)) hold++;
+    if (hold < 6) {
+      t.hp = 0;
+      t.gone = true;
+    }
+  }
+  return pieces;
+}
+function tickRooms(s, dt, rnd, crewWorks = true) {
+  const ev = [], { w } = s;
+  const key = s.solid * 4096 + (s.stripped || 0) % 4096;
+  if (s.changedRooms !== key) {
+    s.changedRooms = key;
+    for (const r of s.rooms) if (r) r.open = 0;
+    for (let p = 0; p < s.room.length; p++) {
+      const rm = s.room[p];
+      if (rm && !s.plate[p] && s.plate0[p]) s.rooms[rm].open++;
+    }
+  }
+  for (const r of s.rooms) {
+    if (!r) continue;
+    if (r.open > r.total * 0.03 && r.air > 0) {
+      r.air = Math.max(0, r.air - Math.min(0.3, (r.open / r.total - 0.03) * 1.6 + 0.02) * dt);
+      if (r.air < 0.15 && !r.airless) {
+        r.airless = true;
+        ev.push({ room: r, what: "airless" });
+      }
+    }
+    const burns = r.type === "fuel" ? r.left > r.total * 0.15 : r.air > 0.15 && r.left > r.total * 0.1;
+    if (r.fire > 0) {
+      const was = r.fire;
+      r.fire = burns ? Math.min(1, r.fire + (r.type === "fuel" ? 0.16 : 0.07) * dt - (crewWorks ? 0.04 * dt : 0)) : Math.max(0, r.fire - 0.5 * dt);
+      if (r.fire <= 0 && was > 0) ev.push({ room: r, what: "out" });
+      for (let k = Math.ceil(r.fire * (r.total / 100) * dt * 10); k > 0; k--) {
+        const x = r.x0 + (rnd() * (r.x1 - r.x0 + 1) | 0), y = r.y0 + (rnd() * (r.y1 - r.y0 + 1) | 0), p = y * w + x;
+        if (s.room[p] !== r.id || !s.inner[p]) continue;
+        if (s.sc[p] < 2) s.sc[p]++;
+        else {
+          s.inner[p]--;
+          if (!s.inner[p]) {
+            r.left--;
+            if (!s.plate[p] && !s.frame[p]) {
+              s.solid--;
+              s.changed = true;
+            }
+          }
+        }
+        heat(s, p, 200);
+        paint(s, x, y, x + 1, y + 1);
+      }
+      if (r.fire > 0.5 && rnd() < 0.05 * dt * 10) {
+        const o = s.rooms.filter((q) => q && q !== r && q.fire <= 0 && q.air > 0.15 && q.x0 <= r.x1 + 2 && q.x1 >= r.x0 - 2 && q.y0 <= r.y1 + 2 && q.y1 >= r.y0 - 2);
+        if (o.length) {
+          const q = o[rnd() * o.length | 0];
+          q.fire = 0.15;
+          ev.push({ room: q, what: "fire" });
+        }
+      }
+    }
+    const health = r.left / r.total, hurt = health < 0.78, dead = health < 0.45;
+    if (hurt !== r.hurt || dead !== r.dead) {
+      r.hurt = hurt;
+      const died = dead && !r.dead;
+      r.dead = dead;
+      paint(s, r.x0, r.y0, r.x1 + 1, r.y1 + 1);
+      if (died) {
+        ev.push({ room: r, what: "dead" });
+        if (r.type === "fuel") {
+          r.fire = 1;
+          ev.push({ room: r, what: "fire" });
+        }
+      }
+    }
+  }
+  const power = s.rooms.some((r) => r && r.type === "reactor" && !r.dead);
+  if (power !== s.power) {
+    s.power = power;
+    paint(s, 0, 0, s.w, s.h);
+    if (!power) ev.push({ room: s.rooms.find((r) => r && r.type === "reactor"), what: "dark" });
+  }
+  return ev;
+}
+var works = (r) => !!r && !r.dead;
+var suited = (r) => !!r && r.crewed && r.airless;
+var roomsOf = (s, type) => s.rooms.filter((r) => r && r.type === type);
+var anyWorks = (s, type) => roomsOf(s, type).some(works);
+var canMove = (s) => s.power && roomsOf(s, "engine").every((r) => r.left > r.total * 0.6);
+var canFire = (s, t) => t.hp > 0 && works(s.rooms[t.room]) && (t.kind !== "beam" || s.power);
+
+// src/cockpits.js
+var COCKPITS = {
+  cockpit1: { name: "Civix", role: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug" },
+  cockpit6: { name: "Takoma", role: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast" },
+  cockpit4: { name: "Silvrado", role: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris" },
+  cockpit5: { name: "Aurum", role: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double" }
+};
+export {
+  COCKPIT,
+  COCKPITS,
+  FACTIONS,
+  FACTION_ALIAS,
+  GLASS,
+  HULLS,
+  HULL_OF,
+  PX_PER_M,
+  ROOMS,
+  TYPES,
+  anyWorks,
+  blast,
+  buildShip,
+  canFire,
+  canMove,
+  cool,
+  makeView,
+  mulberry,
+  paint,
+  prepEnds,
+  project,
+  punch,
+  roomAt,
+  roomsOf,
+  shed,
+  smoothSec,
+  solidAt,
+  strip,
+  suited,
+  tickRooms,
+  works
+};

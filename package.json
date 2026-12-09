@@ -1,0 +1,25 @@
+{
+  "name": "ship-gen",
+  "version": "0.1.0",
+  "description": "Seeded pixel-art spaceships, side on, that come apart pixel by pixel: plating, rooms, frame, fire and air, seen from any angle. One file, no dependencies.",
+  "keywords": ["pixel-art", "spaceship", "procedural", "gamedev", "damage", "retro", "sprite", "generator"],
+  "author": "Philip Radvan",
+  "license": "MIT",
+  "homepage": "https://pradvan.github.io/ship-gen/",
+  "repository": { "type": "git", "url": "git+https://github.com/pradvan/ship-gen.git" },
+  "engines": { "node": ">=20" },
+  "private": true,
+  "type": "module",
+  "main": "bundle/ship-gen.mjs",
+  "module": "bundle/ship-gen.mjs",
+  "types": "bundle/ship-gen.d.ts",
+  "exports": { ".": { "types": "./bundle/ship-gen.d.ts", "import": "./bundle/ship-gen.mjs", "default": "./bundle/ship-gen.mjs" } },
+  "files": ["bundle/", "LICENSE", "README.md"],
+  "scripts": {
+    "bundle": "node scripts/bundle.mjs",
+    "test": "npm run bundle && node --test test/*.test.mjs",
+    "sheet": "node scripts/sheet.mjs",
+    "showcase": "node scripts/showcase.mjs"
+  },
+  "devDependencies": { "canvas": "^3.2.0", "esbuild": "^0.28.2" }
+}

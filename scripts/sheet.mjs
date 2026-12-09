@@ -1,0 +1,28 @@
+// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|damage|frame|cutaway|aspects|big] [zoom] [names...]
+import fs from "node:fs";
+import { createCanvas } from "canvas";
+import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, project, makeView } from "../src/index.js";
+
+const [out = "out/sheet.png", what = "types", zoomArg] = process.argv.slice(2), Z = +zoomArg || 2, GAP = 12, BG = "#0b0e14";
+const cells = []; // { s, label }
+const holed = (s, seed = 5) => { const rnd = mulberry(seed); for (let i = 0; i < 6; i++) punch(s, s.w * (0.25 + i * 0.1), s.h * (0.35 + (i % 3) * 0.12), 3 * s.scale, 6, rnd, null, 0.9); blast(s, s.w * 0.4, s.h * 0.55, 7 * s.scale, 6, rnd); shed(s); return cooled(s); };
+
+if (what === "types") for (const t of Object.keys(TYPES)) cells.push({ s: buildShip({ type: t, seed: 3 }), label: t + " / " + TYPES[t].fac + " " + TYPES[t].len + " m" });
+if (what === "factions") for (const t of ["fighter", "corvette", "freighter"]) for (const f of Object.keys(FACTIONS)) cells.push({ s: buildShip({ type: t, faction: f, seed: 3 }), label: t + " / " + f });
+if (what === "hulls") for (const h of Object.keys(HULLS)) { cells.push({ s: buildShip({ hull: h, seed: 3 }), label: h + " " + HULLS[h].cockpit + " " + HULLS[h].len + " m" }); }
+if (what === "big") for (const h of process.argv.slice(5).length ? process.argv.slice(5) : ["shuttle", "corvette"]) cells.push({ s: buildShip(HULLS[h] ? { hull: h, seed: 3, scale: 2 } : { type: h, seed: 3, scale: 2 }), label: h + " x2" });
+const cutaway = (s) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const u = (x / s.w - 0.55) / 0.33, v = (y / s.h - 0.55) / 0.36; if (u * u + v * v < 1) { const p = y * s.w + x; s.plate[p] = 0; s.inner[p] = 0; } } paint(s, 0, 0, s.w, s.h); return s; };
+const cooled = (s) => { for (let i = 0; i < 40; i++) cool(s); paint(s, 0, 0, s.w, s.h); return s; };
+if (what === "cutaway") for (const t of process.argv.slice(5).length ? process.argv.slice(5) : ["shuttle", "corvette", "freighter", "cruiser"]) cells.push({ s: cutaway(buildShip(HULLS[t] ? { hull: t, seed: 3, scale: 2 } : { type: t, seed: 3, scale: 2 })), label: t + " x2, plating and rooms cut away" });
+if (what === "damage" || what === "frame") for (const t of what === "frame" ? ["shuttle", "corvette", "cruiser"] : Object.keys(TYPES)) cells.push({ s: holed(buildShip({ type: t, seed: 3, scale: what === "frame" ? 2 : 1 })), label: t + " holed" });
+
+if (what === "aspects") for (const t of ["corvette", "takoma"]) for (const A of [90, 60, 30, 0, -30, -60, -90, 180]) { const s = buildShip(HULLS[t] ? { hull: t, seed: 3 } : { type: t, seed: 3 }), v = project(s, A); cells.push({ s: { w: v.W, h: v.h, img: v.data }, label: t + " " + A + " deg" }); }
+
+// lay out in rows no wider than 1800 px
+const W = 1800; let x = GAP, y = GAP + 14, rowH = 0; const pos = [];
+for (const c of cells) { const w = c.s.w * Z, h = c.s.h * Z; if (x + w > W - GAP) { x = GAP; y += rowH + GAP + 14; rowH = 0; } pos.push([x, y]); x += w + GAP; rowH = Math.max(rowH, h); }
+const cv = createCanvas(W, y + rowH + GAP), g = cv.getContext("2d"); g.fillStyle = BG; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
+g.font = "11px sans-serif";
+cells.forEach((c, i) => { const [px, py] = pos[i], t = createCanvas(c.s.w, c.s.h); t.getContext("2d").putImageData(new (globalThis.ImageData || t.getContext("2d").createImageData(1, 1).constructor)(c.s.img, c.s.w, c.s.h), 0, 0);
+  g.drawImage(t, px, py, c.s.w * Z, c.s.h * Z); g.fillStyle = "#8a96aa"; g.fillText(c.label, px, py - 3); });
+fs.mkdirSync(out.replace(/[^/\\]+$/, "") || ".", { recursive: true }); fs.writeFileSync(out, cv.toBuffer("image/png")); console.log(out, cv.width + "x" + cv.height);

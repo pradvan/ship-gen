@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ship-gen playground</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b0e14; color: #c8d0dc; font: 14px/1.4 system-ui, sans-serif; }
+  header { padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; border-bottom: 1px solid #1d2330; }
+  h1 { font-size: 16px; margin: 0 12px 0 0; color: #fff; }
+  label { display: flex; gap: 6px; align-items: center; }
+  select, input, button { background: #151a24; color: #dfe6ef; border: 1px solid #2a3242; border-radius: 4px; padding: 4px 8px; font: inherit; }
+  button { cursor: pointer; }
+  button:hover { border-color: #4a5a78; }
+  main { padding: 18px; }
+  canvas { image-rendering: pixelated; display: block; cursor: crosshair; }
+  .note { color: #7c8799; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ship-gen</h1>
+  <label>ship <select id="type"></select></label>
+  <label>faction <select id="faction"></select></label>
+  <label>seed <input id="seed" type="number" value="3" style="width:70px"></label>
+  <label>scale <select id="scale"><option>1</option><option selected>2</option></select></label>
+  <label>angle <input id="angle" type="range" min="-180" max="180" step="15" value="90"> <span id="adeg">90</span></label>
+  <label><input id="dither" type="checkbox"> dither</label>
+  <label><input id="gear" type="checkbox"> gear</label>
+  <button id="power">power off</button>
+  <button id="reset">rebuild</button>
+</header>
+<main>
+  <canvas id="cv"></canvas>
+  <p class="note">Click her to shoot (shift-click for a big blast). Plating goes first, then the room behind it, then the frame. Turn her with the angle slider.</p>
+</main>
+<script src="bundle/ship-gen.js"></script>
+<script>
+const G = window.ShipGen, $ = (id) => document.getElementById(id), cv = $("cv"), g = cv.getContext("2d");
+for (const t of Object.keys(G.TYPES)) $("type").add(new Option(t + " (" + G.TYPES[t].len + " m)", "type:" + t));
+for (const [id, c] of Object.entries(G.COCKPITS)) $("type").add(new Option(c.name + " (" + id + ")", "cockpit:" + id));
+$("type").value = "type:corvette";
+$("faction").add(new Option("her own", "")); for (const f of Object.keys(G.FACTIONS)) $("faction").add(new Option(f, f));
+let s, rnd = G.mulberry(7), Z = 3;
+function build() {
+  const [kind, id] = $("type").value.split(":"), opt = { seed: +$("seed").value || 1, scale: +$("scale").value, dither: $("dither").checked, gear: $("gear").checked };
+  if (kind === "cockpit") opt.cockpit = id; else { opt.type = id; if ($("faction").value) opt.faction = $("faction").value; }
+  $("faction").disabled = kind === "cockpit"; s = G.buildShip(opt); $("power").textContent = "power off"; draw();
+}
+function draw() {
+  const A = +$("angle").value, v = A === 90 ? { W: s.w, h: s.h, data: s.img } : G.project(s, A);
+  Z = Math.max(1, Math.floor(Math.min((innerWidth - 40) / s.w, 4))); cv.width = s.w * Z; cv.height = s.h * Z;
+  const t = new OffscreenCanvas(v.W, v.h); t.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.data), v.W, v.h), 0, 0);
+  g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height); g.drawImage(t, ((s.w - v.W) / 2) * Z, 0, v.W * Z, v.h * Z);
+}
+cv.addEventListener("click", (e) => {
+  if (+$("angle").value !== 90) return; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / Z, y = (e.clientY - r.top) / Z, k = s.scale;
+  if (e.shiftKey) G.blast(s, x, y, 9 * k, 6, rnd); else G.punch(s, x, y, 2.5 * k, 3, rnd, null, 0.7);
+  G.shed(s); G.paint(s, 0, 0, s.w, s.h); draw();
+});
+setInterval(() => { if (!s) return; G.cool(s); G.tickRooms(s, 0.1, rnd); G.paint(s, 0, 0, s.w, s.h); draw(); }, 100);
+$("power").onclick = () => { s.power = !s.power; $("power").textContent = s.power ? "power off" : "power on"; G.paint(s, 0, 0, s.w, s.h); draw(); };
+$("angle").oninput = () => { $("adeg").textContent = $("angle").value; draw(); };
+for (const id of ["type", "faction", "seed", "scale", "dither", "gear", "reset"]) $(id)[id === "reset" ? "onclick" : "onchange"] = build;
+build();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+// Writes the README's pictures into docs/: npm run showcase
+import { execFileSync } from "node:child_process";
+const run = (...a) => console.log(execFileSync(process.execPath, ["scripts/sheet.mjs", ...a.map(String)]).toString().trim());
+run("docs/types.png", "types", 2);
+run("docs/factions.png", "factions", 2);
+run("docs/cockpits.png", "hulls", 2);
+run("docs/aspects.png", "aspects", 2);
+run("docs/damage.png", "damage", 2);
+run("docs/frame.png", "cutaway", 2, "corvette", "takoma");
