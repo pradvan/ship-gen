@@ -49,7 +49,8 @@ export interface Ship {
   rooms: (Room | null)[]; turrets: Turret[]; bells: unknown[]; solid: number; solid0: number; power: boolean; changed: boolean;
   /** The rectangle of img changed since you last read it: [x0, y0, x1, y1]. */
   dirty: [number, number, number, number];
-  glass: { x0: number; x1: number; sill: number; panes: number };
+  /** Her canopy: from x0 to x1, the sill row, how many panes; mask per pixel (w*h): 2 a pane, 1 a glazing bar, 0 not glass. */
+  glass: { x0: number; x1: number; sill: number; panes: number; mask: Uint8Array };
   hatch: { x: number; y: number; w: number; h: number; kind: DoorKind; side: boolean } | null;
 }
 
@@ -82,7 +83,8 @@ export function prepEnds(s: Ship, part: Uint8Array): void;
 export const TYPES: Record<TypeId, ShipType>;
 export const HULLS: Record<HullId, ShipType & { cockpit: CockpitId; style: Omit<Faction, "name"> }>;
 export const HULL_OF: Record<CockpitId, HullId>;
-export const COCKPITS: Record<CockpitId, { name: string; role: string; hull: HullId; len: number; family: "round" | "straight"; glass: GlassId; door: DoorKind }>;
+/** name: a navy-style designation, the type's letters and her length in metres (PC-17); type spells it out; role is her cockpit style. */
+export const COCKPITS: Record<CockpitId, { name: string; type: string; role: string; hull: HullId; len: number; family: "round" | "straight"; glass: GlassId; door: DoorKind }>;
 export const FACTIONS: Record<FactionId, Faction>;
 export const FACTION_ALIAS: Record<string, FactionId>;
 export const GLASS: Record<GlassId, Record<string, unknown>>;

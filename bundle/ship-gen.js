@@ -533,9 +533,9 @@ var ShipGen = (() => {
     }
   };
   var HULLS = {
-    // Civix: a cab-forward runabout: a slim tail boom, a tall cabin, a slung engine pod, a tail fin
+    // PC-17 (cockpit1, was Civix): a cab-forward runabout: a slim tail boom, a tall cabin, a slung engine pod, a tail fin
     civix: {
-      name: "CIVIX",
+      name: "PC-17",
       cockpit: "cockpit1",
       len: 17.7,
       w: 138,
@@ -553,9 +553,9 @@ var ShipGen = (() => {
       guns: [[0.56, "top", "cannon"]],
       style: { hull: ["#13080d", "#2e1510", "#47221a", "#79463b", "#9f5f4d", "#c49186", "#ecc8b8"], accent: ["#1a0e08", "#c8782c", "#f0b070"], win: "#ffb060", family: "round", glass: "bubble", door: "plug" }
     },
-    // Takoma: a tug: a tall engine block with stacks, a low deck with lashed boxes, a tall square cab with the bomber nose
+    // DE-32 (cockpit6, was Takoma): a tug: a tall engine block with stacks, a low deck with lashed boxes, a tall square cab with the bomber nose
     takoma: {
-      name: "TAKOMA",
+      name: "DE-32",
       cockpit: "cockpit6",
       len: 32.3,
       w: 252,
@@ -575,9 +575,9 @@ var ShipGen = (() => {
       guns: [[0.25, "top", "cannon"]],
       style: { hull: ["#0b0d14", "#1e2638", "#34405a", "#4a5a7c", "#5c6d91", "#8494b6", "#c4cfe6"], accent: ["#1a1206", "#d89a1c", "#f2c040"], win: "#cfe6ff", family: "straight", glass: "bomber", door: "blast" }
     },
-    // Silvrado: a hammerhead warship: a deep body under a gun tower, a narrow neck, a heavy rounded head
+    // FF-37 (cockpit4, was Silvrado): a hammerhead warship: a deep body under a gun tower, a narrow neck, a heavy rounded head
     silvrado: {
-      name: "SILVRADO",
+      name: "FF-37",
       cockpit: "cockpit4",
       len: 37.4,
       w: 292,
@@ -595,9 +595,9 @@ var ShipGen = (() => {
       guns: [[0.29, "top", "cannon"], [0.62, "top", "beam"], [0.36, "bot", "missile"]],
       style: { hull: ["#0b090a", "#2a201c", "#56443b", "#6f5951", "#816962", "#98857b", "#c9b9ad"], accent: ["#140606", "#b8281c", "#e85040"], win: "#ff5a40", family: "round", glass: "bands", door: "iris" }
     },
-    // Aurum: a yacht: a long low bow, a deckhouse amidships, a tall fin, a keel
+    // PG-27 (cockpit5, was Aurum): a yacht: a long low bow, a deckhouse amidships, a tall fin, a keel
     aurum: {
-      name: "AURUM",
+      name: "PG-27",
       cockpit: "cockpit5",
       len: 27.4,
       w: 214,
@@ -1042,7 +1042,7 @@ var ShipGen = (() => {
       s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 });
     }
     paint(s, 0, 0, w, h);
-    s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes };
+    s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, mask: gl.kind };
     prepEnds(s, part);
     return s;
   }
@@ -1688,10 +1688,10 @@ var ShipGen = (() => {
 
   // src/cockpits.js
   var COCKPITS = {
-    cockpit1: { name: "Civix", role: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug" },
-    cockpit6: { name: "Takoma", role: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast" },
-    cockpit4: { name: "Silvrado", role: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris" },
-    cockpit5: { name: "Aurum", role: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double" }
+    cockpit1: { name: "PC-17", type: "PATROL CRAFT", role: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug" },
+    cockpit6: { name: "DE-32", type: "DESTROYER ESCORT", role: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast" },
+    cockpit4: { name: "FF-37", type: "FRIGATE", role: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris" },
+    cockpit5: { name: "PG-27", type: "PATROL GUNBOAT", role: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double" }
   };
   return __toCommonJS(index_exports);
 })();

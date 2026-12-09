@@ -22,7 +22,8 @@ and iris hatches, the cult slits, nomads the bomber nose, independents plain gla
 
 ![Three types in all six factions](docs/factions.png)
 
-**The four cockpit ships.** Civix, Takoma, Silvrado and Aurum, each in her own colours, with the glass you see from
+**The four cockpit ships.** The PC-17 patrol craft, PG-27 patrol gunboat, DE-32 destroyer escort and FF-37 frigate
+(navy-style designations: the type's letters and her length in metres), each in her own colours, with the glass you see from
 inside her cockpit and the door you board her by.
 
 ![The four cockpit ships](docs/cockpits.png)

@@ -152,25 +152,25 @@ export const TYPES = {
  * rooms after the ships cockpit-gen stands at its dock; her glass, door and colours match her cockpit from inside.
  */
 export const HULLS = {
-  // Civix: a cab-forward runabout: a slim tail boom, a tall cabin, a slung engine pod, a tail fin
-  civix: { name: "CIVIX", cockpit: "cockpit1", len: 17.7, w: 138, h: 68, armor: 1, deck: [0.3, 0.75],
+  // PC-17 (cockpit1, was Civix): a cab-forward runabout: a slim tail boom, a tall cabin, a slung engine pod, a tail fin
+  civix: { name: "PC-17", cockpit: "cockpit1", len: 17.7, w: 138, h: 68, armor: 1, deck: [0.3, 0.75],
     sec: [[0, 0.24, 0.46, 0.44, 0.6, 0.62], [0.24, 0.48, 0.44, 0.19, 0.62, 0.8], [0.48, 0.76, 0.19, 0.18, 0.8, 0.8], [0.76, 1, 0.18, 0.43, 0.8, 0.63, 1]], bells: [0.5],
     rows: [[["engine", 0.22], ["reactor", 0.12], ["crew", 0.26], ["bridge", 0.4]]], blocks: [[0.3, 0.44, 4, 2, 3]], under: [[0.5, 0.74, 3, 2, 2]], pods: [[0, 0.24, 3, 7, "bot"]], fin: 13, mast: 0.36,
     guns: [[0.56, "top", "cannon"]], style: { hull: ["#13080d", "#2e1510", "#47221a", "#79463b", "#9f5f4d", "#c49186", "#ecc8b8"], accent: ["#1a0e08", "#c8782c", "#f0b070"], win: "#ffb060", family: "round", glass: "bubble", door: "plug" } },
-  // Takoma: a tug: a tall engine block with stacks, a low deck with lashed boxes, a tall square cab with the bomber nose
-  takoma: { name: "TAKOMA", cockpit: "cockpit6", len: 32.3, w: 252, h: 78, armor: 1, sag: 0, deck: [0.3, 0.8],
+  // DE-32 (cockpit6, was Takoma): a tug: a tall engine block with stacks, a low deck with lashed boxes, a tall square cab with the bomber nose
+  takoma: { name: "DE-32", cockpit: "cockpit6", len: 32.3, w: 252, h: 78, armor: 1, sag: 0, deck: [0.3, 0.8],
     sec: [[0, 0.05, 0.4, 0.27, 0.68, 0.8], [0.05, 0.27, 0.27, 0.27, 0.8, 0.8], [0.27, 0.34, 0.27, 0.36, 0.8, 0.86], [0.34, 0.58, 0.36, 0.36, 0.86, 0.86], [0.58, 0.67, 0.36, 0.19, 0.86, 0.8], [0.67, 0.87, 0.19, 0.19, 0.8, 0.8], [0.87, 0.95, 0.19, 0.3, 0.8, 0.72], [0.95, 1, 0.3, 0.42, 0.72, 0.6]], bells: [0.3, 0.7],
     rows: [[["engine", 0.2], ["fuel", 0.12], ["cargo", 0.3], ["crew", 0.14], ["bridge", 0.24]], [["engine", 0.2], ["reactor", 0.14], ["cargo", 0.2], ["crew", 0.22], ["weapons", 0.24]]],
     blocks: [[0.07, 0.12, 9, 1, 1], [0.16, 0.21, 7, 1, 1], [0.7, 0.8, 3, 2, 2]], under: [[0.36, 0.56, 5, 3, 3]], pods: [[0, 0.2, 3, 8, "bot"]], cont: [[0.35, 0.57, 8, "top"]], fin: 9, mast: 0.24,
     guns: [[0.25, "top", "cannon"]], style: { hull: ["#0b0d14", "#1e2638", "#34405a", "#4a5a7c", "#5c6d91", "#8494b6", "#c4cfe6"], accent: ["#1a1206", "#d89a1c", "#f2c040"], win: "#cfe6ff", family: "straight", glass: "bomber", door: "blast" } },
-  // Silvrado: a hammerhead warship: a deep body under a gun tower, a narrow neck, a heavy rounded head
-  silvrado: { name: "SILVRADO", cockpit: "cockpit4", len: 37.4, w: 292, h: 76, armor: 2, deck: [0.32, 0.72],
+  // FF-37 (cockpit4, was Silvrado): a hammerhead warship: a deep body under a gun tower, a narrow neck, a heavy rounded head
+  silvrado: { name: "FF-37", cockpit: "cockpit4", len: 37.4, w: 292, h: 76, armor: 2, deck: [0.32, 0.72],
     sec: [[0, 0.07, 0.38, 0.3, 0.68, 0.75], [0.07, 0.4, 0.3, 0.28, 0.75, 0.77], [0.4, 0.55, 0.28, 0.42, 0.77, 0.63], [0.55, 0.68, 0.42, 0.42, 0.63, 0.63], [0.68, 0.8, 0.42, 0.25, 0.63, 0.77], [0.8, 0.9, 0.25, 0.25, 0.77, 0.76], [0.9, 1, 0.25, 0.43, 0.76, 0.6, 1]], bells: [0.5],
     rows: [[["engine", 0.16], ["fuel", 0.12], ["weapons", 0.2], ["crew", 0.24], ["bridge", 0.28]], [["engine", 0.16], ["reactor", 0.14], ["crew", 0.2], ["cargo", 0.22], ["weapons", 0.28]]],
     blocks: [[0.18, 0.4, 9, 3, 5], [0.24, 0.34, 12, 1, 3]], under: [[0.12, 0.44, 6, 2, 3]], pods: [[0, 0.18, 3, 7, "top"], [0, 0.18, 3, 7, "bot"]], fin: 12, mast: 0.3,
     guns: [[0.29, "top", "cannon"], [0.62, "top", "beam"], [0.36, "bot", "missile"]], style: { hull: ["#0b090a", "#2a201c", "#56443b", "#6f5951", "#816962", "#98857b", "#c9b9ad"], accent: ["#140606", "#b8281c", "#e85040"], win: "#ff5a40", family: "round", glass: "bands", door: "iris" } },
-  // Aurum: a yacht: a long low bow, a deckhouse amidships, a tall fin, a keel
-  aurum: { name: "AURUM", cockpit: "cockpit5", len: 27.4, w: 214, h: 68, armor: 1, deck: [0.36, 0.72],
+  // PG-27 (cockpit5, was Aurum): a yacht: a long low bow, a deckhouse amidships, a tall fin, a keel
+  aurum: { name: "PG-27", cockpit: "cockpit5", len: 27.4, w: 214, h: 68, armor: 1, deck: [0.36, 0.72],
     sec: [[0, 0.08, 0.45, 0.36, 0.62, 0.72], [0.08, 0.56, 0.36, 0.3, 0.72, 0.76], [0.56, 0.84, 0.3, 0.28, 0.76, 0.74], [0.84, 1, 0.28, 0.5, 0.74, 0.62]], bells: [0.5],
     rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.14], ["crew", 0.22], ["bridge", 0.34]]], blocks: [[0.14, 0.46, 6, 4, 9], [0.22, 0.36, 10, 2, 4]], under: [[0.24, 0.4, 5, 3, 5]], fin: 15, mast: 0.3,
     guns: [[0.5, "bot", "beam"]], style: { hull: ["#0a0c10", "#1c2228", "#2e3842", "#46525e", "#5e6c78", "#8a98a4", "#cfd8de"], accent: ["#140f06", "#a8822c", "#f4dc90"], win: "#ffd890", family: "straight", glass: "raked", door: "double" } },
@@ -334,7 +334,7 @@ export function buildShip(opt = {}) {
     let room = 0, best = 1e9; for (const r of s.rooms) if (r && r.type === "weapons") { const d = Math.abs((r.x0 + r.x1) / 2 - x) + (side === "top" ? r.y0 : h - r.y1); if (d < best) { best = d; room = r.id; } }
     s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 }); }
   paint(s, 0, 0, w, h);
-  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes };
+  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, mask: gl.kind }; // mask: per pixel, 2 a pane, 1 a glazing bar, 0 not glass
   prepEnds(s, part); // her ends, made from the side (view.js)
   return s;
 }
