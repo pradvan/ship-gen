@@ -252,10 +252,10 @@ var TYPES = {
     deck: [0.24, 0.8],
     sec: [[0, 0.08, 0.44, 0.3, 0.66, 0.76], [0.08, 0.5, 0.3, 0.25, 0.76, 0.8], [0.5, 0.86, 0.25, 0.25, 0.8, 0.78], [0.86, 1, 0.25, 0.48, 0.78, 0.6, 1]],
     bells: [0.5],
-    rows: [[["engine", 0.13], ["reactor", 0.1], ["weapons", 0.1], ["cargo", 0.12], ["bridge", 0.55]]],
+    rows: [[["engine", 0.23], ["reactor", 0.09], ["weapons", 0.08], ["cargo", 0.1], ["bridge", 0.5]]],
     blocks: [[0.16, 0.36, 3, 1, 2]],
     fin: 7,
-    guns: [[0.33, "top", "cannon"]]
+    guns: [[0.38, "top", "cannon"]]
   },
   // 13 m: a stout pusher, a big engine block aft, landing skids
   tug: {
