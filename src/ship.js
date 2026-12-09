@@ -194,7 +194,8 @@ export function buildShip(opt = {}) {
   if (typeof opt === "string") opt = { type: opt };
   const hullId = opt.cockpit ? HULL_OF[opt.cockpit] : opt.hull; if (opt.cockpit && !hullId) throw new Error("ship-gen: no cockpit " + opt.cockpit);
   const base = hullId ? HULLS[hullId] : typeof opt.type === "object" ? opt.type : TYPES[opt.type || "corvette"]; if (!base) throw new Error("ship-gen: no type " + (hullId || opt.type));
-  const fid = base.style ? null : FACTION_ALIAS[opt.faction] || opt.faction || base.fac, fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : FACTIONS[fid]; if (!fac) throw new Error("ship-gen: no faction " + opt.faction);
+  const own = opt.faction && typeof opt.faction === "object", fid = base.style ? null : own ? opt.faction.name || "own" : FACTION_ALIAS[opt.faction] || opt.faction || base.fac;
+  const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS[opt.faction.base || "independent"], ...opt.faction } : FACTIONS[fid]; if (!fac) throw new Error("ship-gen: no faction " + opt.faction);
   const seed = opt.seed ?? 1, k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
   const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
   const s = { type: base, typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null), cockpit: base.cockpit || null, name: sp.name, faction: fid, w, h, fac, scale: k, bell: BELL, len: sp.len, tough: tier, seed,
@@ -291,8 +292,10 @@ export function buildShip(opt = {}) {
   // bulkheads with round access holes; pipe runs under every deck; a keel. Hit points: keel, beams, bulkheads 4, ribs 3, the rest 2.
   const RIB = 10 * k, rw = k, KNEE = 3 * k, PIPE = [A[0], A[1], A[2]], ribX = new Int16Array(w).fill(-1), ribOf = new Int16Array(w);
   for (let x = BELL + 4 * k, i = 0; x < w - 2 * k; x += RIB, i++) for (let j = 0; j < rw; j++) if (x + j < w) { ribX[x + j] = j; ribOf[x + j] = i; }
-  const nearRib = (x) => { let d = 1e9; for (let j = -KNEE; j <= KNEE; j++) if (x + j >= 0 && x + j < w && ribX[x + j] >= 0) d = Math.min(d, Math.abs(j) - (j > 0 ? 0 : 0)); return d; };
-  const lines = (x) => { const L = [topY[x]]; for (const d of deckY) if (d > topY[x] + 2 * k && d < botY[x] - 2 * k) L.push(d); L.push(botY[x]); return L; };
+  const NR = new Int16Array(w).fill(999); for (let x = 0; x < w; x++) for (let j = -KNEE; j <= KNEE; j++) if (x + j >= 0 && x + j < w && ribX[x + j] >= 0) NR[x] = Math.min(NR[x], Math.abs(j));
+  const LN = []; for (let x = 0; x < w; x++) { const L = [topY[x]]; for (const d of deckY) if (d > topY[x] + 2 * k && d < botY[x] - 2 * k) L.push(d); L.push(botY[x]); LN.push(L); } // each column's skin and decks, top to bottom
+  const RX = new Int16Array(w); for (let x = 0, rx = BELL; x < w; x++) { if (ribX[x] >= 0) rx = x; RX[x] = rx; }
+  const nearRib = (x) => NR[x], lines = (x) => LN[x];
   const frameAt = (x, y, r) => {
     const ring = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || (k > 1 && (edge(x - k, y) || edge(x + k, y) || edge(x, y - k) || edge(x, y + k)));
     if (ring) return [3, y > botY[x] - 2 * k ? FR[1] : FR[2]];
@@ -309,7 +312,7 @@ export function buildShip(opt = {}) {
     if (ribX[x] >= 0) return [3, rw > 1 && ribX[x] === 0 ? FR[3] : FR[2]];
     const nr = nearRib(x), ne = Math.min(dTop, dBot); if (nr + ne < KNEE) return [3, FR[2]]; // a knee
     if (dTop >= beamH + k && dTop < beamH + 2 * k && (band > 0 || dTop > 2 * k)) { const q = (x * 3 + band * 7) % (13 * k); return [2, q < k ? FR[4] : dTop === beamH + k ? PIPE[2] : PIPE[1]]; } // a pipe run, clamped to the frame
-    let rx = x; while (rx > BELL && ribX[rx] < 0) rx--; const bay = ribOf[rx], u = (x - rx) / RIB, v = (y - ya) / Math.max(1, yb - ya);
+    const rx = Math.max(BELL, RX[x]), bay = ribOf[rx], u = (x - rx) / RIB, v = (y - ya) / Math.max(1, yb - ya);
     if (hash(bay, band, seed + 11) < 0.25) return null; // an open bay
     const dd = Math.abs((bay + band) & 1 ? u - v : u - (1 - v)) * Math.min(RIB, yb - ya);
     return dd < 0.5 * k + 0.2 ? [2, FR[1]] : null; // a brace

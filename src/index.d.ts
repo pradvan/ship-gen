@@ -24,8 +24,8 @@ export interface BuildOptions {
   /** Build one of the four cockpits' own hulls instead of a type. */
   cockpit?: CockpitId;
   hull?: HullId;
-  /** Whose ship: decides her lines (round or straight), glass, door and paint. "merc" means independent. Default: the type's. */
-  faction?: FactionId | "merc" | "mercenaries";
+  /** Whose ship: decides her lines (round or straight), glass, door and paint. "merc" means independent. Or a faction of your own: { name, base, hull, accent, ... } over a stock one (base, default independent). Default: the type's. */
+  faction?: FactionId | "merc" | "mercenaries" | (Partial<Faction> & { name: string; base?: FactionId });
   seed?: number;
   /** 1: 7.8 px a metre. 2: twice that, the detail still one pixel fine. */
   scale?: number;

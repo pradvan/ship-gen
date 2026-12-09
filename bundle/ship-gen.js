@@ -635,7 +635,8 @@ var ShipGen = (() => {
     if (opt.cockpit && !hullId) throw new Error("ship-gen: no cockpit " + opt.cockpit);
     const base = hullId ? HULLS[hullId] : typeof opt.type === "object" ? opt.type : TYPES[opt.type || "corvette"];
     if (!base) throw new Error("ship-gen: no type " + (hullId || opt.type));
-    const fid = base.style ? null : FACTION_ALIAS[opt.faction] || opt.faction || base.fac, fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : FACTIONS[fid];
+    const own = opt.faction && typeof opt.faction === "object", fid = base.style ? null : own ? opt.faction.name || "own" : FACTION_ALIAS[opt.faction] || opt.faction || base.fac;
+    const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS[opt.faction.base || "independent"], ...opt.faction } : FACTIONS[fid];
     if (!fac) throw new Error("ship-gen: no faction " + opt.faction);
     const seed = opt.seed ?? 1, k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
     const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
@@ -935,17 +936,21 @@ var ShipGen = (() => {
       ribX[x + j] = j;
       ribOf[x + j] = i;
     }
-    const nearRib = (x) => {
-      let d = 1e9;
-      for (let j = -KNEE; j <= KNEE; j++) if (x + j >= 0 && x + j < w && ribX[x + j] >= 0) d = Math.min(d, Math.abs(j) - (j > 0 ? 0 : 0));
-      return d;
-    };
-    const lines = (x) => {
+    const NR = new Int16Array(w).fill(999);
+    for (let x = 0; x < w; x++) for (let j = -KNEE; j <= KNEE; j++) if (x + j >= 0 && x + j < w && ribX[x + j] >= 0) NR[x] = Math.min(NR[x], Math.abs(j));
+    const LN = [];
+    for (let x = 0; x < w; x++) {
       const L2 = [topY[x]];
       for (const d of deckY) if (d > topY[x] + 2 * k && d < botY[x] - 2 * k) L2.push(d);
       L2.push(botY[x]);
-      return L2;
-    };
+      LN.push(L2);
+    }
+    const RX = new Int16Array(w);
+    for (let x = 0, rx = BELL; x < w; x++) {
+      if (ribX[x] >= 0) rx = x;
+      RX[x] = rx;
+    }
+    const nearRib = (x) => NR[x], lines = (x) => LN[x];
     const frameAt = (x, y, r) => {
       const ring = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || k > 1 && (edge(x - k, y) || edge(x + k, y) || edge(x, y - k) || edge(x, y + k));
       if (ring) return [3, y > botY[x] - 2 * k ? FR[1] : FR[2]];
@@ -973,9 +978,7 @@ var ShipGen = (() => {
         const q = (x * 3 + band * 7) % (13 * k);
         return [2, q < k ? FR[4] : dTop === beamH + k ? PIPE[2] : PIPE[1]];
       }
-      let rx = x;
-      while (rx > BELL && ribX[rx] < 0) rx--;
-      const bay = ribOf[rx], u = (x - rx) / RIB, v = (y - ya) / Math.max(1, yb - ya);
+      const rx = Math.max(BELL, RX[x]), bay = ribOf[rx], u = (x - rx) / RIB, v = (y - ya) / Math.max(1, yb - ya);
       if (hash(bay, band, seed + 11) < 0.25) return null;
       const dd = Math.abs(bay + band & 1 ? u - v : u - (1 - v)) * Math.min(RIB, yb - ya);
       return dd < 0.5 * k + 0.2 ? [2, FR[1]] : null;

@@ -123,3 +123,9 @@ test("gear: landing legs under any ship, her feet below everything else", () => 
   for (const t of Object.keys(TYPES)) { const s = buildShip({ type: t, gear: true, seed: 3 }); assert.ok(s.foot > 0 && s.foot < s.h, t);
     for (let x = 0; x < s.w; x++) for (let y = s.foot + 1; y < s.h; y++) assert.equal(s.plate[y * s.w + x], 0, t + " nothing below her feet"); }
 });
+
+test("a faction of your own: a stock one repainted keeps its lines, glass and door", () => {
+  const police = { name: "police", base: "corp", hull: ["#0a0e16", "#1a2230", "#39465a", "#7e8ea2", "#c2ccd6", "#e6ecf2", "#ffffff"], accent: ["#0c2a8a", "#1e5aff", "#8ab4ff"] };
+  const s = buildShip({ type: "fighter", faction: police, seed: 3 }), c = buildShip({ type: "fighter", faction: "corp", seed: 3 });
+  assert.equal(s.faction, "police"); assert.equal(s.fac.glass, "raked"); assert.equal(s.hatch.kind, "blast"); assert.equal(s.solid, c.solid); assert.notDeepEqual(Array.from(s.img), Array.from(c.img));
+});
