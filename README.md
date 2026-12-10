@@ -1,12 +1,12 @@
 # ship-gen
 
-**Seeded pixel-art spaceships, side on, that come apart pixel by pixel.** Fourteen ship types in six factions' styles,
+**Seeded pixel-art spaceships, side on, that come apart pixel by pixel.** Fifteen ship types in six factions' styles,
 plus the four ships the cockpits of cockpit-gen belong to. Every ship is built from arrays: plating over rooms over a
 frame, with air, fire and power in each room. A round wears the plating off, then breaks the room behind it, then
 chews the frame, and pieces cut loose break away. Turn her and you see her from any angle in the flat plane, drawn
 from the same pixels you shoot. One file, no dependencies, no canvas needed to build or hit her.
 
-![Fourteen types](docs/types.png)
+![Fifteen types](docs/types.png)
 
 ## Why this exists
 
@@ -77,9 +77,10 @@ Options for `buildShip`:
 
 | Option | Meaning |
 |---|---|
-| `type` | one of the 14 types, or a type object of your own (any extra fields ride along as `ship.type`) |
+| `type` | one of the 15 types, or a type object of your own (any extra fields ride along as `ship.type`) |
 | `cockpit` | `cockpit1`, `cockpit6`, `cockpit4` or `cockpit5`: that cockpit's own ship |
 | `faction` | `settlers`, `corp`, `pirates`, `cult`, `nomads`, `independent` (`merc` works too) |
+| `livery` | paint over a faction's lines: `police` is Corp hulls in white and blue. The cutter and the interceptor wear it unasked; `null` takes it off |
 | `seed` | the same seed builds the same ship |
 | `scale` | 1 is 7.8 px a metre; 2 is twice that with the detail still one pixel fine |
 | `dither` | stipple the shading (off by default: flat steps) |
@@ -89,6 +90,17 @@ Options for `buildShip`:
 The ship carries her rooms (`ship.rooms`: bridge, reactor, engine, weapons, fuel, cargo, crew, each with its air,
 fire and damage), her guns (`ship.turrets`), her glass (`ship.glass`) and her door (`ship.hatch`).
 `tickRooms(ship, dt, rnd)` runs air, fire and power; `canMove` and `canFire` say what still works.
+
+## One list with the other kits
+
+The factions, the ship types, the four cockpit ships and the rooms are not this kit's own invention: they come from
+[universe-gen](https://github.com/pradvan/universe-gen), one small file that the cockpit, avatar and ship kits all
+carry a copy of (`src/universe.mjs`, stamped in `src/UNIVERSE-VERSION`). A test holds every table here to it, so a
+corvette is the same 27 m Corp warship in every kit and every game.
+
+Each type knows what the list says of her: `TYPES.corvette.role` (`trade`, `war` or `law`), `.maker`,
+`.field` (who flies her). `FACTIONS.pirates.colour` is the one colour that side is known by. The list itself is
+exported too: `UNIVERSE`, `PLACES`, `SHIP_IDS`, `shipOf("FF-37")`, `factionId("merc")`, `whereIs("hangar")`.
 
 ## Rules it keeps
 

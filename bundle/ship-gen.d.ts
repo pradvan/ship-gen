@@ -1,18 +1,22 @@
 // ship-gen: seeded pixel-art spaceships, side on, that come apart pixel by pixel.
 
 export type FactionId = "settlers" | "corp" | "pirates" | "cult" | "nomads" | "independent";
-export type TypeId = "shuttle" | "courier" | "tug" | "fighter" | "interceptor" | "hauler" | "gunship" | "freighter" | "corvette" | "destroyer" | "tanker" | "bulker" | "frigate" | "cruiser";
+export type TypeId = "shuttle" | "courier" | "tug" | "fighter" | "cutter" | "interceptor" | "hauler" | "gunship" | "freighter" | "corvette" | "destroyer" | "tanker" | "bulker" | "frigate" | "cruiser";
 export type HullId = "civix" | "takoma" | "silvrado" | "aurum";
 export type CockpitId = "cockpit1" | "cockpit6" | "cockpit4" | "cockpit5";
 export type GlassId = "bubble" | "raked" | "plain" | "bands" | "slit" | "bomber";
 export type DoorKind = "plug" | "blast" | "iris" | "double";
+export type LiveryId = "police";
+export type RoleId = "trade" | "war" | "law";
+export type Trim = "civilian" | "utility" | "military" | "luxury";
 export type RoomType = "bridge" | "reactor" | "engine" | "weapons" | "fuel" | "cargo" | "crew";
 
-export interface Faction { name: string; hull: string[]; accent: string[]; win: string; family: "round" | "straight"; glass: GlassId; door: DoorKind }
+/** name is the id; label, short and colour (the one colour a side is known by) come from the shared list. */
+export interface Faction { name: string; label?: string; short?: string; colour?: string; hull: string[]; accent: string[]; win: string; family: "round" | "straight"; glass: GlassId; door: DoorKind }
 
 /** A ship type: her outline (sec), decks, rooms, guns and fittings. A game may add fields of its own; they ride along as ship.type. */
 export interface ShipType {
-  name: string; fac?: FactionId; len: number; w: number; h: number; armor: number; deck: [number, number];
+  name: string; id?: string; fac?: FactionId; role?: RoleId; maker?: FactionId; field?: FactionId[]; livery?: LiveryId; len: number; w: number; h: number; armor: number; deck: [number, number];
   sec: number[][]; rows: [RoomType, number][][]; guns: [number, "top" | "bot", "cannon" | "beam" | "missile"][];
   bells?: number[]; sag?: number; blocks?: number[][]; under?: number[][]; pods?: unknown[][]; cont?: unknown[][]; skids?: number[][];
   fin?: number; skeg?: number; mast?: number; cut?: number[][]; [extra: string]: unknown;
@@ -25,7 +29,9 @@ export interface BuildOptions {
   cockpit?: CockpitId;
   hull?: HullId;
   /** Whose ship: decides her lines (round or straight), glass, door and paint. "merc" means independent. Or a faction of your own: { name, base, hull, accent, ... } over a stock one (base, default independent). Default: the type's. */
-  faction?: FactionId | "merc" | "mercenaries" | (Partial<Faction> & { name: string; base?: FactionId });
+  faction?: FactionId | "merc" | "mercenaries" | LiveryId | (Partial<Faction> & { name: string; base?: FactionId });
+  /** Paint over the faction's lines ("police": Corp hulls in white and blue). A type that always wears one (the cutter, the interceptor) does so unasked; null takes it off. */
+  livery?: LiveryId | null;
   seed?: number;
   /** 1: 7.8 px a metre. 2: twice that, the detail still one pixel fine. */
   scale?: number;
@@ -41,7 +47,7 @@ export interface Room { id: number; type: RoomType; label: string; air: number; 
 export interface Turret { kind: "cannon" | "beam" | "missile"; x: number; y: number; side: "top" | "bot"; room: number; hp: number; hp0: number; charge: number; stun: number; flash: number }
 
 export interface Ship {
-  type: ShipType; typeId: string | null; cockpit: CockpitId | null; name: string; faction: FactionId | null; fac: Faction; seed: number;
+  type: ShipType; typeId: string | null; cockpit: CockpitId | null; name: string; faction: FactionId | null; livery: LiveryId | null; fac: Faction; seed: number;
   w: number; h: number; scale: number; len: number; tough: number; bell: number; foot?: number;
   /** Her picture, w x h RGBA, kept up to date by every hit. */
   img: Uint8ClampedArray;
@@ -83,8 +89,10 @@ export function prepEnds(s: Ship, part: Uint8Array): void;
 export const TYPES: Record<TypeId, ShipType>;
 export const HULLS: Record<HullId, ShipType & { cockpit: CockpitId; style: Omit<Faction, "name"> }>;
 export const HULL_OF: Record<CockpitId, HullId>;
-/** name: a navy-style designation, the type's letters and her length in metres (PC-17); type spells it out; role is her cockpit style. */
-export const COCKPITS: Record<CockpitId, { name: string; type: string; role: string; hull: HullId; len: number; family: "round" | "straight"; glass: GlassId; door: DoorKind }>;
+/** name: a navy-style designation, the type's letters and her length in metres (PC-17); type spells it out; trim is her cockpit's fit; ink her instruments' colour; role, maker and field as a type's. From the shared list. */
+export const COCKPITS: Record<CockpitId, { name: string; type: string; trim: Trim; hull: HullId; len: number; family: "round" | "straight"; glass: GlassId; door: DoorKind; ink: string; role: RoleId; maker: FactionId; field: FactionId[] }>;
+/** Paint worn over a faction's hulls: the shared list's livery plus its colours. */
+export const LIVERIES: Record<LiveryId, { name: string; label: string; short: string; colour: string; base: FactionId; hull: string[]; accent: string[]; win: string }>;
 export const FACTIONS: Record<FactionId, Faction>;
 export const FACTION_ALIAS: Record<string, FactionId>;
 export const GLASS: Record<GlassId, Record<string, unknown>>;
@@ -94,3 +102,28 @@ export const PX_PER_M: number;
 /** A cockpit's size at scale 1: { len, tall } in px. */
 export const COCKPIT: { len: number; tall: number };
 export function smoothSec(sec: number[][], n?: number): number[][];
+
+// ---- the shared list (universe-gen), as every kit of the family exports it ----
+export type PlaceKind = "region" | "station" | "planet" | "deck";
+export interface Place { name: string; kind: PlaceKind; in: string | null; owner: FactionId | null; about: string; ships?: string[] }
+export interface ListedShip { name: string; len: number; role: RoleId; maker: FactionId; field: FactionId[]; livery?: LiveryId }
+/** The list's VERSION this kit was built against. */
+export const UNIVERSE_VERSION: number;
+/** The whole list: FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES. */
+export const UNIVERSE: Record<string, any>;
+export const PLACES: Record<string, Place>;
+export const SHIP_TYPES: Record<TypeId, ListedShip>;
+/** Every ship: the fifteen types, then the four cockpit ships by cockpit id. */
+export const SHIP_IDS: string[];
+export const ROLES: Record<RoleId, string>;
+/** Any faction id or alias ("merc") to the faction id; null when there is none. */
+export function factionId(key: string | null | undefined): FactionId | null;
+export function factionOf(key: string | null | undefined): ({ id: FactionId; name: string; short: string; colour: string; [k: string]: unknown }) | null;
+/** A ship by type id, cockpit id, hull id or designation: { id, kind: "type" | "cockpit", ... }. */
+export function shipOf(key: string | null | undefined): ({ id: string; kind: "type" | "cockpit"; name: string; len: number; role: RoleId; maker: FactionId; field: FactionId[]; [k: string]: unknown }) | null;
+export function placesOf(kind: PlaceKind): string[];
+export function decksIn(place: string): string[];
+/** A place, then what it stands in, outward. */
+export function whereIs(place: string): string[];
+export function regionOf(place: string): string | null;
+export function upper(name: string): string;

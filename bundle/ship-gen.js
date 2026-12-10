@@ -22,35 +22,50 @@ var ShipGen = (() => {
   var index_exports = {};
   __export(index_exports, {
     COCKPIT: () => COCKPIT,
-    COCKPITS: () => COCKPITS,
-    FACTIONS: () => FACTIONS,
-    FACTION_ALIAS: () => FACTION_ALIAS,
-    GLASS: () => GLASS,
+    COCKPITS: () => COCKPITS2,
+    FACTIONS: () => FACTIONS2,
+    FACTION_ALIAS: () => FACTION_ALIAS2,
+    GLASS: () => GLASS2,
     HULLS: () => HULLS,
     HULL_OF: () => HULL_OF,
+    LIVERIES: () => LIVERIES2,
+    PLACES: () => PLACES,
     PX_PER_M: () => PX_PER_M,
-    ROOMS: () => ROOMS,
+    ROLES: () => ROLES,
+    ROOMS: () => ROOMS2,
+    SHIP_IDS: () => SHIP_IDS,
+    SHIP_TYPES: () => SHIP_TYPES,
     TYPES: () => TYPES,
+    UNIVERSE: () => UNIVERSE,
+    UNIVERSE_VERSION: () => VERSION,
     anyWorks: () => anyWorks,
     blast: () => blast,
     buildShip: () => buildShip,
     canFire: () => canFire,
     canMove: () => canMove,
     cool: () => cool,
+    decksIn: () => decksIn,
+    factionId: () => factionId,
+    factionOf: () => factionOf,
     makeView: () => makeView,
     mulberry: () => mulberry,
     paint: () => paint,
+    placesOf: () => placesOf,
     prepEnds: () => prepEnds,
     project: () => project,
     punch: () => punch,
+    regionOf: () => regionOf,
     roomAt: () => roomAt,
     roomsOf: () => roomsOf,
     shed: () => shed,
+    shipOf: () => shipOf,
     smoothSec: () => smoothSec,
     solidAt: () => solidAt,
     strip: () => strip,
     suited: () => suited,
     tickRooms: () => tickRooms,
+    upper: () => upper,
+    whereIs: () => whereIs,
     works: () => works
   });
 
@@ -213,6 +228,117 @@ var ShipGen = (() => {
     }
   }
 
+  // src/universe.mjs
+  var VERSION = 1;
+  var FACTIONS = {
+    settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
+    corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
+    pirates: { name: "Pirates", short: "PIR", colour: "#c83a48", emblem: "triangle and skull", mark: "sash", motto: "TAKE WHAT FLIES. BURN WHAT DOES NOT.", home: "Pirates Home", family: "round", glass: "bands", door: "iris" },
+    cult: { name: "Cult", short: "CULT", colour: "#8a4ec8", emblem: "triangle and eye", mark: "medallion", motto: "THE GATE WATCHES. WE ANSWER.", home: "Cult Home", family: "round", glass: "slit", door: "iris" },
+    nomads: { name: "Nomads", short: "NOM", colour: "#d4893a", emblem: "diamond and compass star", mark: "wrap", motto: "NO HOME BUT THE WAY.", home: "Nomads Home", family: "straight", glass: "bomber", door: "blast" },
+    independent: { name: "Mercenaries", short: "MERC", colour: "#7a8490", emblem: "square and crossed blades", mark: "patch", motto: "FREEPORT IS OURS. THE REST IS PAY.", home: "Freeport", family: "straight", glass: "plain", door: "double" }
+  };
+  var FACTION_ALIAS = { merc: "independent", mercenaries: "independent" };
+  var LIVERIES = {
+    police: { name: "Police", short: "POL", colour: "#1e5aff", base: "corp" }
+  };
+  var ROLES = { trade: "Merchant", war: "Warship", law: "Patrol" };
+  var GLASS = ["bubble", "raked", "plain", "bands", "slit", "bomber"];
+  var DOORS = ["plug", "blast", "iris", "double"];
+  var FAMILIES = ["round", "straight"];
+  var TRIMS = ["civilian", "utility", "military", "luxury"];
+  var ROOMS = {
+    bridge: { name: "Bridge", label: "BRIDGE", crewed: true },
+    reactor: { name: "Reactor", label: "REACTOR", crewed: false },
+    engine: { name: "Engine", label: "ENGINE", crewed: false },
+    weapons: { name: "Weapons", label: "GUNS", crewed: true },
+    fuel: { name: "Fuel", label: "FUEL", crewed: false },
+    cargo: { name: "Cargo", label: "CARGO", crewed: false },
+    crew: { name: "Crew", label: "CREW", crewed: true }
+  };
+  var COCKPITS = {
+    cockpit1: { name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
+    cockpit6: { name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
+    cockpit4: { name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
+    cockpit5: { name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] }
+  };
+  var SHIP_TYPES = {
+    shuttle: { name: "Shuttle", len: 8, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
+    courier: { name: "Courier", len: 10, role: "trade", maker: "nomads", field: ["nomads", "independent"] },
+    tug: { name: "Tug", len: 13, role: "trade", maker: "pirates", field: ["pirates", "nomads"] },
+    fighter: { name: "Fighter", len: 15, role: "war", maker: "pirates", field: ["pirates", "cult", "corp"] },
+    cutter: { name: "Cutter", len: 15, role: "law", maker: "corp", field: ["corp"], livery: "police" },
+    interceptor: { name: "Interceptor", len: 19, role: "law", maker: "corp", field: ["corp"], livery: "police" },
+    hauler: { name: "Hauler", len: 20, role: "trade", maker: "pirates", field: ["pirates", "nomads", "settlers"] },
+    gunship: { name: "Gunship", len: 21, role: "war", maker: "pirates", field: ["pirates", "corp", "cult"] },
+    freighter: { name: "Freighter", len: 26, role: "trade", maker: "nomads", field: ["nomads", "settlers"] },
+    corvette: { name: "Corvette", len: 27, role: "war", maker: "corp", field: ["corp", "cult"] },
+    destroyer: { name: "Destroyer", len: 30, role: "war", maker: "corp", field: ["corp", "cult"] },
+    tanker: { name: "Tanker", len: 30, role: "trade", maker: "nomads", field: ["nomads", "corp"] },
+    bulker: { name: "Bulker", len: 33, role: "trade", maker: "settlers", field: ["settlers", "nomads"] },
+    frigate: { name: "Frigate", len: 35, role: "war", maker: "corp", field: ["corp", "cult"] },
+    cruiser: { name: "Cruiser", len: 42, role: "war", maker: "cult", field: ["cult", "corp"] }
+  };
+  var SHIP_IDS = [...Object.keys(SHIP_TYPES), ...Object.keys(COCKPITS)];
+  var PLACE_KINDS = ["region", "station", "planet", "deck"];
+  var PLACES = {
+    // the regions of space
+    deep: { name: "Open Space", kind: "region", in: null, owner: null, about: "Empty space between the lanes." },
+    lane: { name: "Shipping Lane", kind: "region", in: null, owner: null, about: "Traffic, advertising boards and the law." },
+    belt: { name: "Asteroid Belt", kind: "region", in: null, owner: null, about: "Rock and ore, and the mines cut into it." },
+    yard: { name: "Scrapyard", kind: "region", in: null, owner: null, about: "Dead ships waiting for the breakers." },
+    depot: { name: "Fuel Depot", kind: "region", in: null, owner: null, about: "Tank farms adrift: one spark sets off the lot." },
+    field: { name: "Minefield", kind: "region", in: null, owner: null, about: "Mines left over from an old war." },
+    // the station and the planets
+    freeport: { name: "Freeport", kind: "station", in: "lane", owner: "independent", about: "The mercenaries' port on the lane, open to anyone who pays the berth." },
+    dust: { name: "Dust", kind: "planet", in: null, owner: null, about: "A desert world of ore camps under a hard sun." },
+    frost: { name: "Frost", kind: "planet", in: null, owner: null, about: "An ice world: stations in the polar dusk." },
+    // the decks: aboard Freeport
+    hangar: { name: "Hangar Bay", kind: "deck", in: "freeport", owner: null, about: "Freeport's dock, where every ship is boarded." },
+    arrivals: { name: "Arrivals Hall", kind: "deck", in: "freeport", owner: null, about: "Freeport's passenger hall." },
+    admin: { name: "Admin Deck", kind: "deck", in: "freeport", owner: null, about: "Freeport's offices, over the long drop." },
+    brig: { name: "The Brig", kind: "deck", in: "freeport", owner: null, about: "Freeport's cells." },
+    // the decks: out in the regions
+    boarding: { name: "Boarding Action", kind: "deck", in: "lane", owner: null, ships: ["cockpit4", "cockpit6"], about: "Two ships alongside in the lane, joined by airlock tubes." },
+    shipbreakers: { name: "Shipbreakers", kind: "deck", in: "yard", owner: null, about: "A hulk in the scrapyard, half stripped." },
+    tankfarm: { name: "Tank Farm", kind: "deck", in: "depot", owner: null, about: "The tank deck of a fuel depot." },
+    rockmine: { name: "Rock Mine", kind: "deck", in: "belt", owner: null, about: "A mine cut into a rock of the belt." },
+    // the decks: on the planets
+    dustworks: { name: "Dustworks", kind: "deck", in: "dust", owner: null, about: "A mining camp on Dust." },
+    icestation: { name: "Ice Station", kind: "deck", in: "frost", owner: null, about: "A station on Frost." }
+  };
+  var upper = (name) => String(name).toUpperCase();
+  function factionId(key) {
+    const k = String(key || "").toLowerCase();
+    return Object.prototype.hasOwnProperty.call(FACTIONS, k) ? k : Object.prototype.hasOwnProperty.call(FACTION_ALIAS, k) ? FACTION_ALIAS[k] : null;
+  }
+  function factionOf(key) {
+    const id = factionId(key);
+    return id ? { id, ...FACTIONS[id] } : null;
+  }
+  function shipOf(key) {
+    const k = String(key || "");
+    const low = k.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(SHIP_TYPES, low)) return { id: low, kind: "type", ...SHIP_TYPES[low] };
+    for (const id of Object.keys(COCKPITS)) {
+      const c = COCKPITS[id];
+      if (id === low || c.hull === low || c.name.toLowerCase() === low) return { id, kind: "cockpit", ...c };
+    }
+    return null;
+  }
+  var placesOf = (kind) => Object.keys(PLACES).filter((id) => PLACES[id].kind === kind);
+  var decksIn = (place) => Object.keys(PLACES).filter((id) => PLACES[id].kind === "deck" && PLACES[id].in === place);
+  function whereIs(place) {
+    const out = [];
+    for (let id = place; id && PLACES[id] && !out.includes(id); id = PLACES[id].in) out.push(id);
+    return out;
+  }
+  function regionOf(place) {
+    const id = whereIs(place).find((p) => PLACES[p].kind === "region");
+    return id || null;
+  }
+  var UNIVERSE = { VERSION, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
+
   // src/ship.js
   function mulberry(a) {
     return () => {
@@ -232,7 +358,7 @@ var ShipGen = (() => {
   var dith = (x, y) => (BAYER[y & 3][x & 3] + 0.5) / 16;
   var rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  var FACTIONS = {
+  var FACTIONS2 = {
     settlers: { name: "settlers", hull: ["#0d130f", "#1b281e", "#2f4233", "#4a634d", "#6d8a6c", "#9cb894", "#d8e8cc"], accent: ["#3d2a0c", "#d08a2a", "#ffd07a"], win: "#fff2b0", family: "round", glass: "bubble", door: "plug" },
     corp: { name: "corp", hull: ["#0a0e1a", "#161f33", "#24324e", "#394e70", "#587398", "#86a2c0", "#c8dcea"], accent: ["#6a2a14", "#c8541e", "#ffa050"], win: "#ffe9a8", family: "straight", glass: "raked", door: "blast" },
     pirates: { name: "pirates", hull: ["#140b0e", "#2b1517", "#4a211c", "#6e3324", "#965032", "#c07a4c", "#eab884"], accent: ["#3a3a30", "#8a8a70", "#e8e4c0"], win: "#7dffd8", family: "round", glass: "bands", door: "iris" },
@@ -240,10 +366,23 @@ var ShipGen = (() => {
     nomads: { name: "nomads", hull: ["#12100a", "#272213", "#433a1f", "#655a2e", "#8c7f44", "#b6a868", "#e6da9c"], accent: ["#17404a", "#2e7a84", "#7fd4d0"], win: "#ffd98a", family: "straight", glass: "bomber", door: "blast" },
     independent: { name: "independent", hull: ["#0b0c0e", "#17191d", "#272b31", "#3b4048", "#555c66", "#7b838e", "#b3bac2"], accent: ["#3a2e08", "#c8a020", "#f4dc6a"], win: "#fff2b0", family: "straight", glass: "plain", door: "double" }
   };
-  var FACTION_ALIAS = { merc: "independent", mercenaries: "independent" };
+  for (const id in FACTIONS2) Object.assign(FACTIONS2[id], { label: FACTIONS[id].name, short: FACTIONS[id].short, colour: FACTIONS[id].colour });
+  var FACTION_ALIAS2 = { ...FACTION_ALIAS };
+  var LIVERIES2 = {
+    police: {
+      name: "police",
+      label: LIVERIES.police.name,
+      short: LIVERIES.police.short,
+      colour: LIVERIES.police.colour,
+      base: LIVERIES.police.base,
+      hull: ["#0a0e16", "#1a2230", "#39465a", "#7e8ea2", "#c2ccd6", "#e6ecf2", "#ffffff"],
+      accent: ["#0c2a8a", "#1e5aff", "#8ab4ff"],
+      win: "#fff2b0"
+    }
+  };
   var PX_PER_M = 7.8;
   var COCKPIT = { len: Math.round(4.5 * PX_PER_M), tall: Math.round(2.5 * PX_PER_M) };
-  var GLASS = {
+  var GLASS2 = {
     bubble: { cols: [0, 0.2, 0.4, 0.62, 1.01], rows: [0, 0.28, 1.01], noseRows: [0, 0.24, 1.01], r: 2.2, sill: 0.62 },
     // roof lights over tall side windows, a bubble front
     raked: { cols: [0, 0.22, 0.44, 0.66, 1.01], rows: [0, 0.5, 1.01], r: 0, rake: 0.14, sill: 0.56 },
@@ -266,7 +405,7 @@ var ShipGen = (() => {
     const d = (a, idx) => a && a.map((q) => q.map((v, i) => idx.includes(i) && typeof v === "number" ? v * k : v));
     return { ...sp, w: sp.w * k, h: sp.h * k, blocks: d(sp.blocks, [2, 3, 4]), under: d(sp.under, [2, 3, 4]), pods: d(sp.pods, [2, 3]), cont: d(sp.cont, [2]), skids: d(sp.skids, [2]), fin: sp.fin && sp.fin * k, sag: sp.sag != null ? sp.sag * k : sp.sag, skeg: sp.skeg != null ? sp.skeg * k : sp.skeg };
   }
-  var ROOMS = {
+  var ROOMS2 = {
     bridge: { label: "BRIDGE", crewed: true },
     reactor: { label: "REACTOR", crewed: false },
     engine: { label: "ENGINE", crewed: false },
@@ -347,6 +486,25 @@ var ShipGen = (() => {
       pods: [[0, 0.22, 2, 6, "top"]],
       fin: 9,
       guns: [[0.4, "top", "cannon"], [0.5, "bot", "cannon"]]
+    },
+    // 15 m: the police cutter: the fighter's hull with a crew room where her hold was, one gun on her back
+    cutter: {
+      name: "CUTTER",
+      fac: "corp",
+      len: 15,
+      w: 117,
+      h: 50,
+      armor: 1,
+      sag: 1,
+      deck: [0.26, 0.76],
+      sec: [[0, 0.08, 0.42, 0.3, 0.64, 0.74], [0.08, 0.55, 0.3, 0.26, 0.74, 0.76], [0.55, 0.76, 0.26, 0.26, 0.76, 0.74], [0.76, 1, 0.26, 0.5, 0.74, 0.58, 1]],
+      bells: [0.5],
+      rows: [[["engine", 0.2], ["reactor", 0.14], ["weapons", 0.14], ["crew", 0.14], ["bridge", 0.38]]],
+      blocks: [[0.3, 0.5, 4, 2, 3]],
+      under: [[0.26, 0.46, 3, 1, 2]],
+      pods: [[0, 0.22, 2, 6, "top"]],
+      fin: 9,
+      guns: [[0.4, "top", "cannon"]]
     },
     // 19 m: fast and well armed for her size, pods above and below
     interceptor: {
@@ -615,6 +773,15 @@ var ShipGen = (() => {
       style: { hull: ["#0a0c10", "#1c2228", "#2e3842", "#46525e", "#5e6c78", "#8a98a4", "#cfd8de"], accent: ["#140f06", "#a8822c", "#f4dc90"], win: "#ffd890", family: "straight", glass: "raked", door: "double" }
     }
   };
+  for (const id in TYPES) {
+    const c = SHIP_TYPES[id];
+    TYPES[id].id = id;
+    if (c) Object.assign(TYPES[id], { role: c.role, maker: c.maker, field: c.field.slice() }, c.livery ? { livery: c.livery } : null);
+  }
+  for (const id in HULLS) {
+    const c = COCKPITS[HULLS[id].cockpit];
+    if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() });
+  }
   var HULL_OF = { cockpit1: "civix", cockpit6: "takoma", cockpit4: "silvrado", cockpit5: "aurum" };
   var CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
   var BELL_PX = 7;
@@ -635,9 +802,12 @@ var ShipGen = (() => {
     if (opt.cockpit && !hullId) throw new Error("ship-gen: no cockpit " + opt.cockpit);
     const base = hullId ? HULLS[hullId] : typeof opt.type === "object" ? opt.type : TYPES[opt.type || "corvette"];
     if (!base) throw new Error("ship-gen: no type " + (hullId || opt.type));
-    const own = opt.faction && typeof opt.faction === "object", fid = base.style ? null : own ? opt.faction.name || "own" : FACTION_ALIAS[opt.faction] || opt.faction || base.fac;
-    const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS[opt.faction.base || "independent"], ...opt.faction } : FACTIONS[fid];
-    if (!fac) throw new Error("ship-gen: no faction " + opt.faction);
+    const own = opt.faction && typeof opt.faction === "object", asked = typeof opt.faction === "string" ? opt.faction : null;
+    const livId = base.style || own ? null : opt.livery !== void 0 ? opt.livery || null : asked && LIVERIES2[asked] ? asked : !asked && base.livery ? base.livery : null, liv = livId ? LIVERIES2[livId] : null;
+    if (livId && !liv) throw new Error("ship-gen: no livery " + livId);
+    const fname = asked && !LIVERIES2[asked] ? asked : null, fid = base.style ? null : own ? opt.faction.name || "own" : FACTION_ALIAS2[fname] || fname || (liv ? liv.base : base.fac);
+    if (!base.style && !own && !FACTIONS2[fid]) throw new Error("ship-gen: no faction " + opt.faction);
+    const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS2[opt.faction.base || "independent"], ...opt.faction } : liv ? { ...FACTIONS2[fid], ...liv } : FACTIONS2[fid];
     const seed = opt.seed ?? 1, k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
     const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
     const s = {
@@ -646,6 +816,7 @@ var ShipGen = (() => {
       cockpit: base.cockpit || null,
       name: sp.name,
       faction: fid,
+      livery: livId,
       w,
       h,
       fac,
@@ -823,7 +994,7 @@ var ShipGen = (() => {
       for (const [type, share] of row) {
         const x0 = d === 0 || t > 0 ? tx(t) : BELL, x1 = tx(t + share / sum);
         t += share / sum;
-        const r = { id: s.rooms.length, type, label: ROOMS[type].label, crewed: ROOMS[type].crewed, x0: t - share / sum < 1e-6 ? 0 : x0, x1: t > 0.999 ? w - 1 : x1 - 1, y0: d === 0 ? 0 : deckY[d], y1: d === decks - 1 ? h - 1 : deckY[d + 1] - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
+        const r = { id: s.rooms.length, type, label: ROOMS2[type].label, crewed: ROOMS2[type].crewed, x0: t - share / sum < 1e-6 ? 0 : x0, x1: t > 0.999 ? w - 1 : x1 - 1, y0: d === 0 ? 0 : deckY[d], y1: d === decks - 1 ? h - 1 : deckY[d + 1] - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
         s.rooms.push(r);
         for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (part[P(x, y)]) s.room[P(x, y)] = r.id;
       }
@@ -833,7 +1004,7 @@ var ShipGen = (() => {
       arr[p * 3 + 1] = c[1];
       arr[p * 3 + 2] = c[2];
     };
-    const gl = glassAt(s, part, P, GLASS[fac.glass]), hatch = hatchAt(s, part, P, gl, fac.door);
+    const gl = glassAt(s, part, P, GLASS2[fac.glass]), hatch = hatchAt(s, part, P, gl, fac.door);
     if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) {
       const p = P(x, y);
       if (part[p]) continue;
@@ -1687,11 +1858,6 @@ var ShipGen = (() => {
   var canFire = (s, t) => t.hp > 0 && works(s.rooms[t.room]) && (t.kind !== "beam" || s.power);
 
   // src/cockpits.js
-  var COCKPITS = {
-    cockpit1: { name: "PC-17", type: "PATROL CRAFT", role: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug" },
-    cockpit6: { name: "DE-32", type: "DESTROYER ESCORT", role: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast" },
-    cockpit4: { name: "FF-37", type: "FRIGATE", role: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris" },
-    cockpit5: { name: "PG-27", type: "PATROL GUNBOAT", role: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double" }
-  };
+  var COCKPITS2 = Object.fromEntries(Object.entries(COCKPITS).map(([id, c]) => [id, { name: c.name, type: upper(c.type), trim: c.trim, hull: c.hull, len: c.len, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field.slice() }]));
   return __toCommonJS(index_exports);
 })();

@@ -7,7 +7,7 @@ const [out = "out/sheet.png", what = "types", zoomArg] = process.argv.slice(2), 
 const cells = []; // { s, label }
 const holed = (s, seed = 5) => { const rnd = mulberry(seed); for (let i = 0; i < 6; i++) punch(s, s.w * (0.25 + i * 0.1), s.h * (0.35 + (i % 3) * 0.12), 3 * s.scale, 6, rnd, null, 0.9); blast(s, s.w * 0.4, s.h * 0.55, 7 * s.scale, 6, rnd); shed(s); return cooled(s); };
 
-if (what === "types") for (const t of Object.keys(TYPES)) cells.push({ s: buildShip({ type: t, seed: 3 }), label: t + " / " + TYPES[t].fac + " " + TYPES[t].len + " m" });
+if (what === "types") for (const t of Object.keys(TYPES)) cells.push({ s: buildShip({ type: t, seed: 3 }), label: t + " / " + (TYPES[t].livery || TYPES[t].fac) + " " + TYPES[t].len + " m" });
 if (what === "factions") for (const t of ["fighter", "corvette", "freighter"]) for (const f of Object.keys(FACTIONS)) cells.push({ s: buildShip({ type: t, faction: f, seed: 3 }), label: t + " / " + f });
 if (what === "hulls") for (const h of Object.keys(HULLS)) { cells.push({ s: buildShip({ hull: h, seed: 3 }), label: h + " " + HULLS[h].cockpit + " " + HULLS[h].len + " m" }); }
 if (what === "big") for (const h of process.argv.slice(5).length ? process.argv.slice(5) : ["shuttle", "corvette"]) cells.push({ s: buildShip(HULLS[h] ? { hull: h, seed: 3, scale: 2 } : { type: h, seed: 3, scale: 2 }), label: h + " x2" });

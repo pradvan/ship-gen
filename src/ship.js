@@ -9,6 +9,7 @@
 // A ship is a type (her size, rooms, guns and silhouette) built in a faction's style (her lines, her glass, her door, her paint).
 
 import { prepEnds } from "./view.js";
+import * as U from "./universe.mjs";
 export function mulberry(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y, s = 0) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -20,6 +21,7 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
  * The six factions shared across the Gen kits and the games: each one family of ships. hull: paint dark to light (index 0
  * is the outline), accent: three steps, win: lit windows. family: her lines (straight: hard facets and chamfers; round:
  * eased curves and a round nose). glass: her cockpit from outside (GLASS). door: her airlock (plug, blast, iris, double).
+ * label, short and colour (the one colour a side is known by) come from the shared list, src/universe.mjs.
  * Some games call the sixth "merc": FACTION_ALIAS maps it.
  */
 export const FACTIONS = {
@@ -30,7 +32,17 @@ export const FACTIONS = {
   nomads: { name: "nomads", hull: ["#12100a", "#272213", "#433a1f", "#655a2e", "#8c7f44", "#b6a868", "#e6da9c"], accent: ["#17404a", "#2e7a84", "#7fd4d0"], win: "#ffd98a", family: "straight", glass: "bomber", door: "blast" },
   independent: { name: "independent", hull: ["#0b0c0e", "#17191d", "#272b31", "#3b4048", "#555c66", "#7b838e", "#b3bac2"], accent: ["#3a2e08", "#c8a020", "#f4dc6a"], win: "#fff2b0", family: "straight", glass: "plain", door: "double" },
 };
-export const FACTION_ALIAS = { merc: "independent", mercenaries: "independent" };
+for (const id in FACTIONS) Object.assign(FACTIONS[id], { label: U.FACTIONS[id].name, short: U.FACTIONS[id].short, colour: U.FACTIONS[id].colour });
+export const FACTION_ALIAS = { ...U.FACTION_ALIAS };
+/**
+ * Paint worn over a faction's hulls without being a faction: the police fly Corp ships in white and blue. Each is the
+ * shared list's livery (label, short, colour, base) plus its paint. Ask for one with buildShip({ livery }) or
+ * buildShip({ faction: "police" }); a type that is always in a livery (the cutter, the interceptor) wears it unasked.
+ */
+export const LIVERIES = {
+  police: { name: "police", label: U.LIVERIES.police.name, short: U.LIVERIES.police.short, colour: U.LIVERIES.police.colour, base: U.LIVERIES.police.base,
+    hull: ["#0a0e16", "#1a2230", "#39465a", "#7e8ea2", "#c2ccd6", "#e6ecf2", "#ffffff"], accent: ["#0c2a8a", "#1e5aff", "#8ab4ff"], win: "#fff2b0" },
+};
 
 /** Real scale: px a metre at scale 1 (scale 2 is twice it, where a 1.8 m pilot is 28 px). A type's w is its len in metres at this. */
 export const PX_PER_M = 7.8;
@@ -92,6 +104,11 @@ export const TYPES = {
     sec: [[0, 0.08, 0.42, 0.3, 0.64, 0.74], [0.08, 0.55, 0.3, 0.26, 0.74, 0.76], [0.55, 0.76, 0.26, 0.26, 0.76, 0.74], [0.76, 1, 0.26, 0.5, 0.74, 0.58, 1]], bells: [0.5],
     rows: [[["engine", 0.2], ["reactor", 0.14], ["weapons", 0.1], ["cargo", 0.2], ["bridge", 0.36]]], blocks: [[0.3, 0.5, 4, 2, 3]], under: [[0.26, 0.46, 3, 1, 2]], pods: [[0, 0.22, 2, 6, "top"]], fin: 9,
     guns: [[0.4, "top", "cannon"], [0.5, "bot", "cannon"]] },
+  // 15 m: the police cutter: the fighter's hull with a crew room where her hold was, one gun on her back
+  cutter: { name: "CUTTER", fac: "corp", len: 15, w: 117, h: 50, armor: 1, sag: 1, deck: [0.26, 0.76],
+    sec: [[0, 0.08, 0.42, 0.3, 0.64, 0.74], [0.08, 0.55, 0.3, 0.26, 0.74, 0.76], [0.55, 0.76, 0.26, 0.26, 0.76, 0.74], [0.76, 1, 0.26, 0.5, 0.74, 0.58, 1]], bells: [0.5],
+    rows: [[["engine", 0.2], ["reactor", 0.14], ["weapons", 0.14], ["crew", 0.14], ["bridge", 0.38]]], blocks: [[0.3, 0.5, 4, 2, 3]], under: [[0.26, 0.46, 3, 1, 2]], pods: [[0, 0.22, 2, 6, "top"]], fin: 9,
+    guns: [[0.4, "top", "cannon"]] },
   // 19 m: fast and well armed for her size, pods above and below
   interceptor: { name: "INTERCEPTOR", fac: "corp", len: 19, w: 148, h: 56, armor: 2, sag: 1, deck: [0.28, 0.74],
     sec: [[0, 0.05, 0.38, 0.28, 0.66, 0.74], [0.05, 0.6, 0.28, 0.26, 0.74, 0.76], [0.6, 0.88, 0.26, 0.26, 0.76, 0.72], [0.88, 1, 0.26, 0.46, 0.72, 0.58]], bells: [0.35, 0.7],
@@ -175,6 +192,10 @@ export const HULLS = {
     rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.14], ["crew", 0.22], ["bridge", 0.34]]], blocks: [[0.14, 0.46, 6, 4, 9], [0.22, 0.36, 10, 2, 4]], under: [[0.24, 0.4, 5, 3, 5]], fin: 15, mast: 0.3,
     guns: [[0.5, "bot", "beam"]], style: { hull: ["#0a0c10", "#1c2228", "#2e3842", "#46525e", "#5e6c78", "#8a98a4", "#cfd8de"], accent: ["#140f06", "#a8822c", "#f4dc90"], win: "#ffd890", family: "straight", glass: "raked", door: "double" } },
 };
+// What the shared list says of each ship rides on her type: id, role (trade, war, law), maker, field (who flies her), and
+// the livery she always wears, if any. A ship the list does not know keeps only what is written above.
+for (const id in TYPES) { const c = U.SHIP_TYPES[id]; TYPES[id].id = id; if (c) Object.assign(TYPES[id], { role: c.role, maker: c.maker, field: c.field.slice() }, c.livery ? { livery: c.livery } : null); }
+for (const id in HULLS) { const c = U.COCKPITS[HULLS[id].cockpit]; if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() }); }
 /** cockpit id to her hull in HULLS. */
 export const HULL_OF = { cockpit1: "civix", cockpit6: "takoma", cockpit4: "silvrado", cockpit5: "aurum" };
 const CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
@@ -186,7 +207,7 @@ function withGear(t) { const H = t.h + 8, f = t.h / H;
     cut: t.cut && t.cut.map(([t0, t1, a, b]) => [t0, t1, a * f, b * f]), skids: t.skids || [[0.3, 0.68, 4]] }; }
 /**
  * Build a ship. opt: type (an id in TYPES, or a type object of your own), faction (an id in FACTIONS or FACTION_ALIAS,
- * default the type's fac), seed, scale (1 at 7.8 px a metre, 2 at twice that: detail stays one pixel fine), dither (stipple
+ * default the type's fac), livery (an id in LIVERIES: paint over a faction's lines, "police"), seed, scale (1 at 7.8 px a metre, 2 at twice that: detail stays one pixel fine), dither (stipple
  * the hull shading; default flat steps), tough (extra hit points on her plate and guns, for later and harder fights).
  * Returns arrays only: no canvas. s.img is her picture (RGBA), kept up to date by every hit.
  */
@@ -194,11 +215,16 @@ export function buildShip(opt = {}) {
   if (typeof opt === "string") opt = { type: opt };
   const hullId = opt.cockpit ? HULL_OF[opt.cockpit] : opt.hull; if (opt.cockpit && !hullId) throw new Error("ship-gen: no cockpit " + opt.cockpit);
   const base = hullId ? HULLS[hullId] : typeof opt.type === "object" ? opt.type : TYPES[opt.type || "corvette"]; if (!base) throw new Error("ship-gen: no type " + (hullId || opt.type));
-  const own = opt.faction && typeof opt.faction === "object", fid = base.style ? null : own ? opt.faction.name || "own" : FACTION_ALIAS[opt.faction] || opt.faction || base.fac;
-  const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS[opt.faction.base || "independent"], ...opt.faction } : FACTIONS[fid]; if (!fac) throw new Error("ship-gen: no faction " + opt.faction);
+  const own = opt.faction && typeof opt.faction === "object", asked = typeof opt.faction === "string" ? opt.faction : null;
+  // her livery: asked for by name, or as a faction ("police"), or her type's own when nobody says whose she is
+  const livId = base.style || own ? null : opt.livery !== undefined ? opt.livery || null : asked && LIVERIES[asked] ? asked : !asked && base.livery ? base.livery : null, liv = livId ? LIVERIES[livId] : null;
+  if (livId && !liv) throw new Error("ship-gen: no livery " + livId);
+  const fname = asked && !LIVERIES[asked] ? asked : null, fid = base.style ? null : own ? opt.faction.name || "own" : FACTION_ALIAS[fname] || fname || (liv ? liv.base : base.fac);
+  if (!base.style && !own && !FACTIONS[fid]) throw new Error("ship-gen: no faction " + opt.faction);
+  const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS[opt.faction.base || "independent"], ...opt.faction } : liv ? { ...FACTIONS[fid], ...liv } : FACTIONS[fid];
   const seed = opt.seed ?? 1, k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
   const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
-  const s = { type: base, typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null), cockpit: base.cockpit || null, name: sp.name, faction: fid, w, h, fac, scale: k, bell: BELL, len: sp.len, tough: tier, seed,
+  const s = { type: base, typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null), cockpit: base.cockpit || null, name: sp.name, faction: fid, livery: livId, w, h, fac, scale: k, bell: BELL, len: sp.len, tough: tier, seed,
     plate: new Uint8Array(n), plate0: new Uint8Array(n), inner: new Uint8Array(n), frame: new Uint8Array(n), fc: new Uint8Array(n * 3), pc: new Uint8Array(n * 3), ic: new Uint8Array(n * 3), room: new Uint8Array(n), sc: new Uint8Array(n), hot: new Uint8Array(n), hotList: [],
     flag: new Uint8Array(n), img: new Uint8ClampedArray(n * 4), rooms: [null], turrets: [], bells: [], solid: 0, solid0: 0, power: true, changed: false, dirty: [0, 0, w, h], glass: null, hatch: null };
   const P = (x, y) => y * w + x, L = w - BELL, tx = (t) => BELL + Math.round(t * (L - 1));
