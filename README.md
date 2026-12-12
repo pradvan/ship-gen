@@ -8,6 +8,8 @@ from the same pixels you shoot. One file, no dependencies, no canvas needed to b
 
 ![Fifteen types](docs/types.png)
 
+One of my open-source pixel art kits. The others, with a lab you can play with in the browser, are on [multipirates.com/tools](https://multipirates.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme); the cockpits these ships belong to are [cockpit-gen](https://github.com/pradvan/cockpit-gen).
+
 ## Why this exists
 
 These ships started as the enemies in a side-on space fight I was building. The builder grew a hull model, rooms,
