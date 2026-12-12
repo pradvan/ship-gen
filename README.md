@@ -94,7 +94,7 @@ fire and damage), her guns (`ship.turrets`), her glass (`ship.glass`) and her do
 ## One list with the other kits
 
 The factions, the ship types, the four cockpit ships and the rooms are not this kit's own invention: they come from
-[universe-gen](https://github.com/pradvan/universe-gen), one small file that the cockpit, avatar and ship kits all
+the MultiPirates universe: one small list, kept in a private repo, that the cockpit, avatar and ship kits all
 carry a copy of (`src/universe.mjs`, stamped in `src/UNIVERSE-VERSION`). A test holds every table here to it, so a
 corvette is the same 27 m Corp warship in every kit and every game.
 
