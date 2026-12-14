@@ -40,6 +40,7 @@
 const G = window.ShipGen, $ = (id) => document.getElementById(id), cv = $("cv"), g = cv.getContext("2d");
 for (const t of Object.keys(G.TYPES)) $("type").add(new Option(t + " (" + G.TYPES[t].len + " m)", "type:" + t));
 for (const [id, c] of Object.entries(G.COCKPITS)) $("type").add(new Option(c.name + " (" + id + ")", "cockpit:" + id));
+$("type").add(new Option(G.HULLS.hardtop.name + " space car (car)", "cockpit:car"));
 $("type").value = "type:corvette";
 $("faction").add(new Option("her own", "")); for (const f of Object.keys(G.FACTIONS)) $("faction").add(new Option(G.FACTIONS[f].label + " (" + f + ")", f)); for (const l of Object.keys(G.LIVERIES)) $("faction").add(new Option(G.LIVERIES[l].label + " (livery)", l));
 let s, rnd = G.mulberry(7), Z = 3;

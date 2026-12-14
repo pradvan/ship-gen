@@ -35,6 +35,12 @@ inside her cockpit and the door you board her by.
 
 ![The four cockpit ships](docs/cockpits.png)
 
+**The space car.** The HC-5 hardtop cruiser, 5.4 m, the one cockpit that is not a ship: a fifties hardtop with fins,
+a two-tone roof, wrap-round glass, a chrome spear and a hinged door, in the seafoam of her cabin. No guns.
+`buildShip({ cockpit: "car" })`.
+
+![The space car, at scale 1 and 2](docs/car.png)
+
 **Damage.** Rounds and blasts on every type: plating, then the rooms, then the frame.
 
 ![Every type, holed](docs/damage.png)
@@ -127,7 +133,7 @@ exported too: `UNIVERSE`, `PLACES`, `SHIP_IDS`, `shipOf("FF-37")`, `factionId("m
 Nothing here is a sprite sheet. `src/ship.js` builds each ship from her type (size, rooms, guns, silhouette) in her
 faction's style (lines, glass, door, paint) as three layers of pixels: plating over the walls and machinery of each
 room over the frame. A fixed palette per faction in flat steps of shade (`dither: true` for a stipple), light from the top left. `src/view.js` turns
-her in the flat plane from the same pixels you shoot; `src/cockpits.js` holds the four cockpit ships.
+her in the flat plane from the same pixels you shoot; `src/cockpits.js` holds the four cockpit ships (the space car's hull is in `HULLS`, as `hardtop`).
 `src/universe.mjs` is a copy of the shared list and is not edited here.
 
 ## Roadmap

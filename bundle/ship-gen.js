@@ -231,7 +231,7 @@ var ShipGen = (() => {
   }
 
   // src/universe.mjs
-  var VERSION = 5;
+  var VERSION = 6;
   var FACTIONS = {
     settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
     corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -263,7 +263,7 @@ var ShipGen = (() => {
     cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
     cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
     cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] },
-    car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: null, len: 5.4, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] }
+    car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: "hardtop", len: 5.4, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] }
   };
   var SHIP_TYPES = {
     shuttle: { name: "Shuttle", len: 8, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
@@ -435,6 +435,8 @@ var ShipGen = (() => {
     // rounded bands: a roof row and two rows down her side
     slit: { cols: [0, 0.3, 0.6, 1.01], rows: [0, 0.35, 1.01], noseRows: [0, 0.35, 1.01], r: 1.2, sill: 0.34 },
     // narrow dark bands, little glass
+    wrap: { cols: [0, 0.22, 0.78, 1.01], rows: [0, 1.01], noseRows: [0, 1.01], r: 1, belt: 0.52, end: 0.74, min: 2 },
+    // a hardtop's greenhouse: a back light, one long side window with no pillar, a raked windshield; it ends where the hood begins (end: a share of her length) and sits on her belt line (belt: a share of her height); min: the fewest rows of glass, so it runs down the raked ends too
     bomber: { polar: true, fx: -7, rings: [0, 22, 36, 49, 65], sect: [0.5, 0.74, 0.84, 0.91, 0.96, 1.01], sill: 0.62 }
     // a bomber's nose: frames fanning back from the tip, crossed by hoops (px at scale 1)
   };
@@ -816,6 +818,25 @@ var ShipGen = (() => {
       style: { hull: PAINT_OF("cockpit5").hull, accent: PAINT_OF("cockpit5").accent, win: "#ffd890", family: "straight", glass: "raked", door: "double" }
     }
   };
+  var CAR_PAINT = COCKPIT_PAINT.car;
+  HULLS.hardtop = {
+    name: "HC-5",
+    cockpit: "car",
+    car: true,
+    len: 5.4,
+    w: 42,
+    h: 24,
+    armor: 1,
+    sag: 0,
+    deck: [0.24, 0.8],
+    sec: [[0, 0.06, 0.4, 0.33, 0.72, 0.82], [0.06, 0.26, 0.33, 0.5, 0.82, 0.84], [0.26, 0.42, 0.5, 0.12, 0.84, 0.84], [0.42, 0.56, 0.12, 0.12, 0.84, 0.84], [0.56, 0.74, 0.12, 0.5, 0.84, 0.84], [0.74, 0.95, 0.5, 0.53, 0.84, 0.82], [0.95, 1, 0.53, 0.62, 0.82, 0.72, 1]],
+    bells: [0.62],
+    rows: [[["engine", 0.24], ["bridge", 0.5], ["reactor", 0.26]]],
+    fin: 0,
+    skeg: 0,
+    guns: [],
+    style: { hull: CAR_PAINT.hull.slice(), accent: [CAR_PAINT.frame[2], CAR_PAINT.frame[4], CAR_PAINT.frame[6]], win: "#bfe8e0", family: "round", glass: "wrap", door: "hinged" }
+  };
   for (const id in TYPES) {
     const c = SHIP_TYPES[id];
     TYPES[id].id = id;
@@ -825,7 +846,7 @@ var ShipGen = (() => {
     const c = COCKPITS[HULLS[id].cockpit];
     if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() });
   }
-  var HULL_OF = Object.fromEntries(SHIP_COCKPITS.map((id) => [id, COCKPITS[id].hull]));
+  var HULL_OF = Object.fromEntries(Object.keys(COCKPITS).filter((id) => COCKPITS[id].hull).map((id) => [id, COCKPITS[id].hull]));
   var CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
   var BELL_PX = 7;
   function withGear(t) {
@@ -1056,8 +1077,9 @@ var ShipGen = (() => {
       s.room[p] = s.room[P(x, hatch.top[x])];
     }
     const seamX = new Uint8Array(w);
-    for (let x = BELL + 5 + (rnd() * 6 | 0); x < w - 4; x += 7 + (rnd() * 9 | 0)) seamX[x] = 1;
+    if (!sp.car) for (let x = BELL + 5 + (rnd() * 6 | 0); x < w - 4; x += 7 + (rnd() * 9 | 0)) seamX[x] = 1;
     const stripe = [tx(0.8 + rnd() * 0.06), tx(0.13 + rnd() * 0.05)];
+    if (sp.car) stripe[0] = stripe[1] = -99;
     if (gl) stripe[0] = Math.min(stripe[0], gl.x0 - 4 * k);
     if (gl && stripe[0] - stripe[1] < 16 * k) stripe[0] = -99;
     if (hatch && Math.abs(stripe[1] - hatch.x - hatch.w / 2) < hatch.w) stripe[1] = hatch.x - 4 * k;
@@ -1094,7 +1116,7 @@ var ShipGen = (() => {
         c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1];
         hp = 1;
       } else {
-        const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3;
+        const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && (sp.car ? Math.abs(y - h * 0.665) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3);
         if (band || line) c = A[clamp(lv - 3, 0, 2)];
         else if (pt === 2 && hash(pid, 9, seed) > 0.8) c = A[clamp(lv - 3, 0, 2)];
         if (hull && sp.armor > 2 && v0 > 0.3 && v0 < 0.72) {
@@ -1106,7 +1128,7 @@ var ShipGen = (() => {
         if (seamX[x] && hull) c = H[Math.max(1, lv - 2)];
         else if (hull && seamX[x - 1] && lv < 6 && (y & 3) === 1) c = H[lv + 1];
         if (hull && deckY.includes(y) && y !== yT) c = H[Math.max(1, lv - 2)];
-        if (hash(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1];
+        if (!sp.car && hash(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1];
       }
       if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) c = H[0];
       else if (edge(x, y - 2) && pt !== 4 && !s.flag[p]) c = H[6];
@@ -1139,6 +1161,7 @@ var ShipGen = (() => {
     }
     paintGlass(s, gl, H, WIN, seed);
     if (hatch) paintHatch(s, hatch, H, A);
+    if (sp.car) carTrim(s, part, P, gl, topY, bot0, A, BELL);
     if (mastTop) {
       const p = P(mastTop[0], mastTop[1]);
       put(s.pc, p, [255, 70, 50]);
@@ -1285,10 +1308,10 @@ var ShipGen = (() => {
   function glassAt(s, part, P, C) {
     const { w, h, scale: k } = s, br = s.rooms.find((r) => r && r.type === "bridge"), { top, bot } = hullRows(s, part, P);
     const hull = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
-    let nx = w - 1;
+    let nx = C.end ? Math.round(s.bell + C.end * (w - s.bell - 1)) : w - 1;
     while (nx > 0 && top[nx] < 0) nx--;
     const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
-    const sill = Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
+    const sill = C.belt ? Math.round(h * C.belt) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
     const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h);
     for (let x = gx0; x <= nx; x++) {
       const yt = top[x] + rim, ht = sill - yt;
@@ -1298,7 +1321,7 @@ var ShipGen = (() => {
         if (C.polar) {
           const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect);
           id = a < 0 || b < 0 ? -1 : a * 8 + b;
-        } else if (ht >= 5 * k) {
+        } else if (ht >= (C.min || 5) * k) {
           const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
           if (a >= 0 && b >= 0) {
             const ex = Math.min(u - C.cols[a], C.cols[a + 1] - u) * Lc, ey = Math.min(v - rows[b], rows[b + 1] - v) * ht, R = C.r * k;
@@ -1366,6 +1389,12 @@ var ShipGen = (() => {
   }
   function hatchAt(s, part, P, gl, kind) {
     const { w, scale: k } = s, { top, bot } = hullRows(s, part, P), dw = 13 * k, dh = 19 * k, half = dw >> 1, end = gl ? gl.x0 - 3 * k : w;
+    if (kind === "hinged" && gl) {
+      const x0 = gl.x0 + Math.round(gl.Lc * 0.3), x1 = gl.x0 + Math.round(gl.Lc * 0.74), y0 = gl.sill + 1;
+      let y1 = 1e9;
+      for (let x = x0; x <= x1; x++) y1 = Math.min(y1, bot[x] - 2 * k);
+      if (y1 - y0 >= 2 * k) return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, kind, side: true, top };
+    }
     let best = null;
     for (const r of s.rooms) if (r && (r.type === "crew" || r.type === "cargo")) for (let cx = r.x0 + half + k; cx <= Math.min(r.x1 - half - k, end - half - 1); cx++) {
       let sl = 1e9, rf = -1;
@@ -1394,6 +1423,41 @@ var ShipGen = (() => {
     }
     return null;
   }
+  var IVORY = ["#3a362e", "#6a6456", "#9a927e", "#c4bca4", "#e2dac4", "#f8f2e2", "#ffffff"].map(rgb);
+  function carTrim(s, part, P, gl, topY, bot, A, BELL) {
+    const { w, h, scale: k } = s, put = (x, y, c) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      const p = P(x, y);
+      if (part[p] !== 1 || !s.plate0[p]) return;
+      s.pc[p * 3] = c[0];
+      s.pc[p * 3 + 1] = c[1];
+      s.pc[p * 3 + 2] = c[2];
+    };
+    const outline = (x, y) => {
+      const q = (i, j) => i < 0 || j < 0 || i >= w || j >= h || !part[P(i, j)];
+      return q(x - 1, y) || q(x + 1, y) || q(x, y - 1) || q(x, y + 1);
+    };
+    if (gl) for (let x = gl.x0 - k; x <= gl.x1; x++) {
+      if (topY[x] < 0) continue;
+      let y = topY[x];
+      for (; y < gl.sill && part[P(x, y)] === 1 && !(gl.kind[P(x, y)] > 0); y++) if (!outline(x, y)) put(x, y, IVORY[y - topY[x] <= k ? 6 : y - topY[x] <= 2 * k ? 5 : 4]);
+    }
+    const L = w - BELL, at = (u) => Math.round(BELL + u * L), R = 3 * k;
+    for (const u of [0.22, 0.82]) {
+      const cx = at(u), by = bot[cx];
+      for (let y = by - R; y < by; y++) for (let x = cx - R - k; x <= cx + R + k; x++) {
+        const d = Math.hypot((x - cx) / (R + k), (y - by) / R);
+        if (d > 1.05 || outline(x, y)) continue;
+        const p = P(x, y);
+        put(x, y, d > 0.8 ? [s.pc[p * 3] * 0.55, s.pc[p * 3 + 1] * 0.55, s.pc[p * 3 + 2] * 0.55] : [s.pc[p * 3] * 0.85, s.pc[p * 3 + 1] * 0.85, s.pc[p * 3 + 2] * 0.85]);
+      }
+    }
+    for (const [u0, u1] of [[0.96, 1.01], [0, 0.07]]) for (let x = at(u0); x < Math.min(w, at(u1)); x++) {
+      const by = bot[x];
+      if (by < 0) continue;
+      for (let y = by - 2 * k + 1; y <= by; y++) if (!outline(x, y) || y === by) put(x, y, y === by - 2 * k + 1 ? A[2] : A[1]);
+    }
+  }
   var doorShape = (type, d, k) => {
     const cx = d.x + d.w / 2, cy = d.y + d.h / 2;
     return (x, y, g = 0) => {
@@ -1418,6 +1482,18 @@ var ShipGen = (() => {
       s.flag[p] = 0;
     }, haz = (x, y) => (x + y) % (4 * k) < 2 * k ? A[1] : H[0];
     s.hatch = { x: d.x, y: d.y, w: d.w, h: d.h, kind: d.kind, side: d.side };
+    if (d.kind === "hinged") {
+      for (let y = d.y + k; y < d.y + d.h; y++) {
+        put(d.x, y, H[2]);
+        put(d.x + d.w - 1, y, H[2]);
+      }
+      const hx = d.x + 2 * k, hy = d.y + Math.min(2 * k, d.h - 2);
+      for (let i = 0; i < 2 * k; i++) {
+        put(hx + i, hy, A[2]);
+        put(hx + i, hy + 1, A[0]);
+      }
+      return;
+    }
     if (!d.side) {
       for (let x = d.x; x < d.x + d.w; x++) for (let y = d.y; y < d.top[x]; y++) {
         const j = y - d.y;

@@ -2,10 +2,10 @@
 
 export type FactionId = "settlers" | "corp" | "pirates" | "cult" | "nomads" | "independent";
 export type TypeId = "shuttle" | "courier" | "tug" | "fighter" | "cutter" | "interceptor" | "hauler" | "gunship" | "freighter" | "corvette" | "destroyer" | "tanker" | "bulker" | "frigate" | "cruiser";
-export type HullId = "civix" | "takoma" | "silvrado" | "aurum";
+export type HullId = "civix" | "takoma" | "silvrado" | "aurum" | "hardtop";
 export type CockpitId = "cockpit1" | "cockpit6" | "cockpit4" | "cockpit5";
-export type GlassId = "bubble" | "raked" | "plain" | "bands" | "slit" | "bomber";
-export type DoorKind = "plug" | "blast" | "iris" | "double";
+export type GlassId = "bubble" | "raked" | "plain" | "bands" | "slit" | "bomber" | "wrap";
+export type DoorKind = "plug" | "blast" | "iris" | "double" | "hinged";
 export type LiveryId = "police";
 export type RoleId = "trade" | "war" | "law";
 export type Trim = "civilian" | "utility" | "military" | "luxury";
@@ -25,7 +25,7 @@ export interface ShipType {
 export interface BuildOptions {
   /** A type id, or a type object of your own. Default "corvette". */
   type?: TypeId | ShipType;
-  /** Build one of the four cockpits' own hulls instead of a type. */
+  /** Build one of the cockpits' own hulls instead of a type (the four cockpit ships, or the space car: hardtop). */
   cockpit?: CockpitId;
   hull?: HullId;
   /** Whose ship: decides her lines (round or straight), glass, door and paint. "merc" means independent. Or a faction of your own: { name, base, hull, accent, ... } over a stock one (base, default independent). Default: the type's. */
@@ -88,7 +88,7 @@ export function prepEnds(s: Ship, part: Uint8Array): void;
 
 export const TYPES: Record<TypeId, ShipType>;
 export const HULLS: Record<HullId, ShipType & { cockpit: CockpitId; style: Omit<Faction, "name"> }>;
-export const HULL_OF: Record<CockpitId, HullId>;
+export const HULL_OF: Record<CockpitId | "car", HullId>;
 /** name: a navy-style designation, the type's letters and her length in metres (PC-17); type spells it out; trim is her cockpit's fit; ink her instruments' colour; role, maker and field as a type's. From the shared list. */
 export const COCKPITS: Record<CockpitId, { name: string; type: string; trim: Trim; hull: HullId; len: number; family: "round" | "straight"; glass: GlassId; door: DoorKind; ink: string; role: RoleId; maker: FactionId; field: FactionId[] }>;
 /** Paint worn over a faction's hulls: the shared list's livery plus its colours. */

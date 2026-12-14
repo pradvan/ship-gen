@@ -58,6 +58,7 @@ export const GLASS = {
   plain: { cols: [0, 0.25, 0.5, 0.75, 1.01], rows: [0, 0.5, 1.01], r: 0, sill: 0.56 }, // two by two, upright
   bands: { cols: [0, 0.18, 0.36, 0.56, 1.01], rows: [0, 0.22, 0.62, 1.01], noseRows: [0, 0.22, 1.01], r: 1.6, sill: 0.56 }, // rounded bands: a roof row and two rows down her side
   slit: { cols: [0, 0.3, 0.6, 1.01], rows: [0, 0.35, 1.01], noseRows: [0, 0.35, 1.01], r: 1.2, sill: 0.34 }, // narrow dark bands, little glass
+  wrap: { cols: [0, 0.22, 0.78, 1.01], rows: [0, 1.01], noseRows: [0, 1.01], r: 1, belt: 0.52, end: 0.74, min: 2 }, // a hardtop's greenhouse: a back light, one long side window with no pillar, a raked windshield; it ends where the hood begins (end: a share of her length) and sits on her belt line (belt: a share of her height); min: the fewest rows of glass, so it runs down the raked ends too
   bomber: { polar: true, fx: -7, rings: [0, 22, 36, 49, 65], sect: [0.5, 0.74, 0.84, 0.91, 0.96, 1.01], sill: 0.62 }, // a bomber's nose: frames fanning back from the tip, crossed by hoops (px at scale 1)
 };
 /** Rounded hulls: each sloping section cut into short pieces along an S curve, or along a quarter circle where it carries a cap (its 7th value, a round nose). */
@@ -194,12 +195,23 @@ export const HULLS = {
     rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.14], ["crew", 0.22], ["bridge", 0.34]]], blocks: [[0.14, 0.46, 6, 4, 9], [0.22, 0.36, 10, 2, 4]], under: [[0.24, 0.4, 5, 3, 5]], fin: 15, mast: 0.3,
     guns: [[0.5, "bot", "beam"]], style: { hull: PAINT_OF("cockpit5").hull, accent: PAINT_OF("cockpit5").accent, win: "#ffd890", family: "straight", glass: "raked", door: "double" } },
 };
+/**
+ * The space car: the list's HC-5 hardtop cruiser, a cockpit but not a ship. A 1950s hardtop: a fin on her tail, the
+ * cabin under a low roof, a long hood ahead of a raked windshield. Her body wears her cabin's paint (the seafoam you
+ * see over the hood from inside), her trim the chrome of her window frames. Build her with buildShip({ cockpit: "car" }).
+ */
+const CAR_PAINT = U.COCKPIT_PAINT.car;
+HULLS.hardtop = { name: "HC-5", cockpit: "car", car: true, len: 5.4, w: 42, h: 24, armor: 1, sag: 0, deck: [0.24, 0.8],
+  sec: [[0, 0.06, 0.4, 0.33, 0.72, 0.82], [0.06, 0.26, 0.33, 0.5, 0.82, 0.84], [0.26, 0.42, 0.5, 0.12, 0.84, 0.84], [0.42, 0.56, 0.12, 0.12, 0.84, 0.84], [0.56, 0.74, 0.12, 0.5, 0.84, 0.84], [0.74, 0.95, 0.5, 0.53, 0.84, 0.82], [0.95, 1, 0.53, 0.62, 0.82, 0.72, 1]], bells: [0.62],
+  rows: [[["engine", 0.24], ["bridge", 0.5], ["reactor", 0.26]]], fin: 0, skeg: 0, guns: [],
+  style: { hull: CAR_PAINT.hull.slice(), accent: [CAR_PAINT.frame[2], CAR_PAINT.frame[4], CAR_PAINT.frame[6]], win: "#bfe8e0", family: "round", glass: "wrap", door: "hinged" } };
+
 // What the shared list says of each ship rides on her type: id, role (trade, war, law), maker, field (who flies her), and
 // the livery she always wears, if any. A ship the list does not know keeps only what is written above.
 for (const id in TYPES) { const c = U.SHIP_TYPES[id]; TYPES[id].id = id; if (c) Object.assign(TYPES[id], { role: c.role, maker: c.maker, field: c.field.slice() }, c.livery ? { livery: c.livery } : null); }
 for (const id in HULLS) { const c = U.COCKPITS[HULLS[id].cockpit]; if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() }); }
-/** cockpit id to her hull in HULLS: the shared list's cockpit ships (its space car has no hull here). */
-export const HULL_OF = Object.fromEntries(U.SHIP_COCKPITS.map((id) => [id, U.COCKPITS[id].hull]));
+/** cockpit id to her hull in HULLS: every cockpit of the shared list that has one (the four ships and the space car). */
+export const HULL_OF = Object.fromEntries(Object.keys(U.COCKPITS).filter((id) => U.COCKPITS[id].hull).map((id) => [id, U.COCKPITS[id].hull]));
 const CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
 const BELL_PX = 7; // the engine bells stick out this far behind the hull (at scale 1)
 
@@ -278,8 +290,8 @@ export function buildShip(opt = {}) {
   // her cockpit glass and her hatch are placed first, so her stripes and deck windows keep clear of them
   const gl = glassAt(s, part, P, GLASS[fac.glass]), hatch = hatchAt(s, part, P, gl, fac.door);
   if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) { const p = P(x, y); if (part[p]) continue; part[p] = 2; shade[p] = 0.3; s.room[p] = s.room[P(x, hatch.top[x])]; } // a hatch in the roof stands on it
-  const seamX = new Uint8Array(w); for (let x = BELL + 5 + ((rnd() * 6) | 0); x < w - 4; x += 7 + ((rnd() * 9) | 0)) seamX[x] = 1;
-  const stripe = [tx(0.8 + rnd() * 0.06), tx(0.13 + rnd() * 0.05)]; if (gl) stripe[0] = Math.min(stripe[0], gl.x0 - 4 * k); if (gl && stripe[0] - stripe[1] < 16 * k) stripe[0] = -99; if (hatch && Math.abs(stripe[1] - hatch.x - hatch.w / 2) < hatch.w) stripe[1] = hatch.x - 4 * k;
+  const seamX = new Uint8Array(w); if (!sp.car) for (let x = BELL + 5 + ((rnd() * 6) | 0); x < w - 4; x += 7 + ((rnd() * 9) | 0)) seamX[x] = 1; // a car's body is one smooth panel
+  const stripe = [tx(0.8 + rnd() * 0.06), tx(0.13 + rnd() * 0.05)]; if (sp.car) stripe[0] = stripe[1] = -99; if (gl) stripe[0] = Math.min(stripe[0], gl.x0 - 4 * k); if (gl && stripe[0] - stripe[1] < 16 * k) stripe[0] = -99; if (hatch && Math.abs(stripe[1] - hatch.x - hatch.w / 2) < hatch.w) stripe[1] = hatch.x - 4 * k;
   const edge = (x, y) => x < 0 || y < 0 || x >= w || y >= h || !part[P(x, y)];
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = P(x, y), pt = part[p]; if (!pt) continue;
@@ -291,12 +303,12 @@ export function buildShip(opt = {}) {
     else if (pt === 3) { c = A[1]; hp = 1; }
     else if (pt === 5) { const C = CONT[tint[p] - 1]; c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1]; hp = 1; }
     else {
-      const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3;
+      const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && (sp.car ? Math.abs(y - h * 0.665) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3); // a car's is one straight chrome spear, nose to tail
       if (band || line) c = A[clamp(lv - 3, 0, 2)]; else if (pt === 2 && hash(pid, 9, seed) > 0.8) c = A[clamp(lv - 3, 0, 2)];
       if (hull && sp.armor > 2 && v0 > 0.3 && v0 < 0.72) { hp++; const tall = Math.max(1, bot0[x] - topY[x]), bt = Math.round(topY[x] + 0.3 * tall) + 1, bb = Math.round(topY[x] + 0.72 * tall) - 1; if (y === bt || y === bb) c = H[Math.max(1, lv - 2)]; else if ((y === bt + 1 || y === bb - 1) && x % (4 * k) === 2 && lv < 6) c = H[lv + 1]; } // an armour belt: thicker plates, seamed above and below, a row of bolts
       if (seamX[x] && hull) c = H[Math.max(1, lv - 2)]; else if (hull && seamX[x - 1] && lv < 6 && (y & 3) === 1) c = H[lv + 1]; // seams and their rivets
       if (hull && deckY.includes(y) && y !== yT) c = H[Math.max(1, lv - 2)];
-      if (hash(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1]; // grime
+      if (!sp.car && hash(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1]; // grime
     }
     if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) c = H[0]; // the outline
     else if (edge(x, y - 2) && pt !== 4 && !s.flag[p]) c = H[6];
@@ -311,7 +323,7 @@ export function buildShip(opt = {}) {
       if (!clear(x - 1, y - 1, x + port, y + port)) continue; let ok = true; for (let j = -1; j <= port && ok; j++) for (let i = -1; i <= port; i++) if (part[P(x + i, y + j)] !== 1 || seamX[x + i]) { ok = false; break; } if (!ok) continue;
       for (let j = 0; j < port; j++) for (let i = 0; i < port; i++) if (inPort(i, j)) { const q = P(x + i, y + j); put(s.pc, q, j < port / 3 ? WIN : [WIN[0] * 0.75, WIN[1] * 0.75, WIN[2] * 0.75]); s.flag[q] = 1; }
       for (let i = 0; i < port; i++) if (inPort(i, 0)) put(s.pc, P(x + i, y - 1), H[1]); } } // a lip over each, in shadow
-  paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A);
+  paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A); if (sp.car) carTrim(s, part, P, gl, topY, bot0, A, BELL);
   if (mastTop) { const p = P(mastTop[0], mastTop[1]); put(s.pc, p, [255, 70, 50]); s.flag[p] = 3; }
   // ----- the inside: frames and decks, then each room's machinery -----
   const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb), WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1.0, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
@@ -384,16 +396,16 @@ const seg = (v, a) => { for (let q = 0; q < a.length - 1; q++) if (v >= a[q] && 
 function glassAt(s, part, P, C) {
   const { w, h, scale: k } = s, br = s.rooms.find((r) => r && r.type === "bridge"), { top, bot } = hullRows(s, part, P);
   const hull = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
-  let nx = w - 1; while (nx > 0 && top[nx] < 0) nx--;
+  let nx = C.end ? Math.round(s.bell + C.end * (w - s.bell - 1)) : w - 1; while (nx > 0 && top[nx] < 0) nx--;
   const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
-  const sill = Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
+  const sill = C.belt ? Math.round(h * C.belt) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
   const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h); // zone: -2 outside, -1 a frame by the cut, else the pane's id
   for (let x = gx0; x <= nx; x++) { const yt = top[x] + rim, ht = sill - yt;
     for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) {
       if (!hull(x + 2 * k, y) || !hull(x + k, y - k) || !hull(x + k, y + k)) continue;
       let id = -1;
       if (C.polar) { const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect); id = a < 0 || b < 0 ? -1 : a * 8 + b; } // frames fanning back from the tip, crossed by hoops
-      else if (ht >= 5 * k) { const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
+      else if (ht >= (C.min || 5) * k) { const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
         if (a >= 0 && b >= 0) { const ex = Math.min(u - C.cols[a], C.cols[a + 1] - u) * Lc, ey = Math.min(v - rows[b], rows[b + 1] - v) * ht, R = C.r * k;
           id = ex < R && ey < R && Math.hypot(R - ex, R - ey) > R ? -1 : a * 8 + b; } } // a pane's corners are rounded off into the frame
       zone[P(x, y)] = id; } }
@@ -434,6 +446,11 @@ function paintGlass(s, gl, H, WIN, seed) {
  */
 function hatchAt(s, part, P, gl, kind) {
   const { w, scale: k } = s, { top, bot } = hullRows(s, part, P), dw = 13 * k, dh = 19 * k, half = dw >> 1, end = gl ? gl.x0 - 3 * k : w;
+  if (kind === "hinged" && gl) { // a car door: the panel under her side window, from its sill to her rocker
+    const x0 = gl.x0 + Math.round(gl.Lc * 0.3), x1 = gl.x0 + Math.round(gl.Lc * 0.74), y0 = gl.sill + 1; let y1 = 1e9;
+    for (let x = x0; x <= x1; x++) y1 = Math.min(y1, bot[x] - 2 * k);
+    if (y1 - y0 >= 2 * k) return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, kind, side: true, top };
+  }
   let best = null;
   for (const r of s.rooms) if (r && (r.type === "crew" || r.type === "cargo")) for (let cx = r.x0 + half + k; cx <= Math.min(r.x1 - half - k, end - half - 1); cx++) {
     let sl = 1e9, rf = -1; for (let x = cx - half - k; x <= cx + half + k; x++) { if (top[x] < 0) { rf = 1e9; break; } sl = Math.min(sl, bot[x] - 2 * k); rf = Math.max(rf, top[x] + 2 * k); }
@@ -446,6 +463,23 @@ function hatchAt(s, part, P, gl, kind) {
     if (ok) return { x: x0, y: top[cx] - 2 * k, w: dw, h: 2 * k, kind, side: false, top }; }
   return null;
 }
+/** The white of a two-tone car's roof, dark to light. */
+const IVORY = ["#3a362e", "#6a6456", "#9a927e", "#c4bca4", "#e2dac4", "#f8f2e2", "#ffffff"].map(rgb);
+/**
+ * A car's own trim, over her plating: the roof over her glass in ivory (two-tone, like the hardtops of the fifties),
+ * dark skirts over where her wheels would be, chrome bumpers at nose and tail. Only plating that is still there is painted.
+ */
+function carTrim(s, part, P, gl, topY, bot, A, BELL) {
+  const { w, h, scale: k } = s, put = (x, y, c) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const p = P(x, y); if (part[p] !== 1 || !s.plate0[p]) return; s.pc[p * 3] = c[0]; s.pc[p * 3 + 1] = c[1]; s.pc[p * 3 + 2] = c[2]; };
+  const outline = (x, y) => { const q = (i, j) => i < 0 || j < 0 || i >= w || j >= h || !part[P(i, j)]; return q(x - 1, y) || q(x + 1, y) || q(x, y - 1) || q(x, y + 1); };
+  if (gl) for (let x = gl.x0 - k; x <= gl.x1; x++) { if (topY[x] < 0) continue; let y = topY[x]; // the roof: from her top down to the glass
+    for (; y < gl.sill && part[P(x, y)] === 1 && !(gl.kind[P(x, y)] > 0); y++) if (!outline(x, y)) put(x, y, IVORY[y - topY[x] <= k ? 6 : y - topY[x] <= 2 * k ? 5 : 4]); }
+  const L = w - BELL, at = (u) => Math.round(BELL + u * L), R = 3 * k;
+  for (const u of [0.22, 0.82]) { const cx = at(u), by = bot[cx]; // a fender skirt: an arch drawn in her panel line, the wheel hidden behind it
+    for (let y = by - R; y < by; y++) for (let x = cx - R - k; x <= cx + R + k; x++) { const d = Math.hypot((x - cx) / (R + k), (y - by) / R); if (d > 1.05 || outline(x, y)) continue; const p = P(x, y); put(x, y, d > 0.8 ? [s.pc[p * 3] * 0.55, s.pc[p * 3 + 1] * 0.55, s.pc[p * 3 + 2] * 0.55] : [s.pc[p * 3] * 0.85, s.pc[p * 3 + 1] * 0.85, s.pc[p * 3 + 2] * 0.85]); } }
+  for (const [u0, u1] of [[0.96, 1.01], [0, 0.07]]) for (let x = at(u0); x < Math.min(w, at(u1)); x++) { const by = bot[x]; if (by < 0) continue; // bumpers
+    for (let y = by - 2 * k + 1; y <= by; y++) if (!outline(x, y) || y === by) put(x, y, y === by - 2 * k + 1 ? A[2] : A[1]); }
+}
 /** A door's opening by kind: is (x, y) inside it, grown by g px. The shapes cockpit-gen's doors open in. */
 const doorShape = (type, d, k) => { const cx = d.x + d.w / 2, cy = d.y + d.h / 2; return (x, y, g = 0) => { x += 0.5; y += 0.5;
   if (type === "iris") return Math.hypot((x - cx) / (d.w / 2 + g), (y - cy) / (d.h / 2 + g)) <= 1;
@@ -455,6 +489,10 @@ const doorShape = (type, d, k) => { const cx = d.x + d.w / 2, cy = d.y + d.h / 2
 function paintHatch(s, d, H, A) {
   const { w, scale: k } = s, put = (x, y, c) => { const p = y * w + x; if (!s.plate0[p]) return; s.pc[p * 3] = c[0]; s.pc[p * 3 + 1] = c[1]; s.pc[p * 3 + 2] = c[2]; s.flag[p] = 0; }, haz = (x, y) => ((x + y) % (4 * k) < 2 * k ? A[1] : H[0]);
   s.hatch = { x: d.x, y: d.y, w: d.w, h: d.h, kind: d.kind, side: d.side };
+  if (d.kind === "hinged") { // a panel line down each edge of the door, a chrome handle near its back edge: no warning paint on a car
+    for (let y = d.y + k; y < d.y + d.h; y++) { put(d.x, y, H[2]); put(d.x + d.w - 1, y, H[2]); }
+    const hx = d.x + 2 * k, hy = d.y + Math.min(2 * k, d.h - 2); for (let i = 0; i < 2 * k; i++) { put(hx + i, hy, A[2]); put(hx + i, hy + 1, A[0]); }
+    return; }
   if (!d.side) { for (let x = d.x; x < d.x + d.w; x++) for (let y = d.y; y < d.top[x]; y++) { const j = y - d.y; put(x, y, j === 0 || x === d.x || x === d.x + d.w - 1 ? H[0] : j === 1 && k > 1 ? H[6] : haz(x, 0)); } return; } // seen from the side, a hatch in her roof is its coaming
   const L = { x: d.x + 2 * k, y: d.y + 2 * k, w: d.w - 4 * k, h: d.h - 4 * k }, inD = doorShape(d.kind, L, k), cx = L.x + (L.w >> 1), cy = L.y + (L.h >> 1);
   for (let y = d.y; y < d.y + d.h; y++) for (let x = d.x; x < d.x + d.w; x++) { let c = null;

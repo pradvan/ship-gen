@@ -40,9 +40,8 @@ test("ship types: the list's fifteen in its order, the same names and lengths, m
 
 test("cockpit ships: the list's four, each with her hull drawn to the list's length, lines, glass and door", () => {
   assert.deepEqual(Object.keys(K.COCKPITS), U.SHIP_COCKPITS);
-  assert.deepEqual(Object.keys(K.HULLS).sort(), U.SHIP_COCKPITS.map((id) => U.COCKPITS[id].hull).sort());
+  assert.deepEqual(Object.keys(K.HULLS).sort(), Object.values(U.COCKPITS).map((c) => c.hull).sort(), "a hull for every cockpit, the space car's too");
   assert.deepEqual(K.SHIP_COCKPITS, U.SHIP_COCKPITS);
-  assert.throws(() => K.buildShip({ cockpit: "car" }), /no cockpit car/, "the space car is not a ship");
   for (const id of U.SHIP_COCKPITS) {
     const c = U.COCKPITS[id];
     const k = K.COCKPITS[id], h = K.HULLS[c.hull];
@@ -53,6 +52,21 @@ test("cockpit ships: the list's four, each with her hull drawn to the list's len
     assert.equal(h.role, c.role); assert.equal(h.maker, c.maker); assert.deepEqual(h.field, c.field);
     const s = K.buildShip({ cockpit: id }); assert.equal(s.name, c.name); assert.equal(s.hatch.kind, c.door);
   }
+});
+
+test("the space car: the list's HC-5 drawn from outside, a hardtop in her cabin's paint, no guns, a car door under her side window", () => {
+  const c = U.COCKPITS.car, h = K.HULLS[c.hull];
+  assert.equal(c.hull, "hardtop"); assert.equal(K.HULL_OF.car, "hardtop"); assert.ok(!K.COCKPITS.car, "she is not one of the cockpit ships");
+  assert.equal(h.name, c.name); assert.equal(h.len, c.len); assert.equal(h.cockpit, "car"); assert.equal(h.maker, c.maker);
+  assert.ok(Math.abs(h.w - c.len * K.PX_PER_M) <= 1, "drawn to her length");
+  assert.deepEqual(h.style.hull, U.COCKPIT_PAINT.car.hull, "her body is her cabin's seafoam");
+  for (const scale of [1, 2]) for (let seed = 1; seed < 5; seed++) {
+    const s = K.buildShip({ cockpit: "car", seed, scale });
+    assert.equal(s.name, "HC-5"); assert.equal(s.turrets.length, 0, "a car has no guns"); assert.equal(s.hatch.kind, "hinged"); assert.ok(s.hatch.side, "a door, not a roof hatch");
+    assert.ok(s.hatch.x >= s.glass.x0 && s.hatch.x + s.hatch.w - 1 <= s.glass.x1, "her door is under her glass");
+    let panes = 0; for (const v of s.glass.mask) if (v === 2) panes++; assert.ok(panes > 10 * scale * scale, "she has glass: " + panes);
+  }
+  assert.deepEqual(K.buildShip({ cockpit: "car", seed: 3 }).img, K.buildShip({ hull: "hardtop", seed: 3 }).img, "by cockpit or by hull, the same car");
 });
 
 test("rooms: the list's seven, with the same panel labels", () => {

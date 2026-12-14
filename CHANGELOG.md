@@ -3,6 +3,15 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.1.2 (2026-12-14)
+
+- The space car. The shared list's HC-5 hardtop cruiser is drawn from outside now: `buildShip({ cockpit: "car" })`
+  or `buildShip({ hull: "hardtop" })`. A fifties hardtop, 5.4 m: fins on her tail, a two-tone roof, wrap-round glass
+  (`wrap`), a chrome spear, fender skirts, bumpers and a hinged car door (`hinged`), in her cabin's seafoam. No guns.
+- The four cockpit ships take their paint from the shared list (`COCKPIT_PAINT`, exported): her plating is her
+  cockpit's frame ramp and her trim its hazard stripes, the colours cockpit-gen paints her in. The same pixels.
+- The shared list at version 6.
+
 ## 0.1.1 (2026-12-14)
 
 - The shared list at version 4. `SHIP_COCKPITS` lists the four cockpit ships, and `COCKPITS` and `HULL_OF` are made

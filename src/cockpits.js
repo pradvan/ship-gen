@@ -1,4 +1,4 @@
-// The four cockpit ships of cockpit-gen as ships (the shared list's SHIP_COCKPITS; its space car is not a ship): each cockpit IS one ship with one fixed hull. Her glass from outside matches
+// The four cockpit ships of cockpit-gen as ships (the shared list's SHIP_COCKPITS; its space car is drawn too, by HULLS.hardtop, but is not a ship): each cockpit IS one ship with one fixed hull. Her glass from outside matches
 // her cockpit from inside. Ids and names are the ones cockpit-gen, and every game on it, use; a game joins the two
 // kits by these ids (ship-gen never imports cockpit-gen, and cockpit-gen never imports ship-gen). What each is comes
 // from the shared list (src/universe.mjs), so the two kits cannot say different things.

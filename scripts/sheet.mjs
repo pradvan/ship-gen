@@ -1,4 +1,4 @@
-// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|damage|frame|cutaway|aspects|big] [zoom] [names...]
+// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|damage|frame|cutaway|aspects|big] [zoom] [names...]
 import fs from "node:fs";
 import { createCanvas } from "canvas";
 import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, project, makeView } from "../src/index.js";
@@ -9,7 +9,8 @@ const holed = (s, seed = 5) => { const rnd = mulberry(seed); for (let i = 0; i <
 
 if (what === "types") for (const t of Object.keys(TYPES)) cells.push({ s: buildShip({ type: t, seed: 3 }), label: t + " / " + (TYPES[t].livery || TYPES[t].fac) + " " + TYPES[t].len + " m" });
 if (what === "factions") for (const t of ["fighter", "corvette", "freighter"]) for (const f of Object.keys(FACTIONS)) cells.push({ s: buildShip({ type: t, faction: f, seed: 3 }), label: t + " / " + f });
-if (what === "hulls") for (const h of Object.keys(HULLS)) { cells.push({ s: buildShip({ hull: h, seed: 3 }), label: h + " " + HULLS[h].cockpit + " " + HULLS[h].len + " m" }); }
+if (what === "car") for (const scale of [1, 2]) for (const seed of [3, 8]) cells.push({ s: buildShip({ cockpit: "car", seed, scale }), label: "HC-5 " + HULLS.hardtop.len + " m, scale " + scale });
+if (what === "hulls") for (const h of Object.keys(HULLS).filter((id) => !HULLS[id].car)) { cells.push({ s: buildShip({ hull: h, seed: 3 }), label: h + " " + HULLS[h].cockpit + " " + HULLS[h].len + " m" }); }
 if (what === "big") for (const h of process.argv.slice(5).length ? process.argv.slice(5) : ["shuttle", "corvette"]) cells.push({ s: buildShip(HULLS[h] ? { hull: h, seed: 3, scale: 2 } : { type: h, seed: 3, scale: 2 }), label: h + " x2" });
 const cutaway = (s) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const u = (x / s.w - 0.55) / 0.33, v = (y / s.h - 0.55) / 0.36; if (u * u + v * v < 1) { const p = y * s.w + x; s.plate[p] = 0; s.inner[p] = 0; } } paint(s, 0, 0, s.w, s.h); return s; };
 const cooled = (s) => { for (let i = 0; i < 40; i++) cool(s); paint(s, 0, 0, s.w, s.h); return s; };
