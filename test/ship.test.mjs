@@ -137,3 +137,11 @@ test("the cockpit ships carry navy-style designations (type letters and length i
     for (let p = 0; p < m.length; p++) if (m[p]) { const x = p % s.w; assert.ok(x >= s.glass.x0 && x <= s.glass.x1, id + " glass outside her canopy"); if (m[p] === 2) panes++; }
     assert.ok(panes > 20, id + " has panes"); assert.equal(HULLS[c.hull].name, c.name, id + " hull and cockpit agree"); }
 });
+
+test("every armed hull can fire from the start: a hull with no weapons room works her guns from the bridge (PC-17, PG-27)", async () => {
+  const { buildShip, canFire } = await import("../src/index.js");
+  for (const o of [{ cockpit: "cockpit1" }, { cockpit: "cockpit5" }, { cockpit: "cockpit4" }, { cockpit: "cockpit6" }, { type: "fighter" }, { type: "frigate" }]) for (let seed = 1; seed < 6; seed++) { const cls = o.cockpit || o.type;
+    const s = buildShip({ ...o, seed }); if (!s.turrets.length) continue;
+    assert.ok(s.turrets.every((t) => t.room > 0 && canFire(s, t)), cls + " seed " + seed + ": " + s.turrets.map((t) => t.kind + ":" + t.room).join(" "));
+  }
+});

@@ -358,6 +358,7 @@ export function buildShip(opt = {}) {
   for (const [t, side, kind] of sp.guns) { const x = tx(t); let y;
     if (side === "top") { y = 0; while (y < h - 1 && !part[P(x, y)]) y++; y -= 1; } else { y = h - 1; while (y > 0 && !part[P(x, y)]) y--; y += 1; }
     let room = 0, best = 1e9; for (const r of s.rooms) if (r && r.type === "weapons") { const d = Math.abs((r.x0 + r.x1) / 2 - x) + (side === "top" ? r.y0 : h - r.y1); if (d < best) { best = d; room = r.id; } }
+    if (!room) for (const ty of ["bridge", "crew", "reactor"]) { for (const r of s.rooms) if (r && r.type === ty) { const d = Math.abs((r.x0 + r.x1) / 2 - x); if (d < best) { best = d; room = r.id; } } if (room) break; } // a hull with no weapons room (the PC-17, the PG-27): her guns are worked from the bridge, so they can fire
     s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 }); }
   paint(s, 0, 0, w, h);
   s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, mask: gl.kind }; // mask: per pixel, 2 a pane, 1 a glazing bar, 0 not glass
