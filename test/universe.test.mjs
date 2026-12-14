@@ -60,8 +60,8 @@ test("the space car: the list's HC-5 drawn from outside, a hardtop in her cabin'
   assert.equal(h.name, c.name); assert.equal(h.len, c.len); assert.equal(h.cockpit, "car"); assert.equal(h.maker, c.maker);
   assert.ok(Math.abs(h.w - c.len * K.PX_PER_M) <= 1, "drawn to her length");
   assert.deepEqual(h.style.hull, U.COCKPIT_PAINT.car.hull, "her body is her cabin's seafoam");
-  for (const scale of [1, 2]) for (let seed = 1; seed < 5; seed++) {
-    const s = K.buildShip({ cockpit: "car", seed, scale });
+  for (const gear of [false, true]) for (const scale of [1, 2, 3]) for (let seed = 1; seed < 5; seed++) { // with gear too, as a dock draws her
+    const s = K.buildShip({ cockpit: "car", seed, scale, gear });
     assert.equal(s.name, "HC-5"); assert.equal(s.turrets.length, 0, "a car has no guns"); assert.equal(s.hatch.kind, "hinged"); assert.ok(s.hatch.side, "a door, not a roof hatch");
     assert.ok(s.hatch.x >= s.glass.x0 && s.hatch.x + s.hatch.w - 1 <= s.glass.x1, "her door is under her glass");
     let panes = 0; for (const v of s.glass.mask) if (v === 2) panes++; assert.ok(panes > 10 * scale * scale, "she has glass: " + panes);

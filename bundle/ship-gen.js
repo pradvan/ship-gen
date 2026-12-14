@@ -854,6 +854,8 @@ var ShipGen = (() => {
     return {
       ...t,
       h: H,
+      gearF: f,
+      // gearF: the share of her new height her hull keeps (a belt line or a spear given as a share of her height scales by it)
       deck: t.deck.map((v) => v * f),
       sec: t.sec.map(([t0, t1, a0, a1, b0, b1, cap]) => [t0, t1, a0 * f, a1 * f, b0 * f, b1 * f, cap].slice(0, cap == null ? 6 : 7)),
       cut: t.cut && t.cut.map(([t0, t1, a, b]) => [t0, t1, a * f, b * f]),
@@ -1068,7 +1070,7 @@ var ShipGen = (() => {
       arr[p * 3 + 1] = c[1];
       arr[p * 3 + 2] = c[2];
     };
-    const gl = glassAt(s, part, P, GLASS2[fac.glass]), hatch = hatchAt(s, part, P, gl, fac.door);
+    const gl = glassAt(s, part, P, GLASS2[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
     if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) {
       const p = P(x, y);
       if (part[p]) continue;
@@ -1116,7 +1118,7 @@ var ShipGen = (() => {
         c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1];
         hp = 1;
       } else {
-        const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && (sp.car ? Math.abs(y - h * 0.665) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3);
+        const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && (sp.car ? Math.abs(y - h * 0.665 * (sp.gearF || 1)) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3);
         if (band || line) c = A[clamp(lv - 3, 0, 2)];
         else if (pt === 2 && hash(pid, 9, seed) > 0.8) c = A[clamp(lv - 3, 0, 2)];
         if (hull && sp.armor > 2 && v0 > 0.3 && v0 < 0.72) {
@@ -1305,13 +1307,13 @@ var ShipGen = (() => {
     for (let q = 0; q < a.length - 1; q++) if (v >= a[q] && v < a[q + 1]) return q;
     return -1;
   };
-  function glassAt(s, part, P, C) {
+  function glassAt(s, part, P, C, f = 1) {
     const { w, h, scale: k } = s, br = s.rooms.find((r) => r && r.type === "bridge"), { top, bot } = hullRows(s, part, P);
     const hull = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
     let nx = C.end ? Math.round(s.bell + C.end * (w - s.bell - 1)) : w - 1;
     while (nx > 0 && top[nx] < 0) nx--;
     const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
-    const sill = C.belt ? Math.round(h * C.belt) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
+    const sill = C.belt ? Math.round(h * C.belt * f) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
     const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h);
     for (let x = gx0; x <= nx; x++) {
       const yt = top[x] + rim, ht = sill - yt;

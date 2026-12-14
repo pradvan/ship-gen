@@ -217,7 +217,8 @@ const BELL_PX = 7; // the engine bells stick out this far behind the hull (at sc
 
 /** The same type with landing legs, on a canvas 8 px taller so her feet have room under her. */
 function withGear(t) { const H = t.h + 8, f = t.h / H;
-  return { ...t, h: H, deck: t.deck.map((v) => v * f), sec: t.sec.map(([t0, t1, a0, a1, b0, b1, cap]) => [t0, t1, a0 * f, a1 * f, b0 * f, b1 * f, cap].slice(0, cap == null ? 6 : 7)),
+  return { ...t, h: H, gearF: f, // gearF: the share of her new height her hull keeps (a belt line or a spear given as a share of her height scales by it)
+    deck: t.deck.map((v) => v * f), sec: t.sec.map(([t0, t1, a0, a1, b0, b1, cap]) => [t0, t1, a0 * f, a1 * f, b0 * f, b1 * f, cap].slice(0, cap == null ? 6 : 7)),
     cut: t.cut && t.cut.map(([t0, t1, a, b]) => [t0, t1, a * f, b * f]), skids: t.skids || [[0.3, 0.68, 4]] }; }
 /**
  * Build a ship. opt: type (an id in TYPES, or a type object of your own), faction (an id in FACTIONS or FACTION_ALIAS,
@@ -288,7 +289,7 @@ export function buildShip(opt = {}) {
   // ----- the plating: lit from above, panel by panel -----
   const H = fac.hull.map(rgb), A = fac.accent.map(rgb), WIN = rgb(fac.win), put = (arr, p, c) => { arr[p * 3] = c[0]; arr[p * 3 + 1] = c[1]; arr[p * 3 + 2] = c[2]; };
   // her cockpit glass and her hatch are placed first, so her stripes and deck windows keep clear of them
-  const gl = glassAt(s, part, P, GLASS[fac.glass]), hatch = hatchAt(s, part, P, gl, fac.door);
+  const gl = glassAt(s, part, P, GLASS[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
   if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) { const p = P(x, y); if (part[p]) continue; part[p] = 2; shade[p] = 0.3; s.room[p] = s.room[P(x, hatch.top[x])]; } // a hatch in the roof stands on it
   const seamX = new Uint8Array(w); if (!sp.car) for (let x = BELL + 5 + ((rnd() * 6) | 0); x < w - 4; x += 7 + ((rnd() * 9) | 0)) seamX[x] = 1; // a car's body is one smooth panel
   const stripe = [tx(0.8 + rnd() * 0.06), tx(0.13 + rnd() * 0.05)]; if (sp.car) stripe[0] = stripe[1] = -99; if (gl) stripe[0] = Math.min(stripe[0], gl.x0 - 4 * k); if (gl && stripe[0] - stripe[1] < 16 * k) stripe[0] = -99; if (hatch && Math.abs(stripe[1] - hatch.x - hatch.w / 2) < hatch.w) stripe[1] = hatch.x - 4 * k;
@@ -303,7 +304,7 @@ export function buildShip(opt = {}) {
     else if (pt === 3) { c = A[1]; hp = 1; }
     else if (pt === 5) { const C = CONT[tint[p] - 1]; c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1]; hp = 1; }
     else {
-      const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && (sp.car ? Math.abs(y - h * 0.665) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3); // a car's is one straight chrome spear, nose to tail
+      const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && (sp.car ? Math.abs(y - h * 0.665 * (sp.gearF || 1)) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3); // a car's is one straight chrome spear, nose to tail
       if (band || line) c = A[clamp(lv - 3, 0, 2)]; else if (pt === 2 && hash(pid, 9, seed) > 0.8) c = A[clamp(lv - 3, 0, 2)];
       if (hull && sp.armor > 2 && v0 > 0.3 && v0 < 0.72) { hp++; const tall = Math.max(1, bot0[x] - topY[x]), bt = Math.round(topY[x] + 0.3 * tall) + 1, bb = Math.round(topY[x] + 0.72 * tall) - 1; if (y === bt || y === bb) c = H[Math.max(1, lv - 2)]; else if ((y === bt + 1 || y === bb - 1) && x % (4 * k) === 2 && lv < 6) c = H[lv + 1]; } // an armour belt: thicker plates, seamed above and below, a row of bolts
       if (seamX[x] && hull) c = H[Math.max(1, lv - 2)]; else if (hull && seamX[x - 1] && lv < 6 && (y & 3) === 1) c = H[lv + 1]; // seams and their rivets
@@ -393,12 +394,12 @@ const seg = (v, a) => { for (let q = 0; q < a.length - 1; q++) if (v >= a[q] && 
  * height), inside her hull by a margin so her outline stays. Cut into panes by her faction's style C. Returns the zone: per pixel
  * 1 frame or 2 pane, and the pane each pane pixel is in.
  */
-function glassAt(s, part, P, C) {
+function glassAt(s, part, P, C, f = 1) {
   const { w, h, scale: k } = s, br = s.rooms.find((r) => r && r.type === "bridge"), { top, bot } = hullRows(s, part, P);
   const hull = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
   let nx = C.end ? Math.round(s.bell + C.end * (w - s.bell - 1)) : w - 1; while (nx > 0 && top[nx] < 0) nx--;
   const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
-  const sill = C.belt ? Math.round(h * C.belt) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
+  const sill = C.belt ? Math.round(h * C.belt * f) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
   const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h); // zone: -2 outside, -1 a frame by the cut, else the pane's id
   for (let x = gx0; x <= nx; x++) { const yt = top[x] + rim, ht = sill - yt;
     for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) {
