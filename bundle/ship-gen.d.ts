@@ -109,12 +109,14 @@ export interface Place { name: string; kind: PlaceKind; in: string | null; owner
 export interface ListedShip { name: string; len: number; role: RoleId; maker: FactionId; field: FactionId[]; livery?: LiveryId }
 /** The list's VERSION this kit was built against. */
 export const UNIVERSE_VERSION: number;
-/** The whole list: FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES. */
+/** The whole list: FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES. */
 export const UNIVERSE: Record<string, any>;
 export const PLACES: Record<string, Place>;
 export const SHIP_TYPES: Record<TypeId, ListedShip>;
 /** The list's cockpits that are ships, the four this kit builds (its space car is not a ship). */
 export const SHIP_COCKPITS: CockpitId[];
+/** What each cockpit is painted in (the list's): a cockpit ship's plating is its frame ramp, her trim its accent. */
+export const COCKPIT_PAINT: Record<string, { hull: string[]; frame: string[]; steel: string[]; accent: string[]; face: string }>;
 /** Every ship: the fifteen types, then the four cockpit ships. */
 export const SHIP_IDS: string[];
 export const ROLES: Record<RoleId, string>;

@@ -23,6 +23,7 @@ var ShipGen = (() => {
   __export(index_exports, {
     COCKPIT: () => COCKPIT,
     COCKPITS: () => COCKPITS2,
+    COCKPIT_PAINT: () => COCKPIT_PAINT,
     FACTIONS: () => FACTIONS2,
     FACTION_ALIAS: () => FACTION_ALIAS2,
     GLASS: () => GLASS2,
@@ -230,7 +231,7 @@ var ShipGen = (() => {
   }
 
   // src/universe.mjs
-  var VERSION = 4;
+  var VERSION = 5;
   var FACTIONS = {
     settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
     corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -280,6 +281,43 @@ var ShipGen = (() => {
     bulker: { name: "Bulker", len: 33, role: "trade", maker: "settlers", field: ["settlers", "nomads"] },
     frigate: { name: "Frigate", len: 35, role: "war", maker: "corp", field: ["corp", "cult"] },
     cruiser: { name: "Cruiser", len: 42, role: "war", maker: "cult", field: ["cult", "corp"] }
+  };
+  var COCKPIT_PAINT = {
+    cockpit1: {
+      hull: ["#0a0706", "#140e0c", "#1e1512", "#2a1d19", "#382722", "#48332c", "#5e443a"],
+      frame: ["#13080d", "#2e1510", "#47221a", "#79463b", "#9f5f4d", "#c49186", "#ecc8b8"],
+      steel: ["#120f10", "#221d1f", "#3a3336", "#5b5256", "#7a7173", "#9c9596", "#d4cfd0"],
+      accent: ["#1a0e08", "#c8782c", "#f0b070"],
+      face: "#0c0a0b"
+    },
+    cockpit6: {
+      hull: ["#06070b", "#0d0f15", "#14171f", "#1c202b", "#262b38", "#323848", "#434a5e"],
+      frame: ["#0b0d14", "#1e2638", "#34405a", "#4a5a7c", "#5c6d91", "#8494b6", "#c4cfe6"],
+      steel: ["#0c0c0c", "#1c1c1c", "#2e2e2e", "#434343", "#5b5b5b", "#737373", "#9c9596"],
+      accent: ["#1a1206", "#d89a1c", "#f2c040"],
+      face: "#0a0c0a"
+    },
+    cockpit4: {
+      hull: ["#050506", "#0b090a", "#111112", "#191a1b", "#212121", "#2c2a29", "#3a3634"],
+      frame: ["#0b090a", "#2a201c", "#56443b", "#6f5951", "#816962", "#98857b", "#c9b9ad"],
+      steel: ["#0d0d0d", "#1e1e1e", "#2f2f2f", "#444444", "#585858", "#716865", "#9a9290"],
+      accent: ["#140606", "#b8281c", "#e85040"],
+      face: "#080606"
+    },
+    cockpit5: {
+      hull: ["#05060a", "#0a0c13", "#10131c", "#171b26", "#1f2532", "#2a3140", "#384154"],
+      frame: ["#0a0c10", "#1c2228", "#2e3842", "#46525e", "#5e6c78", "#8a98a4", "#cfd8de"],
+      steel: ["#140f06", "#2c210c", "#4e3a14", "#7a5a1e", "#a8822c", "#d4ac48", "#f4dc90"],
+      accent: ["#140f06", "#a8822c", "#f4dc90"],
+      face: "#d8ccaa"
+    },
+    car: {
+      hull: ["#071615", "#0d2624", "#163a37", "#20524c", "#2e6c63", "#44897d", "#68aa9b"],
+      frame: ["#121418", "#2a2e36", "#4c535e", "#7a828e", "#a6aeb8", "#d2d8de", "#f4f6f8"],
+      steel: ["#24272c", "#3a3e44", "#52575e", "#6c7178", "#868b92", "#a2a6ac", "#c0c3c7"],
+      accent: ["#2a0808", "#c02428", "#ff9480"],
+      face: "#050c06"
+    }
   };
   var SHIP_COCKPITS = Object.keys(COCKPITS).filter((id) => COCKPITS[id].craft === "ship");
   var SHIP_IDS = [...Object.keys(SHIP_TYPES), ...SHIP_COCKPITS];
@@ -341,7 +379,7 @@ var ShipGen = (() => {
     const id = whereIs(place).find((p) => PLACES[p].kind === "region");
     return id || null;
   }
-  var UNIVERSE = { VERSION, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
+  var UNIVERSE = { VERSION, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
 
   // src/ship.js
   function mulberry(a) {
@@ -694,6 +732,7 @@ var ShipGen = (() => {
       guns: [[0.18, "top", "cannon"], [0.33, "top", "missile"], [0.72, "top", "beam"], [0.3, "bot", "cannon"], [0.58, "bot", "beam"], [0.75, "bot", "missile"]]
     }
   };
+  var PAINT_OF = (id) => ({ hull: COCKPIT_PAINT[id].frame.slice(), accent: COCKPIT_PAINT[id].accent.slice() });
   var HULLS = {
     // PC-17 (cockpit1, was Civix): a cab-forward runabout: a slim tail boom, a tall cabin, a slung engine pod, a tail fin
     civix: {
@@ -713,7 +752,7 @@ var ShipGen = (() => {
       fin: 13,
       mast: 0.36,
       guns: [[0.56, "top", "cannon"]],
-      style: { hull: ["#13080d", "#2e1510", "#47221a", "#79463b", "#9f5f4d", "#c49186", "#ecc8b8"], accent: ["#1a0e08", "#c8782c", "#f0b070"], win: "#ffb060", family: "round", glass: "bubble", door: "plug" }
+      style: { hull: PAINT_OF("cockpit1").hull, accent: PAINT_OF("cockpit1").accent, win: "#ffb060", family: "round", glass: "bubble", door: "plug" }
     },
     // DE-32 (cockpit6, was Takoma): a tug: a tall engine block with stacks, a low deck with lashed boxes, a tall square cab with the bomber nose
     takoma: {
@@ -735,7 +774,7 @@ var ShipGen = (() => {
       fin: 9,
       mast: 0.24,
       guns: [[0.25, "top", "cannon"]],
-      style: { hull: ["#0b0d14", "#1e2638", "#34405a", "#4a5a7c", "#5c6d91", "#8494b6", "#c4cfe6"], accent: ["#1a1206", "#d89a1c", "#f2c040"], win: "#cfe6ff", family: "straight", glass: "bomber", door: "blast" }
+      style: { hull: PAINT_OF("cockpit6").hull, accent: PAINT_OF("cockpit6").accent, win: "#cfe6ff", family: "straight", glass: "bomber", door: "blast" }
     },
     // FF-37 (cockpit4, was Silvrado): a hammerhead warship: a deep body under a gun tower, a narrow neck, a heavy rounded head
     silvrado: {
@@ -755,7 +794,7 @@ var ShipGen = (() => {
       fin: 12,
       mast: 0.3,
       guns: [[0.29, "top", "cannon"], [0.62, "top", "beam"], [0.36, "bot", "missile"]],
-      style: { hull: ["#0b090a", "#2a201c", "#56443b", "#6f5951", "#816962", "#98857b", "#c9b9ad"], accent: ["#140606", "#b8281c", "#e85040"], win: "#ff5a40", family: "round", glass: "bands", door: "iris" }
+      style: { hull: PAINT_OF("cockpit4").hull, accent: PAINT_OF("cockpit4").accent, win: "#ff5a40", family: "round", glass: "bands", door: "iris" }
     },
     // PG-27 (cockpit5, was Aurum): a yacht: a long low bow, a deckhouse amidships, a tall fin, a keel
     aurum: {
@@ -774,7 +813,7 @@ var ShipGen = (() => {
       fin: 15,
       mast: 0.3,
       guns: [[0.5, "bot", "beam"]],
-      style: { hull: ["#0a0c10", "#1c2228", "#2e3842", "#46525e", "#5e6c78", "#8a98a4", "#cfd8de"], accent: ["#140f06", "#a8822c", "#f4dc90"], win: "#ffd890", family: "straight", glass: "raked", door: "double" }
+      style: { hull: PAINT_OF("cockpit5").hull, accent: PAINT_OF("cockpit5").accent, win: "#ffd890", family: "straight", glass: "raked", door: "double" }
     }
   };
   for (const id in TYPES) {
