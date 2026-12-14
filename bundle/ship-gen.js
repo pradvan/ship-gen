@@ -1210,6 +1210,16 @@ var ShipGen = (() => {
           room = r.id;
         }
       }
+      if (!room) for (const ty of ["bridge", "crew", "reactor"]) {
+        for (const r of s.rooms) if (r && r.type === ty) {
+          const d = Math.abs((r.x0 + r.x1) / 2 - x);
+          if (d < best) {
+            best = d;
+            room = r.id;
+          }
+        }
+        if (room) break;
+      }
       s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 });
     }
     paint(s, 0, 0, w, h);
