@@ -1,10 +1,13 @@
 # ship-gen
 
-**Seeded pixel-art spaceships, side on, that come apart pixel by pixel.** Fifteen ship types in six factions' styles,
-plus the four ships the cockpits of cockpit-gen belong to. Every ship is built from arrays: plating over rooms over a
+**A pixel art procedural generator for spaceships, side on, that come apart pixel by pixel.** Fifteen ship types in
+six factions' styles, plus the four ships the cockpits of cockpit-gen belong to, hand-crafted pixel by pixel and drawn
+by code. Every ship is built from arrays: plating over rooms over a
 frame, with air, fire and power in each room. A round wears the plating off, then breaks the room behind it, then
 chews the frame, and pieces cut loose break away. Turn her and you see her from any angle in the flat plane, drawn
 from the same pixels you shoot. One file, no dependencies, no canvas needed to build or hit her.
+
+**[Try it in your browser](https://pradvan.github.io/ship-gen/)**: the ship-gen playground, no install. Pick a ship and a faction, shoot her apart, turn her.
 
 ![Fifteen types](docs/types.png)
 
@@ -14,7 +17,9 @@ One of my open-source pixel art kits. The others, with a lab you can play with i
 
 These ships started as the enemies in a side-on space fight I was building. The builder grew a hull model, rooms,
 a frame you see through the holes, cockpit glass that matches the cockpit you sit in, and a door you could board by.
-Several of my games want the same ships, so here it is on its own. Use it, take it apart, tell me what is missing.
+Every hull shape, palette and rule in it is hand-crafted, pixel by pixel; the code only draws from them. I make it
+myself, and Claude helps me build it faster. Several of my games want the same ships, so here it is on its own. Use
+it, take it apart, tell me what is missing.
 
 ## See it
 
@@ -44,21 +49,27 @@ what you hit.
 
 ![Turning](docs/aspects.png)
 
-Every picture here is made by the code: `npm run showcase` draws them again.
+Every picture here is drawn by the code from those hand-made rules: `npm run showcase` draws them again.
 
 ## Try it
 
 ```
-git clone <this repo>
+git clone https://github.com/pradvan/ship-gen.git
 cd ship-gen
+```
+
+Open `playground.html` straight from disk, nothing to install: pick a ship and a faction, click her to shoot,
+shift-click for a blast, turn her with the angle slider. Or play with it online at
+[pradvan.github.io/ship-gen](https://pradvan.github.io/ship-gen/).
+
+To change the kit and run its tests:
+
+```
 npm install          # node-canvas for the sheets, esbuild for the bundle
 npm test             # builds the bundle, then the tests
 ```
 
-Then open `playground.html` straight from disk: pick a ship and a faction, click her to shoot, shift-click for a
-blast, turn her with the angle slider.
-
-## Use it
+## Use it in a game
 
 Copy `bundle/ship-gen.mjs` (an ES module) or `bundle/ship-gen.js` (a plain script that sets `window.ShipGen`) into
 your game. Types are in `bundle/ship-gen.d.ts`.
@@ -111,6 +122,24 @@ exported too: `UNIVERSE`, `PLACES`, `SHIP_IDS`, `shipOf("FF-37")`, `factionId("m
   long and a cruiser 328.
 - **Arrays only.** No DOM and no canvas in `src/`: build and fight ships on a server if you like.
 
+## How the art is made
+
+Nothing here is a sprite sheet. `src/ship.js` builds each ship from her type (size, rooms, guns, silhouette) in her
+faction's style (lines, glass, door, paint) as three layers of pixels: plating over the walls and machinery of each
+room over the frame. A fixed palette per faction in flat steps of shade (`dither: true` for a stipple), light from the top left. `src/view.js` turns
+her in the flat plane from the same pixels you shoot; `src/cockpits.js` holds the four cockpit ships.
+`src/universe.mjs` is a copy of the shared list and is not edited here.
+
+## Roadmap
+
+- More ship types, and a way to define your own.
+
+Ideas beyond these are welcome: open an issue.
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). MIT licensed.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Issues, ideas and pull requests are all welcome.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
