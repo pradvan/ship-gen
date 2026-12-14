@@ -196,8 +196,8 @@ export const HULLS = {
 // the livery she always wears, if any. A ship the list does not know keeps only what is written above.
 for (const id in TYPES) { const c = U.SHIP_TYPES[id]; TYPES[id].id = id; if (c) Object.assign(TYPES[id], { role: c.role, maker: c.maker, field: c.field.slice() }, c.livery ? { livery: c.livery } : null); }
 for (const id in HULLS) { const c = U.COCKPITS[HULLS[id].cockpit]; if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() }); }
-/** cockpit id to her hull in HULLS. */
-export const HULL_OF = { cockpit1: "civix", cockpit6: "takoma", cockpit4: "silvrado", cockpit5: "aurum" };
+/** cockpit id to her hull in HULLS: the shared list's cockpit ships (its space car has no hull here). */
+export const HULL_OF = Object.fromEntries(U.SHIP_COCKPITS.map((id) => [id, U.COCKPITS[id].hull]));
 const CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
 const BELL_PX = 7; // the engine bells stick out this far behind the hull (at scale 1)
 

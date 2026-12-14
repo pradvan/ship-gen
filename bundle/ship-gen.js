@@ -33,6 +33,7 @@ var ShipGen = (() => {
     PX_PER_M: () => PX_PER_M,
     ROLES: () => ROLES,
     ROOMS: () => ROOMS2,
+    SHIP_COCKPITS: () => SHIP_COCKPITS,
     SHIP_IDS: () => SHIP_IDS,
     SHIP_TYPES: () => SHIP_TYPES,
     TYPES: () => TYPES,
@@ -229,7 +230,7 @@ var ShipGen = (() => {
   }
 
   // src/universe.mjs
-  var VERSION = 1;
+  var VERSION = 4;
   var FACTIONS = {
     settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
     corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -243,8 +244,8 @@ var ShipGen = (() => {
     police: { name: "Police", short: "POL", colour: "#1e5aff", base: "corp" }
   };
   var ROLES = { trade: "Merchant", war: "Warship", law: "Patrol" };
-  var GLASS = ["bubble", "raked", "plain", "bands", "slit", "bomber"];
-  var DOORS = ["plug", "blast", "iris", "double"];
+  var GLASS = ["bubble", "raked", "plain", "bands", "slit", "bomber", "wrap"];
+  var DOORS = ["plug", "blast", "iris", "double", "hinged"];
   var FAMILIES = ["round", "straight"];
   var TRIMS = ["civilian", "utility", "military", "luxury"];
   var ROOMS = {
@@ -257,10 +258,11 @@ var ShipGen = (() => {
     crew: { name: "Crew", label: "CREW", crewed: true }
   };
   var COCKPITS = {
-    cockpit1: { name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
-    cockpit6: { name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
-    cockpit4: { name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
-    cockpit5: { name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] }
+    cockpit1: { craft: "ship", name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
+    cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
+    cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
+    cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] },
+    car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: null, len: 5.4, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] }
   };
   var SHIP_TYPES = {
     shuttle: { name: "Shuttle", len: 8, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
@@ -279,7 +281,8 @@ var ShipGen = (() => {
     frigate: { name: "Frigate", len: 35, role: "war", maker: "corp", field: ["corp", "cult"] },
     cruiser: { name: "Cruiser", len: 42, role: "war", maker: "cult", field: ["cult", "corp"] }
   };
-  var SHIP_IDS = [...Object.keys(SHIP_TYPES), ...Object.keys(COCKPITS)];
+  var SHIP_COCKPITS = Object.keys(COCKPITS).filter((id) => COCKPITS[id].craft === "ship");
+  var SHIP_IDS = [...Object.keys(SHIP_TYPES), ...SHIP_COCKPITS];
   var PLACE_KINDS = ["region", "station", "planet", "deck"];
   var PLACES = {
     // the regions of space
@@ -322,7 +325,7 @@ var ShipGen = (() => {
     if (Object.prototype.hasOwnProperty.call(SHIP_TYPES, low)) return { id: low, kind: "type", ...SHIP_TYPES[low] };
     for (const id of Object.keys(COCKPITS)) {
       const c = COCKPITS[id];
-      if (id === low || c.hull === low || c.name.toLowerCase() === low) return { id, kind: "cockpit", ...c };
+      if (id === low || c.hull && c.hull === low || c.name.toLowerCase() === low) return { id, kind: "cockpit", ...c };
     }
     return null;
   }
@@ -330,14 +333,15 @@ var ShipGen = (() => {
   var decksIn = (place) => Object.keys(PLACES).filter((id) => PLACES[id].kind === "deck" && PLACES[id].in === place);
   function whereIs(place) {
     const out = [];
-    for (let id = place; id && PLACES[id] && !out.includes(id); id = PLACES[id].in) out.push(id);
+    const has = (id) => typeof id === "string" && Object.prototype.hasOwnProperty.call(PLACES, id);
+    for (let id = place; has(id) && !out.includes(id); id = PLACES[id].in) out.push(id);
     return out;
   }
   function regionOf(place) {
     const id = whereIs(place).find((p) => PLACES[p].kind === "region");
     return id || null;
   }
-  var UNIVERSE = { VERSION, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
+  var UNIVERSE = { VERSION, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
 
   // src/ship.js
   function mulberry(a) {
@@ -782,7 +786,7 @@ var ShipGen = (() => {
     const c = COCKPITS[HULLS[id].cockpit];
     if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() });
   }
-  var HULL_OF = { cockpit1: "civix", cockpit6: "takoma", cockpit4: "silvrado", cockpit5: "aurum" };
+  var HULL_OF = Object.fromEntries(SHIP_COCKPITS.map((id) => [id, COCKPITS[id].hull]));
   var CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
   var BELL_PX = 7;
   function withGear(t) {
@@ -1868,6 +1872,6 @@ var ShipGen = (() => {
   var canFire = (s, t) => t.hp > 0 && works(s.rooms[t.room]) && (t.kind !== "beam" || s.power);
 
   // src/cockpits.js
-  var COCKPITS2 = Object.fromEntries(Object.entries(COCKPITS).map(([id, c]) => [id, { name: c.name, type: upper(c.type), trim: c.trim, hull: c.hull, len: c.len, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field.slice() }]));
+  var COCKPITS2 = Object.fromEntries(SHIP_COCKPITS.map((id) => [id, COCKPITS[id]]).map(([id, c]) => [id, { name: c.name, type: upper(c.type), trim: c.trim, hull: c.hull, len: c.len, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field.slice() }]));
   return __toCommonJS(index_exports);
 })();

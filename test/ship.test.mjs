@@ -132,7 +132,7 @@ test("a faction of your own: a stock one repainted keeps its lines, glass and do
 
 test("the cockpit ships carry navy-style designations (type letters and length in metres) and a glass mask that covers only her canopy", () => {
   for (const [id, c] of Object.entries(COCKPITS)) {
-    assert.match(c.name, /^[A-Z]{2}-\d{2}$/, id); assert.equal(+c.name.slice(3), Math.floor(c.len), id + " whole metres in the name"); assert.ok(c.type, id);
+    assert.match(c.name, /^[A-Z]{2}-\d+$/, id); assert.equal(+c.name.slice(3), Math.floor(c.len), id + " whole metres in the name"); assert.ok(c.type, id);
     const s = buildShip({ cockpit: id, seed: 2 }), m = s.glass.mask; assert.equal(m.length, s.w * s.h); let panes = 0;
     for (let p = 0; p < m.length; p++) if (m[p]) { const x = p % s.w; assert.ok(x >= s.glass.x0 && x <= s.glass.x1, id + " glass outside her canopy"); if (m[p] === 2) panes++; }
     assert.ok(panes > 20, id + " has panes"); assert.equal(HULLS[c.hull].name, c.name, id + " hull and cockpit agree"); }
