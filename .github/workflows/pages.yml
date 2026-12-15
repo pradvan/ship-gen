@@ -1,5 +1,5 @@
-# Publishes the playground to GitHub Pages. Runs only once the repository is public
-# (Settings > Pages > Source: GitHub Actions).
+# GitHub Pages holds only a forwarding page: the playground lives at https://multipirates.com/tools/ship-gen/lab,
+# so there is one address to find and to link. The page is pages/index.html.
 name: Playground on GitHub Pages
 on:
   push:
@@ -21,14 +21,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          mkdir -p site/bundle
-          cp playground.html site/index.html
-          cp bundle/ship-gen.js site/bundle/
-          cp -r docs site/docs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: pages
       - id: deployment
         uses: actions/deploy-pages@v4
