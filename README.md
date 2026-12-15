@@ -1,17 +1,64 @@
 # ship-gen
 
-**A pixel art procedural generator for spaceships, side on, that come apart pixel by pixel.** Fifteen ship types in
-six factions' styles, plus the four ships the cockpits of cockpit-gen belong to, hand-crafted pixel by pixel and drawn
-by code. Every ship is built from arrays: plating over rooms over a
-frame, with air, fire and power in each room. A round wears the plating off, then breaks the room behind it, then
-chews the frame, and pieces cut loose break away. Turn her and you see her from any angle in the flat plane, drawn
-from the same pixels you shoot. One file, no dependencies, no canvas needed to build or hit her.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**[Try it in your browser](https://pradvan.github.io/ship-gen/)**: the ship-gen playground, no install. Pick a ship and a faction, shoot her apart, turn her.
+**A pixel art procedural generator for spaceships, side on, that come apart pixel by pixel.** Fifteen ship types in six factions' styles, the four ships the cockpits of cockpit-gen belong to and a retro space car, hand-crafted pixel by pixel and drawn by code. Every ship is plating over rooms over a frame, with air, fire and power in each room. A round wears the plating off, then breaks the room behind it, then chews the frame, and pieces cut loose break away. One file, no dependencies, no canvas needed to build or hit her.
+
+![A pirate corvette under fire: rounds wear her plating off, break the rooms behind it and chew the frame, and pieces drift away](docs/shot.gif)
+
+**[Try it in your browser](https://multipirates.com/tools/ship-gen/lab?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme)**: the ship-gen lab, no install. Pick a ship and a faction, shoot her apart, turn her.
+
+One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/cockpit-gen) draws the cockpits these ships are flown from and [avatar-gen](https://github.com/pradvan/avatar-gen) the people who fly them. All of them are on [multipirates.com/tools](https://multipirates.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme).
+
+## Fifteen types
+
+From an 8 m shuttle to a 42 m cruiser, at one real scale: a metre is 7.8 pixels, and every cockpit's glass is the same size, so a shuttle is 62 pixels long and a cruiser 328. The same seed builds the same ship.
+
+![The yard: every type in turn, from the shuttle to the cruiser](docs/yard.gif)
 
 ![Fifteen types](docs/types.png)
 
-One of my open-source pixel art kits. The others, with a lab you can play with in the browser, are on [multipirates.com/tools](https://multipirates.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme); the cockpits these ships belong to are [cockpit-gen](https://github.com/pradvan/cockpit-gen).
+## Six factions, one shipyard
+
+A faction decides her lines (rounded or straight and chamfered), her glass, her door and her paint. Settlers fly round hulls and bubble canopies, the corp raked glass and blast doors, pirates banded glass and iris hatches, the cult slits, nomads the bomber nose, independents plain glass and double doors. A livery paints over a faction's lines: the police fly Corp hulls in white and blue.
+
+![One corvette in every faction's lines and paint, then the police livery](docs/factions.gif)
+
+![Three types in all six factions](docs/factions.png)
+
+## She comes apart pixel by pixel
+
+Plating, then the rooms, then the frame. Every room has its air, its fire and its job (bridge, reactor, engine, weapons, fuel, cargo, crew), so a hole is not only a picture: a breached room loses its air, a fire spreads, and a ship with no engine room left does not move. Anything cut loose from the rest breaks away as a piece of its own.
+
+![A frigate taken apart by heavy fire from both sides](docs/apart.gif)
+
+![Every type, holed](docs/damage.png)
+
+## The frame under the plating
+
+With the plating and rooms gone you see what holds her together: web ribs with knees, deck beams with lightening holes, a truss of braces, bulkheads with access holes, pipe runs and a keel.
+
+![The plating comes off from the nose back, then the rooms, and the frame is left](docs/frame.gif)
+
+![Two ships cut away](docs/frame.png)
+
+## Any angle
+
+Broadside is the side picture; turn her and she is drawn slice by slice from the same pixels, so what you see is what you hit, holes and all.
+
+![A holed destroyer escort turning through every angle](docs/turn.gif)
+
+![Turning](docs/aspects.png)
+
+## The cockpit ships, and a car
+
+The PC-17 patrol craft, PG-27 patrol gunboat, DE-32 destroyer escort and FF-37 frigate (navy-style designations: the type's letters and her length in metres), each in her own colours, with the glass you see from inside her cockpit in [cockpit-gen](https://github.com/pradvan/cockpit-gen) and the door you board her by. And the HC-5 hardtop cruiser, 5.4 m, the one that is not a ship: a fifties hardtop with fins, a two-tone roof, wrap-round glass, a chrome spear and a hinged door. No guns.
+
+![The four cockpit ships and the space car in turn](docs/hulls.gif)
+
+![The four cockpit ships](docs/cockpits.png)
+
+![The space car, at scale 1 and 2](docs/car.png)
 
 ## Why this exists
 
@@ -21,52 +68,18 @@ Every hull shape, palette and rule in it is hand-crafted, pixel by pixel; the co
 myself, and Claude helps me build it faster. Several of my games want the same ships, so here it is on its own. Use
 it, take it apart, tell me what is missing.
 
-## See it
-
-**Six factions, one shipyard.** A faction decides her lines (rounded or straight and chamfered), her glass, her door
-and her paint. Settlers fly round hulls and bubble canopies, the corp raked glass and blast doors, pirates banded glass
-and iris hatches, the cult slits, nomads the bomber nose, independents plain glass and double doors.
-
-![Three types in all six factions](docs/factions.png)
-
-**The four cockpit ships.** The PC-17 patrol craft, PG-27 patrol gunboat, DE-32 destroyer escort and FF-37 frigate
-(navy-style designations: the type's letters and her length in metres), each in her own colours, with the glass you see from
-inside her cockpit and the door you board her by.
-
-![The four cockpit ships](docs/cockpits.png)
-
-**The space car.** The HC-5 hardtop cruiser, 5.4 m, the one cockpit that is not a ship: a fifties hardtop with fins,
-a two-tone roof, wrap-round glass, a chrome spear and a hinged door, in the seafoam of her cabin. No guns.
-`buildShip({ cockpit: "car" })`.
-
-![The space car, at scale 1 and 2](docs/car.png)
-
-**Damage.** Rounds and blasts on every type: plating, then the rooms, then the frame.
-
-![Every type, holed](docs/damage.png)
-
-**The frame.** With the plating and rooms gone: web ribs with knees, deck beams with lightening holes, a truss of
-braces, bulkheads with access holes, pipe runs and a keel.
-
-![Two ships cut away](docs/frame.png)
-
-**Any angle.** Broadside is the side picture; turn her and she is drawn slice by slice from it, so what you see is
-what you hit.
-
-![Turning](docs/aspects.png)
-
-Every picture here is drawn by the code from those hand-made rules: `npm run showcase` draws them again.
+Every picture here is drawn by the code from those hand-made rules: `npm run showcase` draws them again, and `node scripts/film.mjs video <dir>` renders the same scenes as videos.
 
 ## Try it
+
+Play with it online in the [ship-gen lab](https://multipirates.com/tools/ship-gen/lab?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme), or run it yourself:
 
 ```
 git clone https://github.com/pradvan/ship-gen.git
 cd ship-gen
 ```
 
-Open `playground.html` straight from disk, nothing to install: pick a ship and a faction, click her to shoot,
-shift-click for a blast, turn her with the angle slider. Or play with it online at
-[pradvan.github.io/ship-gen](https://pradvan.github.io/ship-gen/).
+Open `playground.html` straight from disk, nothing to install: pick a ship and a faction, click her to shoot, shift-click for a blast, turn her with the angle slider.
 
 To change the kit and run its tests:
 
@@ -146,6 +159,18 @@ Ideas beyond these are welcome: open an issue.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Issues, ideas and pull requests are all welcome.
 
+## If you use it
+
+It is free, for any game or app, free or paid. If ship-gen ends up in yours, I would love a shout-out and a link back: in your credits, on your game's page or in its README. Any of these is perfect:
+
+```
+Ships by ship-gen (https://github.com/pradvan/ship-gen), by Philip Radvan, MultiPirates (https://multipirates.com)
+```
+
+The licence does not make you do it (it only asks you to keep the copyright notice), but it helps other game makers find the kit, and it helps me keep working on it.
+
+And please show me what you make. Open an issue with a screenshot, or tag [@aiwithphil](https://x.com/aiwithphil) on X. Seeing these in other people's games is the best part of giving them away.
+
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE), by Philip Radvan. Use it in anything, free or commercial; keep the copyright notice.

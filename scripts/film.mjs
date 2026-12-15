@@ -1,0 +1,108 @@
+// The moving pictures: short scenes drawn by the kit itself, a frame at a time on its own clock, so nothing is a
+// screen recording. The same seeds give the same film.
+//   node scripts/film.mjs [outdir]             the README GIFs (640x360, 20 a second; default docs/)
+//   node scripts/film.mjs video <dir>          the videos (1920x1080, 60 a second, silent; needs ffmpeg)
+//   ONLY=shot,turn node scripts/film.mjs ...   some of them; CRF=24 for smaller video files
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
+import { createCanvas, ImageData } from "canvas";
+import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, tickRooms, paint, project, mulberry } from "../src/index.js";
+import { gif } from "./gif.mjs";
+
+const W = 640, H = 360, BG = "#070a12";
+const STARS = (() => { const r = mulberry(4), a = []; for (let i = 0; i < 150; i++) a.push([(r() * W) | 0, (r() * H) | 0, r() < 0.12 ? "#c8d2e6" : r() < 0.5 ? "#4a566e" : "#2a3346"]); return a; })();
+/** A stage: dark space and a few stars, drifting slowly so a still ship reads as flying. */
+function stage(i) { const cv = createCanvas(W, H), g = cv.getContext("2d"); g.imageSmoothingEnabled = false; g.fillStyle = BG; g.fillRect(0, 0, W, H);
+  for (const [x, y, c] of STARS) { g.fillStyle = c; g.fillRect(((x - i * (c === "#c8d2e6" ? 0.5 : 0.2)) % W + W) % W | 0, y, 1, 1); } return [cv, g]; }
+/** A picture ({ w, h, img } or a project() view) as a canvas. */
+const pic = (v) => { const w = v.w ?? v.W, t = createCanvas(w, v.h); t.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.img ?? v.data), w, v.h), 0, 0); return t; };
+/** Draw a picture centred on (cx, cy) at a whole-number zoom. */
+const put = (g, v, z, cx = W / 2, cy = H / 2) => { const w = v.w ?? v.W; g.drawImage(pic(v), Math.round(cx - w * z / 2), Math.round(cy - v.h * z / 2), w * z, v.h * z); };
+const fit = (s, maxW = 560, maxH = 300) => Math.max(1, Math.floor(Math.min(maxW / s.w, maxH / s.h)));
+
+/** A ship under fire: rounds fly in on tracers, pieces cut loose drift away, fires burn. `plan(i)` lists the frame's hits. */
+function battle(s, z, plan) {
+  const rnd = mulberry(9), ox = Math.round(W / 2 - s.w * z / 2), oy = Math.round(H / 2 - s.h * z / 2), loose = [], shots = [], sparks = [];
+  return (i) => {
+    for (const h of plan(i) || []) shots.push({ ...h, t: 0, from: h.from ?? -60 });
+    for (const sh of shots) { sh.t++; if (sh.t === 6) { if (sh.blast) blast(s, sh.x, sh.y, sh.blast * s.scale, 6, rnd); else punch(s, sh.x, sh.y, (sh.r || 2.5) * s.scale, 3, rnd, null, 0.7);
+        for (const p of shed(s)) loose.push({ ...p, vx: (p.x + p.w / 2 - sh.x) * 0.02 + (rnd() - 0.5) * 0.6, vy: (p.y + p.h / 2 - sh.y) * 0.02 + (rnd() - 0.5) * 0.6 });
+        for (let k = 0; k < (sh.blast ? 26 : 9); k++) sparks.push({ x: sh.x, y: sh.y, vx: (rnd() - 0.5) * (sh.blast ? 5 : 3), vy: (rnd() - 0.5) * (sh.blast ? 5 : 3), life: 10 + rnd() * 14 }); } }
+    if (i % 6 === 0) { cool(s); tickRooms(s, 0.1, rnd); }
+    paint(s, 0, 0, s.w, s.h);
+    const [cv, g] = stage(i); g.drawImage(pic(s), ox, oy, s.w * z, s.h * z);
+    for (const p of loose) { p.x += p.vx; p.y += p.vy; if (p.img) g.drawImage(pic({ w: p.w, h: p.h, img: p.img }), Math.round(ox + p.x * z), Math.round(oy + p.y * z), p.w * z, p.h * z); else { g.fillStyle = `rgb(${p.col})`; g.fillRect(Math.round(ox + p.x * z), Math.round(oy + p.y * z), z, z); } }
+    for (const sh of shots) if (sh.t < 6) { const k = sh.t / 6, x0 = sh.from < 0 ? -20 : W + 20, tx = ox + sh.x * z, ty = oy + sh.y * z, y0 = ty + (sh.dy ?? -40); g.fillStyle = sh.blast ? "#ffd27a" : "#ffe9a8";
+        for (let q = 0; q < 5; q++) { const kk = Math.max(0, k - q * 0.03); g.fillRect(Math.round(x0 + (tx - x0) * kk), Math.round(y0 + (ty - y0) * kk), z, z); } }
+    for (const sp of sparks) { if (sp.life-- <= 0) continue; sp.x += sp.vx; sp.y += sp.vy; g.fillStyle = sp.life > 12 ? "#fff3c4" : sp.life > 6 ? "#ffb23c" : "#c2501e"; g.fillRect(Math.round(ox + sp.x * z), Math.round(oy + sp.y * z), z, z); }
+    return cv;
+  };
+}
+
+// ---------- the scenes: (seconds, arg) => { frames, frame(i) } ----------
+const SCENES = {
+  /** The yard: all fifteen types, one after another, each as big as the stage lets her be. */
+  yard(seconds = 5) { const ids = Object.keys(TYPES), ships = ids.map((t) => buildShip({ type: t, seed: 3 })), each = seconds * 60 / ids.length;
+    return { frames: seconds * 60, frame(i) { const [cv, g] = stage(i); const s = ships[Math.min(ids.length - 1, Math.floor(i / each))]; put(g, s, Math.min(4, fit(s, 560, 260))); return cv; } }; },
+  /** One type in every faction's lines and paint, then the police livery. */
+  factions(seconds = 4, type = "corvette") { const list = [...Object.keys(FACTIONS).map((f) => ({ type, faction: f, seed: 3 })), { type, faction: "corp", livery: "police", seed: 3 }], ships = list.map(buildShip), each = seconds * 60 / ships.length;
+    return { frames: seconds * 60, frame(i) { const [cv, g] = stage(i), s = ships[Math.min(ships.length - 1, Math.floor(i / each))]; put(g, s, fit(s)); return cv; } }; },
+  /** The four cockpit ships and the space car, each in her own colours. */
+  hulls(seconds = 5) { const ships = Object.keys(HULLS).map((h) => buildShip(HULLS[h].car ? { cockpit: "car", seed: 3, scale: 2 } : { hull: h, seed: 3 })), each = seconds * 60 / ships.length;
+    return { frames: seconds * 60, frame(i) { const [cv, g] = stage(i), s = ships[Math.min(ships.length - 1, Math.floor(i / each))]; put(g, s, fit(s)); return cv; } }; },
+  /** A corvette shot up: plating worn off, rooms broken, the frame chewed, pieces drifting away. */
+  shot(seconds = 5) { const s = buildShip({ type: "corvette", faction: "pirates", seed: 7, scale: 2 }), r = mulberry(21), z = 1;
+    const play = battle(s, z, (i) => { const out = []; if (i > 10 && i % 5 === 0) out.push({ x: s.w * (0.2 + r() * 0.6), y: s.h * (0.3 + r() * 0.4), dy: (r() - 0.5) * 120 });
+      if (i > 60 && i % 55 === 0) out.push({ x: s.w * (0.3 + r() * 0.4), y: s.h * (0.4 + r() * 0.25), blast: 7, dy: -80 }); return out; });
+    return { frames: seconds * 60, frame: play }; },
+  /** A frigate taken apart by heavy fire from both sides. */
+  apart(seconds = 5) { const s = buildShip({ type: "frigate", faction: "corp", seed: 5, scale: 1 }), r = mulberry(33), z = 2;
+    const play = battle(s, z, (i) => { const out = []; if (i > 8 && i % 3 === 0) out.push({ x: s.w * (0.08 + r() * 0.84), y: s.h * (0.25 + r() * 0.5), from: r() < 0.5 ? -1 : 1, dy: (r() - 0.5) * 160 });
+      if (i > 30 && i % 14 === 0) out.push({ x: s.w * (0.12 + r() * 0.76), y: s.h * (0.3 + r() * 0.4), blast: 11, from: r() < 0.5 ? -1 : 1, dy: -60 }); return out; });
+    return { frames: seconds * 60, frame: play }; },
+  /** Turning: the side picture, then every angle drawn slice by slice from it; the holes turn with her. */
+  turn(seconds = 5) { const s = buildShip({ hull: "takoma", seed: 3 }), rnd = mulberry(5); for (let k = 0; k < 5; k++) punch(s, s.w * (0.3 + k * 0.1), s.h * (0.4 + (k % 2) * 0.15), 4, 6, rnd, null, 0.9); blast(s, s.w * 0.62, s.h * 0.5, 9, 6, rnd); shed(s); for (let k = 0; k < 40; k++) cool(s); paint(s, 0, 0, s.w, s.h);
+    const n = seconds * 60, z = 2;
+    return { frames: n, frame(i) { const [cv, g] = stage(i), A = 90 - (i / n) * 360, a = ((A + 180) % 360 + 360) % 360 - 180; put(g, Math.abs(a - 90) < 0.5 ? s : project(s, a), z); return cv; } }; },
+  /** The frame: the plating comes off from the nose back, then the rooms, and the ribs, beams and keel are left. */
+  frame(seconds = 4) { const s = buildShip({ type: "corvette", seed: 3, scale: 2 }), n = seconds * 60, z = 1;
+    return { frames: n, frame(i) { const a = Math.min(1, i / (n * 0.42)), b = Math.max(0, Math.min(1, (i - n * 0.45) / (n * 0.42)));
+      const xa = Math.floor(s.w * (1 - a)), xb = Math.floor(s.w * (1 - b));
+      for (let y = 0; y < s.h; y++) for (let x = xa; x < s.w; x++) { const p = y * s.w + x; s.plate[p] = 0; if (x >= xb && b > 0) s.inner[p] = 0; }
+      paint(s, 0, 0, s.w, s.h); const [cv, g] = stage(i); put(g, s, z); return cv; } }; },
+};
+const scene = (name, seconds) => { const [base, arg] = name.split(":"); return SCENES[base](seconds, arg); };
+
+// ---------- out ----------
+const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null, want = (n) => !only || only.has(n);
+
+function gifs(out) {
+  fs.mkdirSync(out, { recursive: true });
+  for (const [file, name, seconds] of [["yard.gif", "yard", 5], ["factions.gif", "factions", 4], ["hulls.gif", "hulls", 5], ["shot.gif", "shot", 5], ["apart.gif", "apart", 5], ["turn.gif", "turn", 5], ["frame.gif", "frame", 4]]) {
+    if (!want(file.replace(".gif", ""))) continue;
+    const s = scene(name, seconds), frames = [];
+    for (let i = 0; i < s.frames; i++) { const f = s.frame(i); if (i % 3 === 0) frames.push(f.getContext("2d").getImageData(0, 0, W, H).data); }
+    const p = path.join(out, file); fs.writeFileSync(p, gif(frames, W, H, 5)); console.log(p, (fs.statSync(p).size / 1024 | 0) + " KB");
+  }
+}
+
+/** A video: scenes end to end, the 640x360 stage three times up. */
+async function video(file, parts) {
+  const K = 3, big = createCanvas(W * K, H * K), x = big.getContext("2d"); x.imageSmoothingEnabled = false;
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", `${W * K}x${H * K}`, "-r", "60", "-i", "-", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+    "-c:v", "libx264", "-preset", "slow", "-crf", process.env.CRF || "15", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", file], { stdio: ["pipe", "inherit", "inherit"] });
+  const done = new Promise((ok, no) => ff.on("close", (code) => (code ? no(new Error("ffmpeg " + code)) : ok())));
+  for (const [name, seconds] of parts) { const s = scene(name, seconds);
+    for (let i = 0; i < s.frames; i++) { x.drawImage(s.frame(i), 0, 0, W * K, H * K); if (!ff.stdin.write(big.toBuffer("raw"))) await new Promise((r) => ff.stdin.once("drain", r)); } }
+  ff.stdin.end(); await done; console.log(file, (fs.statSync(file).size / 1024 | 0) + " KB");
+}
+const CUTS = {
+  "ship-gen-main": [["yard", 5], ["factions", 4], ["shot", 5], ["frame", 4], ["turn", 4], ["apart", 5]],
+  "ship-gen-shot": [["shot", 5]], "ship-gen-apart": [["apart", 5]], "ship-gen-turn": [["turn", 5]],
+  "ship-gen-yard": [["yard", 5]], "ship-gen-factions": [["factions", 4]], "ship-gen-hulls": [["hulls", 5]], "ship-gen-frame": [["frame", 4]],
+};
+
+if (process.argv[2] === "video") { const dir = process.argv[3]; if (!dir) throw new Error("usage: node scripts/film.mjs video <dir>"); fs.mkdirSync(dir, { recursive: true });
+  for (const [name, parts] of Object.entries(CUTS)) if (want(name)) await video(path.join(dir, name + ".mp4"), parts);
+} else gifs(process.argv[2] || "docs");
