@@ -5,7 +5,7 @@
   "keywords": ["pixel-art", "spaceship", "procedural", "procedural-generation", "gamedev", "damage", "retro", "sprite", "generator"],
   "author": "Philip Radvan",
   "license": "MIT",
-  "homepage": "https://multipirates.com/tools/ship-gen",
+  "homepage": "https://radvangames.com/tools/ship-gen",
   "repository": { "type": "git", "url": "git+https://github.com/pradvan/ship-gen.git" },
   "engines": { "node": ">=20" },
   "private": true,

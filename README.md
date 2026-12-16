@@ -6,9 +6,9 @@
 
 ![A pirate corvette under fire: rounds wear her plating off, break the rooms behind it and chew the frame, and pieces drift away](docs/shot.gif)
 
-**[Try it in your browser](https://multipirates.com/tools/ship-gen/lab?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme)**: the ship-gen lab, no install. Pick a ship and a faction, shoot her apart, turn her.
+**[Try it in your browser](https://radvangames.com/tools/ship-gen/lab?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme)**: the ship-gen lab, no install. Pick a ship and a faction, shoot her apart, turn her.
 
-One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/cockpit-gen) draws the cockpits these ships are flown from and [avatar-gen](https://github.com/pradvan/avatar-gen) the people who fly them. All of them are on [multipirates.com/tools](https://multipirates.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme).
+One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/cockpit-gen) draws the cockpits these ships are flown from and [avatar-gen](https://github.com/pradvan/avatar-gen) the people who fly them. All of them are on [radvangames.com/tools](https://radvangames.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme).
 
 ## Fifteen types
 
@@ -72,7 +72,7 @@ Every picture here is drawn by the code from those hand-made rules: `npm run sho
 
 ## Try it
 
-Play with it online in the [ship-gen lab](https://multipirates.com/tools/ship-gen/lab?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme), or run it yourself:
+Play with it online in the [ship-gen lab](https://radvangames.com/tools/ship-gen/lab?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme), or run it yourself:
 
 ```
 git clone https://github.com/pradvan/ship-gen.git
@@ -164,7 +164,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Issues, ideas and pull requests are all 
 It is free, for any game or app, free or paid. If ship-gen ends up in yours, I would love a shout-out and a link back: in your credits, on your game's page or in its README. Any of these is perfect:
 
 ```
-Ships by ship-gen (https://github.com/pradvan/ship-gen), by Philip Radvan, Rad Van Games (https://multipirates.com)
+Ships by ship-gen (https://github.com/pradvan/ship-gen), by Philip Radvan, Rad Van Games (https://radvangames.com)
 ```
 
 The licence does not make you do it (it only asks you to keep the copyright notice), but it helps other game makers find the kit, and it helps me keep working on it.
@@ -175,7 +175,7 @@ And please show me what you make. Open an issue with a screenshot, or tag [@aiwi
 
 <img src="docs/philip-radvan.jpg" width="96" height="96" alt="Philip Radvan" align="left">
 
-I'm Philip Radvan. Rad Van Games is my game studio, and [MultiPirates](https://multipirates.com/?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) is the universe most of my games share. I make ship-gen for my own games and give it away. More about me, and how to reach me: [multipirates.com/about](https://multipirates.com/about?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme).
+I'm Philip Radvan. [Rad Van Games](https://radvangames.com/?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) is my game studio, and [MultiPirates](https://multipirates.com/?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) is the universe most of my games share. I make ship-gen for my own games and give it away. More about me, and how to reach me: [radvangames.com/about](https://radvangames.com/about?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme).
 
 <br clear="left">
 
