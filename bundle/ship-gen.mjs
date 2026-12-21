@@ -160,7 +160,7 @@ function hzOf(s, part) {
 }
 
 // src/universe.mjs
-var VERSION = 6;
+var VERSION = 8;
 var FACTIONS = {
   settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
   corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -250,19 +250,57 @@ var COCKPIT_PAINT = {
 };
 var SHIP_COCKPITS = Object.keys(COCKPITS).filter((id) => COCKPITS[id].craft === "ship");
 var SHIP_IDS = [...Object.keys(SHIP_TYPES), ...SHIP_COCKPITS];
+var UNIVERSES = {
+  home: { name: "Home", about: "Six sides, one lane, and a war whose sectors change hands every week." },
+  tidewar: { name: "Tidewar", about: "A world of coasts and fleets." },
+  crush: { name: "Crush Depth", about: "A sea war, on the water and under it." }
+};
+var GALAXIES = {
+  front: { name: "The Front", universe: "home", zone: "contested", at: [0.63, 0.43] },
+  crossing: { name: "The Crossing", universe: "home", zone: "contested", at: [0.385, 0.25] },
+  homestead: { name: "The Homestead", universe: "home", zone: "safe", at: [0.87, 0.24] },
+  drift: { name: "The Drift", universe: "home", zone: "safe", at: [0.85, 0.7] },
+  shoals: { name: "The Red Shoals", universe: "home", zone: "lawless", at: [0.14, 0.24] },
+  coasts: { name: "The Coasts", universe: "tidewar", zone: "contested", at: [0.5, 0.5] },
+  deepwater: { name: "Deep Water", universe: "crush", zone: "contested", at: [0.5, 0.5] }
+};
+var SYSTEMS = {
+  sixnames: { name: "Six Names", galaxy: "front", at: [0.27, 0.1] },
+  lantern: { name: "Lantern", galaxy: "crossing", at: [0.22, 0.2] },
+  milenine: { name: "Mile Nine", galaxy: "homestead", at: [0.04, 0.12] },
+  ochre: { name: "Ochre", galaxy: "drift", at: [0.38, 0.42] },
+  hesper: { name: "Hesper", galaxy: "drift", at: [-0.32, -0.34] },
+  stormlight: { name: "Stormlight", galaxy: "shoals", at: [0.3, -0.24] },
+  fleetwater: { name: "Fleetwater", galaxy: "coasts", at: [0, 0] },
+  homewaters: { name: "Home Waters", galaxy: "deepwater", at: [0, 0] }
+};
+var LINKS = [
+  ["lantern", "sixnames"],
+  ["lantern", "stormlight"],
+  ["sixnames", "milenine"],
+  ["sixnames", "stormlight"],
+  ["sixnames", "ochre"],
+  ["milenine", "hesper"],
+  ["ochre", "hesper"]
+];
+var WORMHOLES = {
+  tidewar: { from: "stormlight", to: "fleetwater" },
+  crush: { from: "sixnames", to: "homewaters" }
+};
 var PLACE_KINDS = ["region", "station", "planet", "deck"];
 var PLACES = {
   // the regions of space
   deep: { name: "Open Space", kind: "region", in: null, owner: null, about: "Empty space between the lanes." },
-  lane: { name: "Shipping Lane", kind: "region", in: null, owner: null, about: "Traffic, advertising boards and the law." },
-  belt: { name: "Asteroid Belt", kind: "region", in: null, owner: null, about: "Rock and ore, and the mines cut into it." },
-  yard: { name: "Scrapyard", kind: "region", in: null, owner: null, about: "Dead ships waiting for the breakers." },
-  depot: { name: "Fuel Depot", kind: "region", in: null, owner: null, about: "Tank farms adrift: one spark sets off the lot." },
-  field: { name: "Minefield", kind: "region", in: null, owner: null, about: "Mines left over from an old war." },
+  lane: { name: "Shipping Lane", kind: "region", in: null, system: "milenine", owner: null, about: "Traffic, advertising boards and the law." },
+  belt: { name: "Asteroid Belt", kind: "region", in: null, system: "milenine", owner: null, about: "Rock and ore, and the mines cut into it." },
+  yard: { name: "Scrapyard", kind: "region", in: null, system: "milenine", owner: null, about: "Dead ships waiting for the breakers." },
+  depot: { name: "Fuel Depot", kind: "region", in: null, system: "milenine", owner: null, about: "Tank farms adrift: one spark sets off the lot." },
+  field: { name: "Minefield", kind: "region", in: null, system: "milenine", owner: null, about: "Mines left over from an old war." },
   // the station and the planets
-  freeport: { name: "Freeport", kind: "station", in: "lane", owner: "independent", about: "The mercenaries' port on the lane, open to anyone who pays the berth." },
-  dust: { name: "Dust", kind: "planet", in: null, owner: null, about: "A desert world of ore camps under a hard sun." },
-  frost: { name: "Frost", kind: "planet", in: null, owner: null, about: "An ice world: stations in the polar dusk." },
+  freeport: { name: "Freeport", kind: "station", in: "lane", system: "lantern", owner: "independent", about: "The mercenaries' port on the lane, open to anyone who pays the berth." },
+  dust: { name: "Dust", kind: "planet", in: null, system: "ochre", owner: null, about: "A desert world of ore camps under a hard sun." },
+  frost: { name: "Frost", kind: "planet", in: null, system: "milenine", owner: null, about: "An ice world: stations in the polar dusk." },
+  tide: { name: "Tide", kind: "planet", in: null, system: "stormlight", owner: null, about: "A storm-wrapped sea world of islands: six fleets in orbit, the war fought below (Landfall)." },
   // the decks: aboard Freeport
   hangar: { name: "Hangar Bay", kind: "deck", in: "freeport", owner: null, about: "Freeport's dock, where every ship is boarded." },
   arrivals: { name: "Arrivals Hall", kind: "deck", in: "freeport", owner: null, about: "Freeport's passenger hall." },
@@ -308,7 +346,7 @@ function regionOf(place) {
   const id = whereIs(place).find((p) => PLACES[p].kind === "region");
   return id || null;
 }
-var UNIVERSE = { VERSION, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
+var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
 
 // src/ship.js
 function mulberry(a) {
