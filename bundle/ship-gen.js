@@ -24,6 +24,7 @@ var ShipGen = (() => {
     COCKPIT: () => COCKPIT,
     COCKPITS: () => COCKPITS2,
     COCKPIT_PAINT: () => COCKPIT_PAINT,
+    CUTS: () => CUTS,
     FACTIONS: () => FACTIONS2,
     FACTION_ALIAS: () => FACTION_ALIAS2,
     GLASS: () => GLASS2,
@@ -420,22 +421,23 @@ var ShipGen = (() => {
   var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
 
   // src/cuts.js
+  var SILL = 0.8;
   var CUTS = {
-    shuttle: { w: 72, h: 40, sill: 0.62, rows: "48.23e./26.9b4.33e/11.25b2.34e/4.32b2.34e/3.33b2.34e/3.33b2.34e/2.34b2.33e./2.33b6.6e19.2d4./2.30b9.30d./3.16b18.35d/5.b23.2c5.36d/24.9c3.36d/10.11a2.10c2.37d/3.19a12c.37d/2.20a12c.37d/.21a11c2.37d/.21a11c2.37d/.21a11c2.37d/.21a11c2.37d/.21a11c2.37d/.21a11c.38d/.21a11c.38d/.21a11c.38d/.21a11c.38d/.21a11c.38d/22a10c2.38d/22a10c2.38d/22a10c2.38d/22a10c2.38d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a9c3.36d2./22a.7c5.33d4./.19a5.3c44./2.9a61." },
-    courier: { w: 72, h: 40, sill: 0.62, rows: "53.18d./52.20d/51.21d/51.21d/50.22d/50.22d/51.21d/50.21c./34.14b.22ce/25.24b22ce/17.6a.24b22c2e/9.15a24b21c3e/.23a23b22c3e/24a23b21c4e/24a22b21c5e/24a22b21c5e/24a21b21c6e/24a20b22c6e/24a20b21c7e/24a19b22c7e/24a19b21c8e/24a18b21c9e/24a17b22c9e/24a17b21c10e/24a16b22c10e/24a16b21c11e/24a15b21c12e/24a14b22c12e/24a14b21c13e/24a13b21c14e/.23a13b21c14e/.23a12b21c15e/2.22a11b22c15e/3.21a11b21c16e/4.20a10b21c17e/4.20a10b21c17e/5.19a9b21c18e/6.18a9b20c19e/6.17a2.6b2.20c19e/34.19c19e" },
-    tug: { w: 72, h: 40, sill: 0.62, rows: "66.6e/63.9e/61.11e/47.5d7.13e/44.10d4.14e/43.12d2.15e/33.2c7.14d.15e/31.7c4.14d16e/29.10c3.14d16e/19.2b7.12c.16d15e/17.7b4.13c16d15e/15.10b2.14c16d15e/5.4a5.12b.14c16d15e/3.8a3.13b14c16d15e/2.10a.14b15c15d15e/.12a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b14c.15d15e/.11a2.12b2.13c2.13d2.14e" },
-    fighter: { w: 72, h: 40, sill: 0.62, rows: "24.47e./18.6b47e./14.10b47e./10.14b46e2./5.19b37e11g/.23b33e15g/24b30e18g/24b.26e21g/24b.2c22e23g/24b5c18e25g/24b6c15e27g/24b8c11e29g/24b10c8e30g/24b11c5e32g/24b12c3e28g5h/24b13c.26g8h/24b13c2d22gf.9h/24b12c5d18g4f9h/24b11c7d16g5f9h/24b10c9d13g7f9h/.17b5a.9c12d10g8f9h/3.2b19a8c15d7g9f9h/.23a8c16d5g10f9h/24a7c18d3g11f9h/24a6c21d12f9h/24a6c20d13f9h/24a5c21d13f9h/24a5c20d13f10h/24a.3c21d13f10h/24a4.20d14f10h/24a4.20d14f10h/24a3.21d14f10h/24a3.20d15f10h/24a3.20d15f10h/24a3.20d15f10h/24a2.21d15f10h/24a2.21d15f10h/24a2.20d16f10h/24a3.19d.15f10h/.22a6.15d4.12f3.9h" },
-    cutter: { w: 72, h: 40, sill: 0.8, rows: "38.33f./37.35f/37.35f/37.35f/38.32f2./35.36e./16.6a11.39e/4.20a.7c40e/2.22a8c40e/.23a8c40e/.23a8c40e/.23a8c40e/.23a8c40e/24a8c40e/24a8c40e/24a8c40e/24a8c40e/24a8c40e/24a8c40e/24a7c41e/24a7c.40e/.23a7c2.39e/.23a7c4.37e/2.22a6c7.35e/3.21a.4c11.32e/3.21a18.30e/4.20a20.28e/5.16a25.25e./38.5d29./14.8b5.18d27./6.18b.21d26./5.20b21d26./5.20b21d26./5.20b21d26./6.19b22d25./6.19b22d25./6.19b22d25./7.18b22d25./7.18b22d25./8.15b3.20d26." },
-    interceptor: { w: 72, h: 40, sill: 0.62, rows: "26.40b6./19.4a2.42b5./15.10a42b5./11.14a40b7c/8.17a34b13c/5.20a31b16c/2.23a28b19c/.24a26b21c/25a24b23c/25a22b25c/25a20b27c/25a18b29c/25a17b30c/25a16b31c/25a15b29c3d/25a13b26c8d/25a13b23c11d/25a11b22c14d/25a10b22c15d/25a10b20c17d/25a9b20c18d/25a8b20c19d/25a8b19c20d/25a7b19c21d/25a6b19c22d/25a6b18c23d/25a5b18c24d/25a5b18c24d/26a3b18c25d/26a3.18c25d/26a2.18c26d/26a2.18c26d/26a2.18c26d/26a2.17c27d/26a2.17c27d/26a2.17c27d/25a2.18c27d/25a2.18c27d/.23a4.16c.27d/3.20a6.14c3.26d" },
-    hauler: { w: 72, h: 40, sill: 0.62, rows: "38.13e4.15g2./36.17e.18g/28.5d2.19e18g/24.10d.19e18g/23.11d.19e18g/10.11b.12d.19e18g/3.19b12d20e18g/2.20b12d.19e18g/2.20b12d.18e.17g./2.20b12d2.15e5.14g2./.21b11d39./.21b11d39./.21b.9d3.36f./.21b2.4d6.38f/2.17b5.7c3.38f/3.7b.9a3.9c.39f/2.20a10c.39f/.21a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c40f/22a10c40f/22a10c40f/22a10c40f/22a10c40f/22a10c.39f/22a.8c3.37f./.20a3.3c9.32f4./2.14a56." },
-    gunship: { w: 72, h: 40, sill: 0.62, rows: "59.13g/52.6e14g/47.11e14g/42.16e14g/38.20e14g/37.21e14g/37.21e14g/37.21e14g/37.21e14g/37.21e.13g/36.19e2d2.13f/15.7b14.14e8d14f/10.13b13.10e12d14f/6.17b14.4e17d14f/3.20b14.21d14f/2.21b10.2c.22d14f/2.21b7.6c22d14f/.22b4.9c22d14f/.21b2.11c23d14f/.20b2.12c23d14f/.13b8a13c23d14f/3.2b17a12c24d14f/.21a12c24d14f/22a12c24d14f/22a12c24d14f/22a11c24d15f/22a11c24d15f/22a11c24d15f/22a10c25d15f/22a10c25d15f/22a10c25d15f/22a10c25d15f/22a9c26d15f/22a9c26d15f/22a9c26d15f/22a9c26d15f/22a8c27d15f/22a8c.25d2.14f/22a.6c43./.15a56." },
-    freighter: { w: 72, h: 40, sill: 0.62, rows: "60.10g2./45.26g./43.29g/42.30g/43.29g/43.29g/43.28g./44.25g3./45.13g14./72./60.f3.8h/52.11f9h/47.16f9h/37.9d17f9h/30.16d17f9h/23.4b.18d17f9h/14.14b18d17f9h/11.17b18d17f9h/10.17b19d17f9h/9.18b18d18f9h/8.18b19d17f10h/7.19b19d17f10h/7.19b19d17f10h/6.19b19d18f10h/5.19b20d18f10h/4.20b20d18f10h/3.20b20d19f10h/2.21b20d19f10h/2.20b21d19f10h/.21b21d18f.10h/2.20b.19d3.7f6e14./4.7b5a4.22c2.16e12./.17a.24c18e11./19a24c18e11./19a25c17e11./19a26c17e10./19a26c17e10./19a26c.15e11./.17a2.22c30./2.12a58." },
-    corvette: { w: 72, h: 40, sill: 0.62, rows: ".6a65./13a59./14a8b50./14a12b2.2c42./14a13b11c34./14a13b13c5d27./14a13b13c11d21./14a13b13c13d6e13./.13a13b13c13d12e.6f/.13a13b13c13d13e6f/.13a13b13c13d13e6f/.13a13b13c13d13e6f/.14a12b13c13d13e6f/.14a13b12c13d13e6f/.14a13b12c13d13e6f/2.13a13b12c13d13e6f/2.13a13b12c13d13e6f/2.13a13b12c13d13e6f/2.13a13b13c12d13e6f/2.13a13b13c12d13e6f/2.14a12b13c12d13e6f/2.14a12b13c12d13e6f/2.14a12b13c12d13e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.14a12b12c13d12e6f/3.14a12b12c13d12e6f/4.13a12b12c13d12e6f/4.13a12b13c12d12e6f/4.13a12b13c12d12e6f/4.13a12b13c12d12e6f/4.13a12b13c12d9e9./4.13a13b12c10d20./4.13a13b10c32./4.14a11b2.2c39./5.12a.6b48./5.9a58." },
-    destroyer: { w: 72, h: 40, sill: 0.62, rows: "41.4c4.22e./34.12c2.24e/32.14c.25e/32.14c.25e/31.15c.25e/31.15c26e/30.15c.26e/30.15c27e/30.15c.26e/29.15c3.24e./29.13c7.20e3./29.9c9.25d/31.2c3.2b6.28d/31.8b4.29d/27.12b3.30d/19.3a3.14b3.30d/8.16a.14b2.31d/2.22a14b2.32d/.23a14b.33d/25a12b.34d/25a11b2.34d/25a10b2.35d/25a10b.36d/25a9b2.36d/25a9b.37d/25a8b.38d/25a7b.39d/25a7b.39d/25a6b.40d/25a5b.41d/24a.5b.41d/24a2.3b.42d/.22a8.41d/2.19a10.41d/32.40d/32.40d/33.39d/34.38d/34.38d/36.36d" },
-    tanker: { w: 72, h: 40, sill: 0.62, rows: "39.13e13g.6j/39.13e14g6j/38.14e14g6j/38.14e14g6j/38.14e14g6j/36.d.14e14g6j/32.7d13e14g6j/30.9d13e14g6j/26.2c.10d13f14h6i/21.8c10d13f14h6i/20.9c10d13f14h6i/15.4b11c9d13f14h6i/11.9b10c9d13f14h6i/10.10b10c9d13f14h6i/4.6a10b10c9d13f14h6i/.9a10b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c8d34./11a9b9c2.d40./11a9b.4c47./.9a2.3b57./2.6a64." },
-    bulker: { w: 72, h: 40, sill: 0.62, rows: "39.33c/25.6b6.35c/5.15a3.9b4.36c/2.19a.11b2.37c/.21a11b.38c/22a11b.38c/22a11b.38c/22a11b.38c/22a10b2.38c/22a10b2.38c/22a10b.39c/22a10b.39c/22a10b.39c/22a10b.39c/22a10b.39c/22a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b40c/.21a10b40c/.21a9b.40c/.21a9b.40c/.21a9b.40c/.21a9b.40c/2.20a9b.40c/2.20a9b.40c/2.20a9b.40c/2.20a9b.40c/2.20a9b2.39c/2.20a9b3.38c/2.20a8b5.37c/2.19a2.6b7.36c/4.16a52./5.10a57." },
-    frigate: { w: 72, h: 40, sill: 0.62, rows: "55.5d12./49.12d11./43.18d11./37.25d10./36.26d10./29.5c.27d10./26.9c28d9./24.11c27d10./22.13c26d11./21.15c22d14./21.15c17d19./21.15c11d15.8e2./21.15c.5d10.19e./21.14c5.32e/21.12cb4.34e/21.9c6b.35e/22.4c11b35e/23.14b35e/15.5a2.14b36e/8.13a15b36e/3.18a15b36e/.20a15b36e/21a15b36e/21a14b37e/21a14b37e/21a14b37e/.20a14b37e/.20a14b37e/.20a13b38e/.20a13b38e/.20a13b38e/.20a13b38e/.20a13b38e/.20a12b39e/.20a12b39e/.20a12b39e/.20a12b38e./2.18a2.9b4.35e2./2.17a5.b47./3.9a60." },
-    cruiser: { w: 72, h: 40, sill: 0.62, rows: "55.f3.13i/43.15f14i/33.25f14i/27.31f14i/21.2c2.33f14i/15.9c34f14i/10.14c34f14i/6.18c34f14i/.23c34f14i/24c33f2.6i5g2./24c23f25g/24c14f3d2.29g/24c.4f13d30g/22c.20d29g/18c25d29g/12c.30d29g/.6c4a.30d30g/3.9a30d30g/12a30d30g/12a30d30g/11a31d30g/11a31d30g/11a31d28g2./11a31d.7g6e2.14h/11a28d18e15h/11a19d27e15h/11a13d33e15h/11a8d2b.35e15h/10a3.9b35e15h/.7a14b35e15h/3.a18b35e15h/.21b35e15h/22b33e17./22b21e29./22b13e37./21b.5e45./20b52./16b56./10b62./.5b66." }
+    shuttle: { w: 72, h: 40, sill: SILL, rows: "56.14e2./26.12b3.31e/10.29b2.31e/8.31b.32e/7.32b.32e/7.31b4.14e16./7.25b10.29d./9.6b24.33d/27.8c3.34d/11.14a.10c2.34d/7.18a11c2.34d/6.20a10c2.34d/6.20a10c.35d/6.20a10c.35d/6.20a10c.35d/6.20a9c2.35d/6.20a9c2.35d/6.20a9c2.35d/5.21a9c.36d/5.21a9c.36d/5.21a9c.36d/5.21a9c.36d/5.21a8c2.36d/5.21a8c2.36d/5.21a8c.37d/5.21a8c2.36d/5.20a.8c3.33d2./5.20a2.5c7.15d18./7.11a54./72./72./72./72./72./72./72./72./72./72./72." },
+    courier: { w: 72, h: 40, sill: SILL, rows: "53.18d./52.20d/51.21d/51.21d/51.21d/43.5b2.22c/26.24b21ce/15.9a.24b21c2e/4.21a23b21c3e/2.23a22b21c4e/2.23a21b21c5e/2.23a21b20c6e/2.23a20b21c6e/2.23a19b21c7e/2.23a18b21c8e/2.23a17b21c9e/2.23a16b21c10e/2.23a15b21c11e/2.23a15b20c12e/2.23a14b20c13e/2.23a13b21c13e/3.22a12b21c14e/4.21a11b21c15e/5.20a10b21c16e/6.19a9b21c17e/7.18a9b20c18e/9.14a5.b5.19c19e/72./72./72./72./72./72./72./72./72./72./72./72./72." },
+    tug: { w: 72, h: 40, sill: SILL, rows: "72./72./72./68.4e/62.10e/46.6d7.13e/43.12d2.15e/32.5c5.14d.15e/29.11c.16d15e/17.7b4.13c16d15e/6.2a7.11b.14c16d15e/2.9a3.13b15c15d15e/.12a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/.12a.12b2.13c.14d2.14e/72./72./72./72./72./72./72./72./72./72./72./72./72." },
+    fighter: { w: 72, h: 40, sill: SILL, rows: "22.b2.46e./16.9b46e./10.15b44e2g./4.21b34e13g/2.23b29e18g/2.24b2c22e22g/2.23b5c17e25g/2.23b7c13e27g/2.23b9c8e30g/2.23b11c5e30gh/2.23b13c.25g8h/2.23b12c4d19g3f9h/2.23b11c7d15g6f8h/2.22b.10c10d11g7f9h/4.5b16a9c13d7g9f9h/2.23a7c17d4g10f9h/2.23a6c20d.11f9h/2.23a6c20d12f9h/2.23a5c20d13f9h/2.24a3c20d14f9h/2.24a3.20d14f9h/2.24a2.20d14f10h/2.24a2.20d14f10h/2.24a2.19d15f10h/2.24a2.19d15f10h/2.24a.20d15f10h/3.22a3.18d2.13f.10h/72./72./72./72./72./72./72./72./72./72./72./72./72." },
+    cutter: { w: 72, h: 40, sill: SILL, rows: "39.32f./38.34f/38.34f/37.35f/38.33f./37.34e./17.6a11.38e/6.19a.6c.39e/3.22a8c39e/2.23a8c39e/2.23a8c39e/2.23a8c39e/2.23a8c39e/2.23a8c39e/2.23a8c39e/2.23a8c39e/2.23a7c40e/2.23a7c40e/2.23a7c40e/.24a7c40e/2.23a7c40e/2.23a7c2.38e/3.22a7c4.36e/3.22a6c7.34e/4.21a5c10.32e/5.20a18.29e/5.19a21.27e/7.15a25.24e./37.7d28./11.13b4.18d26./7.18b.20d26./6.20b21d25./6.20b21d25./7.19b21d25./7.19b21d25./7.19b21d25./8.18b21d25./8.18b22d24./9.16b.21d25./10.14b3.19d26." },
+    interceptor: { w: 72, h: 40, sill: SILL, rows: "25.42b5./16.8a.42b5./11.14a40b7c/6.19a32b15c/2.23a28b19c/25a25b22c/25a22b25c/25a19b28c/25a17b30c/25a15b32c/25a13b26c8d/25a12b23c12d/25a11b21c15d/25a9b21c17d/25a8b20c19d/25a7b19c21d/25a6b19c22d/25a6b18c23d/25a5b18c24d/26a3b18c25d/26a3.18c25d/26a2.18c26d/26a2.18c26d/26a2.17c27d/26a2.17c27d/25a2.18c27d/2.22a4.16c.27d/72./72./72./72./72./72./72./72./72./72./72./72./72." },
+    hauler: { w: 72, h: 40, sill: SILL, rows: "72./39.15e2.15g./30.5d3.17e17g/26.10d.18e17g/12.13b12d18e17g/7.18b11d.18e17g/6.19b11d2.16e2.15g./6.19b11d36./6.19b10d4.30f3./6.19b2.5d5.35f/7.13b6.8c2.36f/7.18a10c.36f/5.20a10c.36f/5.20a10c.36f/5.20a10c.36f/5.20a10c.36f/5.20a10c37f/5.20a10c37f/5.20a10c37f/5.20a10c37f/5.20a10c37f/5.20a10c37f/5.20a10c37f/5.20a10c37f/5.20a10c37f/5.20a.8c2.35f./6.17a49./72./72./72./72./72./72./72./72./72./72./72./72./72." },
+    gunship: { w: 72, h: 40, sill: SILL, rows: "72./56.2e.13g/49.10e13g/42.17e13g/40.19e13g/39.20e13g/39.20e13g/39.20e.12g/19.6b14.14e6d13f/13.13b13.7e13d13f/8.18b13.20d13f/6.20b9.2c.21d13f/6.20b5.7c21d13f/6.19b3.10c21d13f/6.15b3a.12c22d13f/7.18a12c22d13f/5.20a11c23d13f/5.20a11c23d13f/5.20a11c22d14f/5.20a10c23d14f/5.20a10c23d14f/5.20a9c24d14f/5.20a9c24d14f/5.20a9c24d14f/5.20a8c25d14f/5.20a8c25d14f/5.20a8c.17d21./6.18a48./72./72./72./72./72./72./72./72./72./72./72./72." },
+    freighter: { w: 72, h: 40, sill: SILL, rows: "72./59.12g./48.24g/47.25g/47.25g/47.25g/48.18g6./50.2g20./61.2f2.7h/52.13f7h/42.8d14f8h/35.15d14f8h/23.11b16d14f8h/19.15b16d14f8h/18.16b15d15f8h/17.16b16d15f8h/16.16b17d15f8h/15.17b16d16f8h/14.17b17d16f8h/13.18b17d16f8h/13.17b17d16f9h/12.18b17d16f.8h/12.17b.16d4.11e11./12.14a.20c15e10./11.16a21c15e9./11.16a21c15e9./11.16a22c14e9./11.16a21c2.12e10./12.13a47./72./72./72./72./72./72./72./72./72./72./72." },
+    corvette: { w: 72, h: 40, sill: SILL, rows: "72./72./72./72./72./3.a68./.13a.4b53./.13a13b.4c40./.13a13b13c6d26./.14a12b13c13d.4e14./.14a13b12c13d13e6f/2.13a13b12c13d13e6f/2.13a13b13c12d13e6f/2.14a12b13c12d13e6f/2.14a12b13c12d13e6f/3.13a12b13c12d13e6f/3.13a12b13c12d13e6f/3.13a13b12c12d13e6f/3.13a13b12c13d12e6f/3.14a12b12c13d12e6f/4.13a12b12c13d12e6f/4.13a12b13c12d12e6f/4.13a12b13c12d12e6f/4.13a13b12c12d12e6f/4.14a12b12c12d12e.5f/5.13a12b12c9d21./5.13a12b.2c39./6.10a56./72./72./72./72./72./72./72./72./72./72./72./72." },
+    destroyer: { w: 72, h: 40, sill: SILL, rows: "72./72./72./72./35.11c2.24e/32.15c25e/31.15c.25e/31.15c26e/30.15c.26e/29.15c3.24e./30.7c8.27d/32.7b5.28d/21.a4.14b2.30d/7.18a14b2.31d/2.23a13b2.32d/.24a12b.34d/.24a11b.35d/.24a9b2.36d/.24a9b.37d/.24a7b.39d/.24a6b.40d/.24a5b.41d/.23a7.41d/4.9a19.40d/33.39d/34.38d/36.36d/72./72./72./72./72./72./72./72./72./72./72./72./72." },
+    tanker: { w: 72, h: 40, sill: SILL, rows: "72./72./72./72./72./43.12e11g6j/42.13e11g6j/42.13e11g6j/40.2d13e11g6j/35.8d12e11g6j/29.5c9d12f11h6i/26.9c8d12f11h6i/19.7b9c8d12f11h6i/14.3a9b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b9c8d12f11h6i/9.9a8b8c2.d35./9.9a7b47./11.a60./72./72./72./72./72./72./72./72./72./72./72." },
+    bulker: { w: 72, h: 40, sill: SILL, rows: "72./72./72./30.3b7.32c/11.12a3.9b3.34c/6.19a10b2.35c/5.20a10b2.35c/5.20a10b.36c/5.20a10b.36c/5.20a10b.36c/5.20a10b.36c/5.20a10b.36c/5.20a10b.36c/5.20a10b.36c/6.19a10b.36c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/6.19a9b.37c/7.18a9b.37c/7.18a9b2.36c/7.18a.7b5.34c/8.16a4.2b42./10.6a56./72./72./72./72./72./72./72./72./72." },
+    frigate: { w: 72, h: 40, sill: SILL, rows: "72./72./72./72./55.6d11./45.18d9./39.24d9./32.6c25d9./27.12c24d9./26.13c21d12./26.13c.10d16.4e2./26.13c10.23e/26.10c2b3.31e/27.4c9b32e/22.2a3.13b32e/11.15a14b32e/8.18a13b33e/7.19a13b33e/7.19a13b33e/7.19a12b34e/7.19a12b34e/8.18a12b34e/8.18a11b35e/8.18a11b35e/8.18a11b35e/8.18a10b2.33e./9.13a50./72./72./72./72./72./72./72./72./72./72./72./72./72." },
+    cruiser: { w: 72, h: 40, sill: SILL, rows: "72./72./72./60.12i/42.16f14i/30.28f14i/21.3c.33f14i/14.11c33f14i/7.18c33f14i/2.23c33f14i/.24c25f22g/.24c12f5d2.28g/.23c2.17d29g/.18c24d29g/2.9c2.30d29g/4.9a30d29g/2.11a30d29g/.12a30d29g/.12a30d29g/.11a31d13g3.13h/.11a28d17e15h/.11a17d28e15h/.11a9d3.33e15h/2.9a2.10b34e15h/3.4a16b34e15h/2.21b34e15h/.22b25e24./.22b12e37./.21b50./.17b54./2.8b62./72./72./72./72./72./72./72./72./72." }
   };
 
   // src/ship.js
@@ -1350,7 +1352,7 @@ var ShipGen = (() => {
       s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 });
     }
     paint(s, 0, 0, w, h);
-    s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, mask: gl.kind };
+    s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, lights: gl.lights, mask: gl.kind };
     prepEnds(s, part);
     return s;
   }
@@ -1374,6 +1376,19 @@ var ShipGen = (() => {
     const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
     const sill = C.belt ? Math.round(h * C.belt * f) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
     const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h);
+    let Lg = Lc, xe = nx;
+    if (C.grid) {
+      const rows = (x) => {
+        const yt = top[x] + rim;
+        let c = 0;
+        for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) if (hull(x + 2 * k, y) && hull(x + k, y - k) && hull(x + k, y + k)) c++;
+        return c;
+      };
+      const full = rows(gx0);
+      xe = gx0;
+      for (let x = gx0; x <= nx; x++) if (rows(x) * 2 >= full) xe = x;
+      Lg = xe - gx0 + 1;
+    }
     for (let x = gx0; x <= nx; x++) {
       const yt = top[x] + rim, ht = sill - yt;
       for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) {
@@ -1383,8 +1398,8 @@ var ShipGen = (() => {
           const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect);
           id = a < 0 || b < 0 ? -1 : a * 8 + b;
         } else if (C.grid) {
-          if (ht < 5 * k) continue;
-          const ch = C.grid[Math.min(C.gh - 1, Math.floor((y + 0.5 - yt) / ht * C.gh))].charCodeAt(Math.min(C.gw - 1, Math.floor((x + 0.5 - gx0) / Lc * C.gw)));
+          if (x > xe) continue;
+          const ch = C.grid[Math.min(C.gh - 1, Math.floor((y + 0.5 - yt) / ht * C.gh))].charCodeAt(Math.min(C.gw - 1, Math.floor((x + 0.5 - gx0) / Lg * C.gw)));
           if (ch === 46) continue;
           id = ch - 97;
         } else if (ht >= (C.min || 5) * k) {
@@ -1397,17 +1412,32 @@ var ShipGen = (() => {
         zone[P(x, y)] = id;
       }
     }
+    if (C.grid) {
+      const ring = [];
+      for (let y = 1; y < h - 1; y++) for (let x = Math.max(1, gx0 - k); x <= Math.min(w - 2, nx + k); x++) {
+        if (zone[P(x, y)] !== -2 || !hull(x, y) || !hull(x - 1, y) || !hull(x + 1, y) || !hull(x, y - 1) || !hull(x, y + 1)) continue;
+        let near = false;
+        for (let j = -k; j <= k && !near; j++) for (let i = -k; i <= k && !near; i++) near = x + i >= 0 && x + i < w && y + j >= 0 && y + j < h && zone[P(x + i, y + j)] >= 0;
+        if (near) ring.push(P(x, y));
+      }
+      for (const p of ring) zone[p] = -1;
+    }
     const inZ = (x, y) => x >= 0 && y >= 0 && x < w && y < h && zone[P(x, y)] > -2;
     let n = 0;
-    for (let y = 0; y < h; y++) for (let x = gx0; x <= nx; x++) {
+    const lit = /* @__PURE__ */ new Set();
+    for (let y = 0; y < h; y++) for (let x = Math.max(0, gx0 - k); x <= Math.min(w - 1, nx + k); x++) {
       const p = P(x, y), id = zone[p];
       if (id < -1) continue;
       let frame = id < 0;
-      for (let j = 1; j <= k && !frame; j++) frame = !inZ(x - j, y) || !inZ(x + j, y) || !inZ(x, y - j) || !inZ(x, y + j) || zone[P(x - j, y)] !== id || zone[P(x, y - j)] !== id;
+      if (C.grid) for (let j = 1; j <= k && !frame; j++) frame = x - j >= 0 && zone[P(x - j, y)] >= 0 && zone[P(x - j, y)] !== id || y - j >= 0 && zone[P(x, y - j)] >= 0 && zone[P(x, y - j)] !== id;
+      else for (let j = 1; j <= k && !frame; j++) frame = !inZ(x - j, y) || !inZ(x + j, y) || !inZ(x, y - j) || !inZ(x, y + j) || zone[P(x - j, y)] !== id || zone[P(x, y - j)] !== id;
       kind[p] = frame ? 1 : 2;
-      if (!frame) n++;
+      if (!frame) {
+        n++;
+        lit.add(id);
+      }
     }
-    return { x0: gx0, x1: nx, Lc, sill, top, zone, kind, panes: n, seat: gx0 + Math.round(Lc * 0.42) };
+    return { x0: gx0, x1: nx, Lc, sill, top, zone, kind, panes: n, lights: lit.size, seat: gx0 + Math.round(Lc * 0.42) };
   }
   var GLS = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]];
   var COWL = [3, 4, 8];

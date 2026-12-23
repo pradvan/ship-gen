@@ -1,7 +1,7 @@
 // The ship builder and its damage model: arrays only, no canvas.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildShip, TYPES, HULLS, FACTIONS, FACTION_ALIAS, GLASS, PX_PER_M, COCKPIT, COCKPITS, smoothSec, punch, blast, shed, tickRooms, cool, paint, solidAt, roomsOf, works, suited, canFire, canMove, mulberry, project, makeView } from "../src/index.js";
+import { buildShip, TYPES, HULLS, FACTIONS, FACTION_ALIAS, GLASS, PX_PER_M, COCKPIT, COCKPITS, CUTS, smoothSec, punch, blast, shed, tickRooms, cool, paint, solidAt, roomsOf, works, suited, canFire, canMove, mulberry, project, makeView } from "../src/index.js";
 
 const count = (s) => { let n = 0; for (let p = 0; p < s.plate.length; p++) if (s.plate[p] || s.inner[p] || s.frame[p]) n++; return n; };
 const glassOf = (s) => { const g = { n: 0, x0: 1e9, x1: -1, rooms: new Set(), plates: new Set() }; for (let p = 0; p < s.flag.length; p++) if ((s.flag[p] & 7) === 4) { const x = p % s.w; g.n++; g.x0 = Math.min(g.x0, x); g.x1 = Math.max(g.x1, x); g.rooms.add(s.rooms[s.room[p]].type); g.plates.add(s.plate0[p]); } return g; };
@@ -33,10 +33,21 @@ test("the cockpit glass is the same real size on every ship: 33 to 37 px long at
   assert.equal(COCKPIT.len, 35);
   for (const [type, faction] of ALL) for (const k of [1, 2]) {
     const s = buildShip({ type, faction, seed: 3, scale: k }), g = glassOf(s), len = s.glass.x1 - s.glass.x0, tag = `${type}/${faction} x${k}`;
-    assert.ok(len >= 33 * k && len <= 37 * k, `${tag} glass ${len} px`); assert.ok(g.x1 - g.x0 + 1 >= 24 * k, `${tag} panes run ${g.x1 - g.x0 + 1} px of it (her nose may cut the rest)`);
+    assert.ok(len >= 33 * k && len <= 37 * k, `${tag} glass ${len} px`);
     assert.deepEqual([...g.rooms], ["bridge"], tag); assert.deepEqual([...g.plates], [1], tag + " panes are thin");
+    if (CUTS[type]) { assert.ok(g.x0 >= s.glass.x0 && g.x1 <= s.glass.x1, tag + " her panes lie in that frame"); continue; } // her own cut: as much glass as her cockpit has
+    assert.ok(g.x1 - g.x0 + 1 >= 24 * k, `${tag} panes run ${g.x1 - g.x0 + 1} px of it (her nose may cut the rest)`);
     assert.ok(g.n > (GLASS[FACTIONS[faction].glass].sill < 0.4 ? 25 : 60) * k * k, tag + " has panes: " + g.n);
   }
+});
+
+test("a type wears her own cockpit's glass, whoever flies her: one frame for the whole fleet, and every pane of her cut shows", () => {
+  const panes = (c) => new Set(c.rows.replace(/[0-9./]/g, "")).size, frames = new Set();
+  for (const type of Object.keys(TYPES)) { const c = CUTS[type]; assert.ok(c, type + " has a cut"); frames.add([c.w, c.h, c.sill].join());
+    assert.equal(c.rows.split("/").length, c.h, type); for (const r of c.rows.split("/")) assert.equal(r.replace(/(\d+)(.)/g, (_, n, ch) => ch.repeat(+n)).length, c.w, type);
+    const masks = Object.keys(FACTIONS).map((f) => { const s = buildShip({ type, faction: f, seed: 3, scale: 2 }); assert.equal(s.glass.lights, panes(c), `${type}/${f}: ${s.glass.lights} of ${panes(c)} panes show`); return s.glass.lights; });
+    assert.equal(new Set(masks).size, 1, type); assert.ok(buildShip({ type, seed: 3 }).glass.lights >= panes(c) - 1, type + " at scale 1"); }
+  assert.equal(frames.size, 1, "one frame, one sill");
 });
 
 test("glass is the easiest way in, and stays glass when the power goes", () => {

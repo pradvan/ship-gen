@@ -383,7 +383,7 @@ export function buildShip(opt = {}) {
     if (!room) for (const ty of ["bridge", "crew", "reactor"]) { for (const r of s.rooms) if (r && r.type === ty) { const d = Math.abs((r.x0 + r.x1) / 2 - x); if (d < best) { best = d; room = r.id; } } if (room) break; } // a hull with no weapons room (the PC-17, the PG-27): her guns are worked from the bridge, so they can fire
     s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 }); }
   paint(s, 0, 0, w, h);
-  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, mask: gl.kind }; // mask: per pixel, 2 a pane, 1 a glazing bar, 0 not glass
+  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, lights: gl.lights, mask: gl.kind }; // lights: how many panes she has; mask: per pixel, 2 a pane, 1 a glazing bar, 0 not glass
   prepEnds(s, part); // her ends, made from the side (view.js)
   return s;
 }
@@ -408,24 +408,34 @@ function glassAt(s, part, P, C, f = 1) {
   const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
   const sill = C.belt ? Math.round(h * C.belt * f) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
   const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h); // zone: -2 outside, -1 a frame by the cut, else the pane's id
+  let Lg = Lc, xe = nx; // her own cut is laid over the length where her nose still leaves half her canopy's height, so no pane is crushed in her nose
+  if (C.grid) { const rows = (x) => { const yt = top[x] + rim; let c = 0; for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) if (hull(x + 2 * k, y) && hull(x + k, y - k) && hull(x + k, y + k)) c++; return c; };
+    const full = rows(gx0); xe = gx0; for (let x = gx0; x <= nx; x++) if (rows(x) * 2 >= full) xe = x;
+    Lg = xe - gx0 + 1; }
   for (let x = gx0; x <= nx; x++) { const yt = top[x] + rim, ht = sill - yt;
     for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) {
       if (!hull(x + 2 * k, y) || !hull(x + k, y - k) || !hull(x + k, y + k)) continue;
       let id = -1;
       if (C.polar) { const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect); id = a < 0 || b < 0 ? -1 : a * 8 + b; } // frames fanning back from the tip, crossed by hoops
-      else if (C.grid) { if (ht < 5 * k) continue; const ch = C.grid[Math.min(C.gh - 1, Math.floor(((y + 0.5 - yt) / ht) * C.gh))].charCodeAt(Math.min(C.gw - 1, Math.floor(((x + 0.5 - gx0) / Lc) * C.gw)));
+      else if (C.grid) { if (x > xe) continue; const ch = C.grid[Math.min(C.gh - 1, Math.floor(((y + 0.5 - yt) / ht) * C.gh))].charCodeAt(Math.min(C.gw - 1, Math.floor(((x + 0.5 - gx0) / Lg) * C.gw)));
         if (ch === 46) continue; id = ch - 97; } // her own cut: hull where the grid has none, else the pane
       else if (ht >= (C.min || 5) * k) { const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
         if (a >= 0 && b >= 0) { const ex = Math.min(u - C.cols[a], C.cols[a + 1] - u) * Lc, ey = Math.min(v - rows[b], rows[b + 1] - v) * ht, R = C.r * k;
           id = ex < R && ey < R && Math.hypot(R - ex, R - ey) > R ? -1 : a * 8 + b; } } // a pane's corners are rounded off into the frame
       zone[P(x, y)] = id; } }
+  if (C.grid) { const ring = []; // her own cut keeps every pane whole: its frame goes round it, on her hull, where that hull is not her outline
+    for (let y = 1; y < h - 1; y++) for (let x = Math.max(1, gx0 - k); x <= Math.min(w - 2, nx + k); x++) { if (zone[P(x, y)] !== -2 || !hull(x, y) || !hull(x - 1, y) || !hull(x + 1, y) || !hull(x, y - 1) || !hull(x, y + 1)) continue;
+      let near = false; for (let j = -k; j <= k && !near; j++) for (let i = -k; i <= k && !near; i++) near = x + i >= 0 && x + i < w && y + j >= 0 && y + j < h && zone[P(x + i, y + j)] >= 0;
+      if (near) ring.push(P(x, y)); }
+    for (const p of ring) zone[p] = -1; }
   const inZ = (x, y) => x >= 0 && y >= 0 && x < w && y < h && zone[P(x, y)] > -2;
-  let n = 0;
-  for (let y = 0; y < h; y++) for (let x = gx0; x <= nx; x++) { const p = P(x, y), id = zone[p]; if (id < -1) continue;
+  let n = 0; const lit = new Set();
+  for (let y = 0; y < h; y++) for (let x = Math.max(0, gx0 - k); x <= Math.min(w - 1, nx + k); x++) { const p = P(x, y), id = zone[p]; if (id < -1) continue;
     let frame = id < 0; // frames: her outer edge, and a line k px wide where one pane meets the next
-    for (let j = 1; j <= k && !frame; j++) frame = !inZ(x - j, y) || !inZ(x + j, y) || !inZ(x, y - j) || !inZ(x, y + j) || zone[P(x - j, y)] !== id || zone[P(x, y - j)] !== id;
-    kind[p] = frame ? 1 : 2; if (!frame) n++; }
-  return { x0: gx0, x1: nx, Lc, sill, top, zone, kind, panes: n, seat: gx0 + Math.round(Lc * 0.42) };
+    if (C.grid) for (let j = 1; j <= k && !frame; j++) frame = (x - j >= 0 && zone[P(x - j, y)] >= 0 && zone[P(x - j, y)] !== id) || (y - j >= 0 && zone[P(x, y - j)] >= 0 && zone[P(x, y - j)] !== id);
+    else for (let j = 1; j <= k && !frame; j++) frame = !inZ(x - j, y) || !inZ(x + j, y) || !inZ(x, y - j) || !inZ(x, y + j) || zone[P(x - j, y)] !== id || zone[P(x, y - j)] !== id;
+    kind[p] = frame ? 1 : 2; if (!frame) { n++; lit.add(id); } }
+  return { x0: gx0, x1: nx, Lc, sill, top, zone, kind, panes: n, lights: lit.size, seat: gx0 + Math.round(Lc * 0.42) };
 }
 const GLS = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]], COWL = [3, 4, 8];
 /** The glass painted in: frames in her own steel, lit from above; dark panes, and through them a seat, a stick and a console lit in her
