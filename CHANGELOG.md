@@ -3,6 +3,21 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.4.0 (2026-12-23)
+
+- **What damage looks like is in the kit too: `createFx()`.** Canopy Down's effects, ported from its renderer
+  (`src/fx.js`): sparks, debris, flame and smoke out of her holes, tanks that bleed, air jets and her crew going out
+  with the air, fireballs by what blew, shock rings and rays, the reactor's white-out, lightning as her power goes,
+  pieces tumbling away, engine flames, her guns on their mounts, and your own rounds (tracer, missile on its smoke,
+  beam). The fireballs are a copy of cockpit-gen's explosion kit (`src/blast.js`, at e0b8f7b). Also exported:
+  `roomBlast`, `endOf`, `cookOff`, `ROOM_BLAST`.
+- **The playground is drawn by it,** on the game's own clock: 60 steps a second, a gun every 14, the beam every
+  other step. The beam now lands along the whole line it was dragged since its last step, so it cuts a clean line
+  however fast the pointer moves. It opens at scale 1, the size the game draws a ship at.
+- `stepDamage` returns `{ what: "destroyed", by: "reactor" | "hull" }` once, when she is past saving (and sets
+  `ship.lost`), and lets a gun that was hit find its aim again (`turret.stun` runs down). `land` returns a warhead's
+  radius as `R`.
+
 ## 0.3.0 (2026-12-23)
 
 - **The damage rule book is in the kit.** Until now the kit had the pixels (`punch`, `blast`, `shed`, `tickRooms`)

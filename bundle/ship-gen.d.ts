@@ -97,10 +97,43 @@ export function ignite(s: Ship, kind: RoundKind, x: number, y: number, rnd: () =
 export function blowRoom(s: Ship, r: Room, rnd: () => number, out?: unknown[] | null, extra?: number): { x: number; y: number; R: number } | null;
 /** The reactor goes: her back is cut, and four blasts follow along her. */
 export function breach(s: Ship, rnd: () => number, out?: unknown[] | null): { x: number; y: number; booms: { t: number; x: number; y: number }[] };
-export type DamageEvent = { what: "dead" | "airless" | "fire" | "out" | "dark"; room: Room } | { what: "blown"; room: Room; x: number; y: number; R: number } | { what: "gun"; gun: Turret } | { what: "breach"; x: number; y: number } | { what: "boom"; x: number; y: number; R: number } | { what: "piece"; piece: { x: number; y: number; [k: string]: unknown } };
+export type DamageEvent = { what: "dead" | "airless" | "fire" | "out" | "dark"; room: Room } | { what: "blown"; room: Room; x: number; y: number; R: number } | { what: "gun"; gun: Turret } | { what: "breach"; x: number; y: number } | { what: "boom"; x: number; y: number; R: number } | { what: "piece"; piece: { x: number; y: number; [k: string]: unknown } } | { what: "destroyed"; by: "reactor" | "hull" };
 /** Time passes aboard a damaged ship: air, fire, rooms that blow, the reactor's breach, pieces cut free. About ten times a second. */
 export function stepDamage(s: Ship, dt: number, rnd: () => number, out?: unknown[] | null): DamageEvent[];
 export function hullLeft(s: Ship): number;
+/** What damage looks like: the effects Canopy Down draws round a ship (sparks, debris, fire and smoke from her holes, air jets,
+ *  fireballs by what blew, rings, rays, pieces tumbling off, engine flames, her guns, our tracers, missiles and beam).
+ *  One scene pixel is one ship pixel; step() once a 60 Hz frame. */
+export interface Fx {
+  /** The scene is w x h pixels and the ship's top left is at (x, y) in it. */
+  view(w: number, h: number, x: number, y: number): void;
+  step(s: Ship | null): void;
+  /** Paints pieces adrift, engine flames, the ship, her guns and every effect on a 2D context. */
+  draw(ctx: unknown, s: Ship | null): void;
+  /** After land(): q is its result, (x, y) where it landed in ship pixels, out its debris list. */
+  landed(s: Ship, q: ReturnType<typeof land>, x: number, y: number, out?: unknown[] | null): void;
+  /** After stepDamage(): ev is its result, out its debris list. */
+  happened(s: Ship, ev: DamageEvent[], out?: unknown[] | null): void;
+  /** Fire one of our rounds at (x, y): its tracer (or a missile on its smoke) flies there, then arrive() is called. */
+  shoot(kind: RoundKind, x: number, y: number, arrive?: () => void): void;
+  /** Our beam is on (x, y) this frame, or off (no arguments). */
+  beam(x?: number, y?: number): void;
+  emit(effect: Record<string, unknown>): void;
+  debris(out: unknown[] | null | undefined, v: number): void;
+  call(text: string, x: number, y: number, col?: string): void;
+  clear(): void;
+  readonly calls: { text: string; x: number; y: number; col: string; t: number; life: number }[];
+  readonly count: number;
+}
+export function createFx(o?: { canvasOf?: (w: number, h: number) => unknown; seed?: number }): Fx;
+export const ROOM_BLAST: Record<string, [string, string]>;
+export const BLAST_RADII: number[];
+export const POP_EVERY: number;
+export const POP_GAP: number;
+export const MAX_BLASTS: number;
+export function roomBlast(type: string, R: number): { recipe: string; flav: string; R: number };
+export function endOf(rooms: (Room | null)[]): { recipe: string; flav: string; R: number; room: Room | null };
+export function cookOff(type: string): { recipe: string; flav: string; R: number };
 export function destroyed(s: Ship): boolean;
 export function roomAt(s: Ship, x: number, y: number): Room | null;
 export function roomsOf(s: Ship, type: RoomType): Room[];

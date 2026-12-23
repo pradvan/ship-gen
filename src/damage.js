@@ -59,13 +59,14 @@ export function ignite(s, kind, x, y, rnd) {
 /**
  * One round arrives: the whole of what it does. w is a row of ROUNDS or HITS (or your own), sized at scale 1.
  * Returns null when it flew through a hole and touched no gun, else
- * { kind, hit (punch's or blast's result, or null), glanced, guns: the guns it destroyed, fire: the room it set alight }.
+ * { kind, hit (punch's or blast's result, or null), glanced, guns: the guns it destroyed, fire: the room it set alight,
+ * R: a warhead's radius on this ship }.
  */
 export function land(s, w, x, y, rnd, out) {
   const k = s.scale || 1, kind = w.kind, W = k === 1 ? w : { ...w, hole: w.hole * k, cut: w.cut * k, warhead: w.warhead * k };
   const hit = strike(s, kind, x, y, W, rnd, out), [reach, dmg] = GUN_HIT[kind];
   const guns = hitTurrets(s, x, y, kind === "missile" ? W.warhead * reach : reach * k, dmg);
-  if (kind === "missile") return { kind, hit, glanced: false, guns: guns.killed, fire: null };
+  if (kind === "missile") return { kind, hit, glanced: false, guns: guns.killed, fire: null, R: W.warhead };
   if (!hit && !guns.n) return null;
   if (kind === "slug" && hit && !hit.plates && !hit.inners && !guns.n) return { kind, hit, glanced: true, guns: [], fire: null };
   return { kind, hit, glanced: false, guns: guns.killed, fire: hit ? ignite(s, kind, x, y, rnd) : null };
@@ -103,7 +104,8 @@ export const destroyed = (s) => !!s.breached || s.solid < s.solid0 * DESTROYED_A
  * Call about ten times a second with the seconds since the last call. Her clocks are kept on the ship (s.melt, s.booms).
  * Returns what happened, in order: tickRooms' events ({ room, what: "dead" | "airless" | "fire" | "out" | "dark" }), then
  * { what: "blown", room, x, y, R }, { what: "gun", gun }, { what: "breach", x, y }, { what: "boom", x, y, R } and
- * { what: "piece", piece } (shed's). out collects debris as punch does.
+ * { what: "piece", piece } (shed's), and once, when she is past saving, { what: "destroyed", by: "reactor" | "hull" }.
+ * out collects debris as punch does.
  */
 export function stepDamage(s, dt, rnd, out) {
   const ev = [], k = s.scale || 1;
@@ -116,5 +118,7 @@ export function stepDamage(s, dt, rnd, out) {
   if (s.melt > 0 && (s.melt -= dt) <= 0) { s.melt = 0; s.breached = true; const b = breach(s, rnd, out); s.booms = b.booms; ev.push({ what: "breach", x: b.x, y: b.y }); }
   if (s.booms) for (const b of s.booms) if ((b.t -= dt) <= 0 && !b.done) { b.done = true; blast(s, b.x, b.y, BOOM.R * k, BOOM.pow, rnd, out); ev.push({ what: "boom", x: b.x, y: b.y, R: BOOM.R * k }); }
   if (s.changed) for (const piece of shed(s)) ev.push({ what: "piece", piece });
+  for (const t of s.turrets) if (t.stun > 0) t.stun = Math.max(0, t.stun - dt); // a gun that was hit finds its aim again
+  if (!s.lost && destroyed(s)) { s.lost = true; ev.push({ what: "destroyed", by: s.breached ? "reactor" : "hull" }); }
   return ev;
 }

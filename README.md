@@ -79,7 +79,7 @@ git clone https://github.com/pradvan/ship-gen.git
 cd ship-gen
 ```
 
-Open `playground.html` straight from disk, nothing to install: pick a ship, a faction and a weapon, click her to fire (hold to keep firing), turn her with the angle slider. She takes damage by the rule book below: rooms blow, guns die, the reactor breaches.
+Open `playground.html` straight from disk, nothing to install: pick a ship, a faction and a weapon, click her to fire (hold to keep firing, drag the beam to cut), turn her with the angle slider. She takes damage by the rule book below and it is drawn by the kit's own effects: rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away.
 
 To change the kit and run its tests:
 
@@ -142,6 +142,36 @@ a hull you sit in, by [cockpit-gen](https://github.com/pradvan/cockpit-gen)'s hi
 `missile`, `collision`, `thunk`, `chip`, `scrape`), so the cockpit and the hull outside take the same round.
 `BLOW` is how big a blast each room leaves. Sizes are ship pixels at scale 1; a ship built at scale 2 takes them
 doubled. `out` collects `[x, y, r, g, b, ...]` of the pieces knocked off, for your debris.
+
+### What it looks like
+
+`createFx()` is the picture of all that, the effects Canopy Down draws round a ship: sparks, debris in her own
+colours, flame and smoke out of her holes, tanks that bleed, air jetting from a holed room and her crew going with
+it, fireballs by what blew (the explosion kit is a copy of cockpit-gen's), shock rings and rays, the white-out of a
+reactor, lightning as her power goes, pieces cut off her tumbling away, her engine flames, her guns on their mounts,
+and your own rounds: a tracer, a missile on its smoke, a beam. It needs a canvas; nothing else in the kit does.
+
+```js
+import { buildShip, land, stepDamage, cool, createFx, ROUNDS, mulberry } from "./ship-gen.mjs";
+
+const ship = buildShip({ type: "corvette", seed: 7 }), rnd = mulberry(1), fx = createFx();
+fx.view(400, 250, 100, 80);           // the scene is 400 x 250 pixels, her top left at (100, 80)
+let n = 0;
+function step() {                      // 60 times a second
+  n++;
+  if (n % 3 === 0) cool(ship, 16);
+  if (n % 6 === 0) { const out = [], ev = stepDamage(ship, 0.1, rnd, out); fx.happened(ship, ev, out); }
+  fx.step(ship);
+}
+function fire(x, y) {                  // a gun round: its tracer flies, then it lands
+  fx.shoot("slug", x, y, () => { const out = [], q = land(ship, ROUNDS.gun[0], x, y, rnd, out); fx.landed(ship, q, x, y, out); });
+}
+// each frame: clear a 400 x 250 canvas, fx.draw(ctx, ship), then scale it up unsmoothed
+```
+
+One scene pixel is one ship pixel: draw the scene small and scale it up with smoothing off, as the playground does.
+For a beam, call `fx.beam(x, y)` while it burns and `land` it every other step along the line it moved.
+`fx.calls` is the call-outs alive now (`FUEL BLOWN`, `REACTOR BREACH`), for you to letter in your own type.
 
 ## One list with the other kits
 
