@@ -72,7 +72,7 @@ export function shed(s: Ship): { x: number; y: number; [k: string]: unknown }[];
 /** Air, fire and power in her rooms. Returns events. */
 export function tickRooms(s: Ship, dt: number, rnd: () => number, crewWorks?: boolean): unknown[];
 export function solidAt(s: Ship, x: number, y: number): boolean;
-/** The damage rules (the ones the game fights by), on top of punch, blast, shed and tickRooms. Sizes are ship pixels at scale 1. */
+/** The damage rules (the ones Canopy Down fights by), on top of punch, blast, shed and tickRooms. Sizes are ship pixels at scale 1. */
 export type RoundKind = "slug" | "beam" | "missile";
 export interface Round { kind: RoundKind; hole?: number; punch?: number; cut?: number; cutPow?: number; warhead?: number; blastPow?: number }
 export type HitResult = { plates: number; inners: number } | null;
@@ -101,7 +101,7 @@ export type DamageEvent = { what: "dead" | "airless" | "fire" | "out" | "dark"; 
 /** Time passes aboard a damaged ship: air, fire, rooms that blow, the reactor's breach, pieces cut free. About ten times a second. */
 export function stepDamage(s: Ship, dt: number, rnd: () => number, out?: unknown[] | null): DamageEvent[];
 export function hullLeft(s: Ship): number;
-/** What damage looks like: the effects the game draws round a ship (sparks, debris, fire and smoke from her holes, air jets,
+/** What damage looks like: the effects Canopy Down draws round a ship (sparks, debris, fire and smoke from her holes, air jets,
  *  fireballs by what blew, rings, rays, pieces tumbling off, engine flames, her guns, our tracers, missiles and beam).
  *  One scene pixel is one ship pixel; step() once a 60 Hz frame. */
 export interface Fx {

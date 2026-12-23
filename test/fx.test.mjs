@@ -1,4 +1,4 @@
-// What damage looks like (src/fx.js): the game's effects, on a real canvas (node-canvas).
+// What damage looks like (src/fx.js): Canopy Down's effects, on a real canvas (node-canvas).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCanvas } from "canvas";

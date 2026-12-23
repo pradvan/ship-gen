@@ -130,7 +130,7 @@ fire and damage), her guns (`ship.turrets`), her glass (`ship.glass`) and her do
 ### Damage
 
 Two layers. The pixels: `punch` (a hole), `blast` (a crater and shrapnel), `strip` (a cutter), `shed` (what is cut
-free comes away), `tickRooms` (air, fire, power). And the rule book on top of them, the one my own space combat game
+free comes away), `tickRooms` (air, fire, power). And the rule book on top of them, the one the game Canopy Down
 fights by, so a ship comes apart the same way wherever she is used:
 
 | Call | What it does |
@@ -149,7 +149,7 @@ doubled. `out` collects `[x, y, r, g, b, ...]` of the pieces knocked off, for yo
 
 ### What it looks like
 
-`createFx()` is the picture of all that, the effects the game draws round a ship: sparks, debris in her own
+`createFx()` is the picture of all that, the effects Canopy Down draws round a ship: sparks, debris in her own
 colours, flame and smoke out of her holes, tanks that bleed, air jetting from a holed room and her crew going with
 it, fireballs by what blew (the explosion kit is a copy of cockpit-gen's), shock rings and rays, the white-out of a
 reactor, lightning as her power goes, pieces cut off her tumbling away, her engine flames, her guns on their mounts,

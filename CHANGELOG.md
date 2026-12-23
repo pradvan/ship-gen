@@ -16,7 +16,7 @@ version you copy before you swap it in.
 
 ## 0.4.0 (2026-12-23)
 
-- **What damage looks like is in the kit too: `createFx()`.** The effects my own space combat game draws, ported from its renderer
+- **What damage looks like is in the kit too: `createFx()`.** Canopy Down's effects, ported from its renderer
   (`src/fx.js`): sparks, debris, flame and smoke out of her holes, tanks that bleed, air jets and her crew going out
   with the air, fireballs by what blew, shock rings and rays, the reactor's white-out, lightning as her power goes,
   pieces tumbling away, engine flames, her guns on their mounts, and your own rounds (tracer, missile on its smoke,
@@ -32,7 +32,7 @@ version you copy before you swap it in.
 ## 0.3.0 (2026-12-23)
 
 - **The damage rule book is in the kit.** Until now the kit had the pixels (`punch`, `blast`, `shed`, `tickRooms`)
-  and each game wrote its own rules on top. The rules my own space combat game fights by are now here, in `src/damage.js`:
+  and each game wrote its own rules on top. The rules Canopy Down fights by are now here, in `src/damage.js`:
   `strike` (a slug glances off plating as thick as its punch, a beam cuts, a warhead craters), `hitTurrets`, `ignite`,
   `blowRoom` (a room that dies goes up by what was in it), `breach` (the reactor's end), and the two that put them
   together: `land` (one round arrives) and `stepDamage` (time aboard). Tables: `ROUNDS` (gun, beam and missile by

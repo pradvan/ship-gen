@@ -1,4 +1,4 @@
-// What damage looks like: the effects the game draws round a ship being shot apart, ported from its renderer so a ship
+// What damage looks like: the effects Canopy Down draws round a ship being shot apart, ported from its renderer so a ship
 // looks the same wherever she is shot. Sparks, debris in her own colours, flames and smoke out of her holes, tanks that
 // bleed, air jetting from a holed room, her crew going out with it, cockpit-gen's fireballs by what blew, shock rings and
 // rays, the white-out of a reactor, lightning as her power goes, pieces cut off her tumbling away, her engine flames, her
@@ -35,7 +35,7 @@ function rotMap(w, h, N, i) {
   m = { D, map }; ROT.set(key, m); while (ROT.size > 600) ROT.delete(ROT.keys().next().value); return m;
 }
 
-// ---------- which fireball for what (the game's tables) ----------
+// ---------- which fireball for what (Canopy Down's tables) ----------
 /** The radii the fireballs are painted at. A blast asks for a size and gets the nearest. */
 export const BLAST_RADII = [8, 12, 16, 24, 32, 48, 64];
 const snapR = kitSnap;
@@ -79,7 +79,7 @@ export function createFx(o = {}) {
     kit.add(recipe, x, y, { R: f.R, flav: f.flav, dir: f.dir, delay: f.delay, quiet: true });
   }
 
-  /** One effect, as the game's sim asks its renderer for them: { k: "blast" | "boom" | "sparks" | "debris" | "ric" | "tink" | "puff" | "crew" | "flare" | "act", ... } in scene pixels. */
+  /** One effect, as Canopy Down's sim asks its renderer for them: { k: "blast" | "boom" | "sparks" | "debris" | "ric" | "tink" | "puff" | "crew" | "flare" | "act", ... } in scene pixels. */
   function emit(f) {
     if (f.k === "act") { acts.push({ ...f, t: 0, life: ACT_LIFE[f.what] || 1 }); return; }
     if (f.k === "crew") { for (let k = 0; k < f.n; k++) { const a = f.a + (rnd() - 0.5) * 1.6, v = 8 + rnd() * 16; add("crew", f.x + (rnd() - 0.5) * 6, f.y + (rnd() - 0.5) * 4, Math.cos(a) * v - 3, Math.sin(a) * v, 7 + rnd() * 6, ["#e8e4d0", "#ffb030", "#9ad8ff"][(rnd() * 3) | 0], (rnd() * 8) | 0); } return; }
@@ -290,7 +290,7 @@ export function createFx(o = {}) {
     if (beam) { const [x, y] = beam, f = frame & 1, nx = W / 2, ny = H + 12; line(ctx, nx, ny, x, y, "#1c8adc", 7, 3); line(ctx, nx, ny, x, y, f ? "#7fe0ff" : "#3ad0ff", 4, 1); line(ctx, nx, ny, x, y, "#f4feff", 2, 1); ctx.fillStyle = "#ffffff"; ctx.fillRect(Math.round(x) - 1 - f, Math.round(y) - 1 - f, 3 + f * 2, 3 + f * 2); }
   }
   /** Paint the scene on ctx (W x H scene pixels, already cleared or painted with your sky): pieces adrift, her engine flames, the
-   *  ship, her guns, then every effect, in the order the game lays them. */
+   *  ship, her guns, then every effect, in the order Canopy Down lays them. */
   function draw(ctx, s) {
     for (const c of chunks) { const f = chunkPic(c), D = f.width; ctx.drawImage(f, Math.round(c.x + c.w / 2 - D / 2), Math.round(c.y + c.h / 2 - D / 2)); }
     if (s) { K = s.scale || 1; plumes(ctx, s); ctx.drawImage(shipPic(s), ox, oy); turrets(ctx, s); }
