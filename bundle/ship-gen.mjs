@@ -482,8 +482,510 @@ var CUTS = {
   cruiser: { w: 72, h: 40, sill: SILL, rows: "72./72./72./60.12i/42.16f14i/30.28f14i/21.3c.33f14i/14.11c33f14i/7.18c33f14i/2.23c33f14i/.24c25f22g/.24c12f5d2.28g/.23c2.17d29g/.18c24d29g/2.9c2.30d29g/4.9a30d29g/2.11a30d29g/.12a30d29g/.12a30d29g/.11a31d13g3.13h/.11a28d17e15h/.11a17d28e15h/.11a9d3.33e15h/2.9a2.10b34e15h/3.4a16b34e15h/2.21b34e15h/.22b25e24./.22b12e37./.21b50./.17b54./2.8b62./72./72./72./72./72./72./72./72./72." }
 };
 
+// src/inside.js
+var mulberry = (a) => () => {
+  a = a + 1831565813 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+};
+var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+var dith = (x, y) => (BAYER[y & 3][x & 3] + 0.5) / 16;
+var HEX = /* @__PURE__ */ new Map();
+var C = (h) => {
+  let c = HEX.get(h);
+  if (!c) HEX.set(h, c = [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
+  return c;
+};
+var ramp = (...h) => h.map(C);
+var THEME = {
+  bridge: { wall: ramp("#0f1626", "#18233a", "#22324f"), floor: C("#3a4a66"), lamp: C("#bfe8ff") },
+  reactor: { wall: ramp("#1c1210", "#2a1a16", "#3a241c"), floor: C("#5a4636"), lamp: C("#ffb060") },
+  engine: { wall: ramp("#10161e", "#18222e", "#22303f"), floor: C("#3c4a5c"), lamp: C("#9fe6ff") },
+  weapons: { wall: ramp("#16170f", "#222418", "#303322"), floor: C("#4c4e38"), lamp: C("#ffe0a0") },
+  fuel: { wall: ramp("#14160c", "#1e2212", "#2b301a"), floor: C("#4a4e2c"), lamp: C("#fff0b0") },
+  cargo: { wall: ramp("#17130f", "#231d17", "#322920"), floor: C("#52463a"), lamp: C("#ffd9a0") },
+  crew: { wall: ramp("#1a1320", "#281d2e", "#382a3e"), floor: C("#55425a"), lamp: C("#ffdf9a") }
+};
+var STEEL = ramp("#0c0e14", "#262b38", "#414a5e", "#66728c", "#98a6c0");
+var LIGHTS = ramp("#5fe08a", "#ffb030", "#ff5a48", "#7fe0ff", "#fff2a8");
+var CRATES = [ramp("#1c1309", "#6e5026", "#a47a40", "#d6ad6a"), ramp("#0a201f", "#2a726c", "#3c9488", "#86dcc8"), ramp("#1f0d0a", "#8a3c28", "#b05438", "#e89468"), ramp("#10131c", "#3c465c", "#56627e", "#8e9cba"), ramp("#1a1a0a", "#77782a", "#a0a23c", "#d8da74")];
+var TANKS = [ramp("#1a1c08", "#565e22", "#869238", "#b4c050", "#dfe88a"), ramp("#221004", "#8a4416", "#c0682a", "#e89848", "#ffd08a"), ramp("#14171c", "#5a6474", "#8894a6", "#b8c4d4", "#eef4fa"), ramp("#081820", "#1e5a78", "#3a8aa8", "#7fc8e0", "#d0f4ff")];
+var BLANKETS = ramp("#8a3c4c", "#3c6a8a", "#4a8a5a", "#a07a30", "#6a4a8a", "#8a8a96");
+function dress(s, o) {
+  for (const r of s.rooms) if (r) room(s, r, o);
+}
+function room(s, r, { part, k: U, seed, skin, bell, guns = [] }) {
+  const w = s.w, T = THEME[r.type] || THEME.cargo, rnd = mulberry(Math.imul(seed | 0, 7919) + Math.imul(r.id, 104729) + 17 | 0), pick = (n) => rnd() * n | 0, any = (a) => a[pick(a.length)];
+  const D = { seam: 6 + pick(4), off: pick(6), lampAt: rnd(), kind: pick(3), kind2: pick(3), tint: pick(4), order: rnd(), a: rnd(), b: rnd(), c: rnd(), lights: Array.from({ length: 24 }, () => pick(5)), blankets: Array.from({ length: 12 }, () => pick(BLANKETS.length)), crates: [pick(5), pick(5), pick(5)], piles: Array.from({ length: 40 }, () => rnd()), dots: Array.from({ length: 40 }, () => rnd()) };
+  const X0 = Math.max(r.x0, bell + 1), X1 = r.x1, own = (x, y) => x >= X0 && x <= X1 && y >= r.y0 && y <= r.y1 && s.room[y * w + x] === r.id && !skin[y * w + x] && part[y * w + x] !== 3;
+  const fl = new Int16Array(X1 - X0 + 1).fill(-1), ce = new Int16Array(X1 - X0 + 1).fill(-1);
+  for (let x = X0; x <= X1; x++) for (let y = r.y0; y <= r.y1; y++) if (own(x, y)) {
+    if (ce[x - X0] < 0) ce[x - X0] = y;
+    fl[x - X0] = y;
+  }
+  let top = 1e9, bot = -1, xa = -1, xb = -1;
+  for (let x = X0; x <= X1; x++) if (fl[x - X0] >= 0) {
+    if (xa < 0) xa = x;
+    xb = x;
+    top = Math.min(top, ce[x - X0]);
+    bot = Math.max(bot, fl[x - X0]);
+  }
+  if (bot < 0) return;
+  const rw = xb - xa + 1, rh = bot - top + 1, ic = s.ic;
+  const put = (x, y, c, hp = 3) => {
+    x |= 0;
+    y |= 0;
+    if (!own(x, y)) return;
+    const p = (y * w + x) * 3;
+    ic[p] = c[0];
+    ic[p + 1] = c[1];
+    ic[p + 2] = c[2];
+    s.inner[y * w + x] = hp;
+  };
+  const tone = (x, y, f, c, a) => {
+    if (!own(x, y)) return;
+    const p = (y * w + x) * 3;
+    for (let i = 0; i < 3; i++) ic[p + i] = Math.max(0, Math.min(255, ic[p + i] * f + (c ? c[i] * a : 0)));
+  };
+  const span = (x0, x1) => {
+    let f = 1e9, c = -1;
+    for (let x = x0; x <= x1; x++) {
+      if (x < xa || x > xb || fl[x - X0] < 0) return null;
+      f = Math.min(f, fl[x - X0]);
+      c = Math.max(c, ce[x - X0]);
+    }
+    return { f, c, h: f - c };
+  };
+  const SEAM = D.seam * U, dadoY = top + Math.round(rh * 0.62), tall = rh >= 10 * U, door = 6 * U;
+  const beyond = (x) => {
+    const y = bot - 2 * U;
+    return x >= 0 && x < w && y >= 0 && s.room[y * w + x] && s.room[y * w + x] !== r.id;
+  };
+  const doorL = tall && xa === r.x0 && beyond(xa - 1), doorR = tall && xb === r.x1 && beyond(xb + 1);
+  for (let x = xa; x <= xb; x++) {
+    const f = fl[x - X0], c0 = ce[x - X0];
+    if (f < 0) continue;
+    for (let y = c0; y <= f; y++) {
+      if (!own(x, y)) continue;
+      const q = (x - xa + D.off * U) % SEAM;
+      let c = y > dadoY ? T.wall[0] : T.wall[1];
+      if (q === 0) c = STEEL[0];
+      else if (q === 1 && y <= dadoY) c = T.wall[2];
+      if (y === dadoY) c = T.wall[2];
+      else if (y === dadoY + 1) c = STEEL[0];
+      if (y - c0 < U) c = STEEL[1];
+      else if (y - c0 === U) c = STEEL[0];
+      if (y === f) c = (x - xa) % (4 * U) === 0 ? STEEL[1] : T.floor;
+      else if (y === f - 1 && rh > 6 * U) c = STEEL[0];
+      const edge = x === xa && xa === r.x0 || x === xb && xb === r.x1;
+      if (edge) {
+        const open = (x === xa ? doorL : doorR) && y < f && y >= f - door;
+        c = open ? y === f - door ? STEEL[4] : T.wall[0] : x === xa ? STEEL[2] : STEEL[3];
+      }
+      put(x, y, c, 2);
+    }
+  }
+  const nl = Math.max(1, Math.round(rw / (18 * U))), lamps = [];
+  for (let i = 0; i < nl; i++) lamps.push(Math.round(xa + (i + 0.3 + 0.4 * D.lampAt) * rw / nl));
+  if (rh >= 6 * U) for (let x = xa; x <= xb; x++) {
+    const f = fl[x - X0], c0 = ce[x - X0];
+    if (f < 0) continue;
+    for (let y = c0 + U + 1; y <= f; y++) {
+      let best = 0;
+      for (const lx of lamps) {
+        const dy = y - c0 - U, half = 2 * U + dy * 0.62, dx = Math.abs(x - lx);
+        if (dx > half) continue;
+        const a = 0.55 * (1 - dy / (rh + 2 * U)) * (dx > half - 2 * U && dith(x, y) < 0.5 ? 0.35 : 1);
+        if (a > best) best = a;
+      }
+      const corner = Math.min(x - xa, xb - x) < 2 * U ? 0.8 : 1;
+      tone(x, y, corner * (0.82 + best), T.lamp, best * 0.16);
+    }
+  }
+  for (const lx of lamps) {
+    const sp = span(lx - U, lx + U);
+    if (!sp) continue;
+    for (let i = -U; i <= U; i++) put(lx + i, sp.c + U, i === 0 || U > 1 ? [255, 255, 255] : T.lamp, 2);
+    for (let i = -U - 1; i <= U + 1; i++) put(lx + i, sp.c + U - 1, STEEL[2], 2);
+  }
+  const box = (x, y, bw, bh, R, hp = 3) => {
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) put(x + i, y + j, i === 0 || j === 0 || i === bw - 1 || j === bh - 1 ? R[0] : j === 1 ? R[3] : j === bh - 2 || i === bw - 2 ? R[1] : R[2], hp);
+  };
+  const tube = (x, y, bw, bh, R, across, hp = 3) => {
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+      const t = across ? (j + 0.5) / bh : (i + 0.5) / bw, e = i === 0 || j === 0 || i === bw - 1 || j === bh - 1, cut = (i === 0 || i === bw - 1) && (j === 0 || j === bh - 1) && bw > 3 && bh > 3;
+      if (cut) continue;
+      put(x + i, y + j, e ? R[0] : t < 0.3 ? R[3] : t < 0.42 ? R[4] || R[3] : t < 0.7 ? R[2] : R[1], hp);
+    }
+  };
+  const disc = (cx2, cy2, rad, f, hp = 3) => {
+    for (let y = Math.floor(cy2 - rad); y <= cy2 + rad; y++) for (let x = Math.floor(cx2 - rad); x <= cx2 + rad; x++) {
+      const d = Math.hypot(x + 0.5 - cx2, y + 0.5 - cy2) / rad;
+      if (d <= 1) {
+        const c = f(d, x, y);
+        if (c) put(x, y, c, hp);
+      }
+    }
+  };
+  const glow = (cx2, cy2, rad, c, str) => {
+    for (let y = Math.floor(cy2 - rad); y <= cy2 + rad; y++) for (let x = Math.floor(cx2 - rad); x <= cx2 + rad; x++) {
+      const d = Math.hypot(x + 0.5 - cx2, y + 0.5 - cy2) / rad;
+      if (d >= 1) continue;
+      const a = Math.floor((1 - d) * 4 + dith(x, y) * 0.9) / 4 * str;
+      tone(x, y, 1 + a * 0.5, c, a * 0.35);
+    }
+  };
+  const lit = (x, y, i) => put(x, y, LIGHTS[D.lights[i % D.lights.length]], 3);
+  const stripes = (x, y, bw, bh, hp = 3) => {
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) put(x + i, y + j, ((i + j) / U | 0) % 2 ? C("#f0cc30") : C("#18180c"), hp);
+  };
+  const line2 = (xA, yA, xB, yB, c, hp = 3) => {
+    const n = Math.max(Math.abs(xB - xA), Math.abs(yB - yA), 1);
+    for (let i = 0; i <= n; i++) put(Math.round(xA + (xB - xA) * i / n), Math.round(yA + (yB - yA) * i / n), c, hp);
+  };
+  const screen = (x, y, bw, bh, col, what) => {
+    box(x, y, bw, bh, [STEEL[0], C("#0a1220"), C("#0c1a2c"), C("#12263c")]);
+    const n = Math.max(3, bw * bh / (10 * U * U) | 0);
+    if (what === 0) {
+      let px = x + 2, py = y + bh - 3;
+      for (let i = 0; i < n; i++) {
+        const nx = x + 2 + Math.round(D.dots[i] * (bw - 5)), ny = y + 2 + Math.round(D.dots[i + 9] * (bh - 5));
+        if (i < 4) line2(px, py, nx, ny, C("#1e5a78"));
+        put(nx, ny, i % 3 ? col : [255, 255, 255]);
+        px = nx;
+        py = ny;
+      }
+    } else if (what === 1) for (let i = 2; i < bw - 2; i += 2) {
+      const bhh = 1 + Math.round(D.dots[i % 40] * (bh - 5));
+      for (let j = 0; j < bhh; j++) put(x + i, y + bh - 3 - j, j === bhh - 1 ? [255, 255, 255] : LIGHTS[D.lights[i % 24] % 3]);
+    }
+    else {
+      for (let i = 2; i < bw - 2; i++) put(x + i, y + (bh >> 1) + Math.round(Math.sin(i * 0.9 + D.a * 6) * (bh - 5) * 0.4), col);
+      for (let j = 2; j < bh - 2; j += 2) put(x + 2, y + j, C("#1e5a78"));
+    }
+    glow(x + bw / 2, y + bh / 2, Math.max(bw, bh) * 0.9, col, 0.5);
+  };
+  const make = {
+    // ----- crew: bunks with their blankets, lockers, a mess table, something green -----
+    bunk: (x, sp, n) => {
+      const bw = 9 * U;
+      if (sp.h < 5 * U) return 0;
+      const tiers = Math.max(1, Math.min(3, (sp.h - 2 * U) / (4 * U) | 0)), hgt = tiers * 4 * U;
+      for (let j = 0; j <= hgt; j++) {
+        put(x, sp.f - 1 - j, STEEL[1]);
+        put(x + bw - 1, sp.f - 1 - j, STEEL[1]);
+      }
+      for (let t = 0; t < tiers; t++) {
+        const y = sp.f - 1 - t * 4 * U - U;
+        for (let i = 0; i < bw; i++) {
+          put(x + i, y, STEEL[0]);
+          for (let j = 1; j <= U; j++) put(x + i, y - j, i < 3 * U ? C("#f4f0e6") : j === U ? C("#d8d2c8") : C("#b4aea8"), 2);
+        }
+        const bl = BLANKETS[D.blankets[(n * 3 + t) % 12]];
+        for (let i = 4 * U; i < bw - 1; i++) for (let j = 1; j <= U + 1; j++) put(x + i, y - j, j === U + 1 ? [Math.min(255, bl[0] * 1.35), Math.min(255, bl[1] * 1.35), Math.min(255, bl[2] * 1.35)] : bl, 2);
+      }
+      return bw + U;
+    },
+    locker: (x, sp, n) => {
+      const bw = 3 * U, bh = Math.min(sp.h - 2 * U, 8 * U);
+      if (bh < 4 * U) return 0;
+      const R = [STEEL[0], ...[["#2a5a56", "#3c7e78", "#62aea4"], ["#3a4458", "#56627e", "#8090b0"], ["#5a3424", "#804a30", "#b06c48"]][D.blankets[n % 12] % 3].map(C)];
+      box(x, sp.f - bh, bw, bh, R);
+      for (let i = 1; i < bw - 1; i++) {
+        put(x + i, sp.f - bh + 2 * U, STEEL[0]);
+        put(x + i, sp.f - bh + 2 * U + 2, STEEL[0]);
+      }
+      put(x + bw - 2, sp.f - (bh >> 1), STEEL[4]);
+      return bw;
+    },
+    table: (x, sp) => {
+      const bw = 7 * U;
+      if (sp.h < 6 * U) return 0;
+      const y = sp.f - 3 * U;
+      for (let i = 0; i < bw; i++) {
+        put(x + i, y, C("#c8a070"));
+        put(x + i, y + 1, C("#5a4028"));
+      }
+      for (let j = 2; j < 3 * U; j++) put(x + (bw >> 1), y + j, STEEL[1]);
+      for (const sx of [x - U, x + bw - U]) for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 2 * U; i++) put(sx + i, sp.f - 1 - j, j === 2 * U - 1 ? C("#8a96aa") : STEEL[1]);
+      put(x + 2 * U, y - 1, [255, 255, 255]);
+      for (let j = 1; j <= 2 * U; j++) put(x + bw - 2 * U, y - j, j > U ? C("#3c8a50") : C("#58c070"));
+      return bw + 2 * U;
+    },
+    plant: (x, sp) => {
+      if (sp.h < 6 * U) return 0;
+      for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 2 * U; i++) put(x + U + i, sp.f - 1 - j, j === 2 * U - 1 ? C("#d08050") : C("#9a5030"));
+      disc(x + 2 * U, sp.f - 4 * U, 2.2 * U, (d, px, py) => dith(px, py) < 0.25 && d > 0.5 ? null : d > 0.75 ? C("#1e5a30") : dith(px, py) < 0.5 ? C("#3c9a50") : C("#62c870"), 2);
+      return 4 * U;
+    },
+    // ----- bridge: stations facing forward, each with its screens and a seat -----
+    station: (x, sp, n) => {
+      const bw = 8 * U;
+      if (sp.h < 6 * U) return 0;
+      for (let j = 0; j < 3 * U; j++) {
+        put(x + U, sp.f - 1 - j, STEEL[1]);
+      }
+      for (let i = 0; i < 2 * U + 1; i++) put(x + i, sp.f - 1 - 2 * U, STEEL[3]);
+      box(x + 4 * U, sp.f - 3 * U, 4 * U, 3 * U, STEEL);
+      for (let i = 1; i < 4 * U - 1; i++) lit(x + 4 * U + i, sp.f - 3 * U + 1, n * 5 + i);
+      const sc = LIGHTS[D.lights[n % 24] % 2 ? 3 : 0];
+      for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 3 * U; i++) put(x + 5 * U + i, sp.f - 4 * U - 1 - j, i === 0 || j === 2 * U - 1 ? STEEL[0] : (i + j) % 3 ? sc : [255, 255, 255]);
+      return bw + U;
+    },
+    rack: (x, sp, n) => {
+      const bw = 4 * U, bh = Math.min(sp.h - 2 * U, 9 * U);
+      if (bh < 4 * U) return 0;
+      box(x, sp.f - bh, bw, bh, STEEL);
+      for (let j = 2; j < bh - 2; j += 2) for (let i = 1; i < bw - 1; i += 2) {
+        if (D.dots[(i + j + n * 7) % 40] < 0.7) lit(x + i, sp.f - bh + j, i + j * 3 + n);
+      }
+      return bw + U;
+    },
+    chair: (x, sp) => {
+      const bw = 5 * U;
+      if (sp.h < 7 * U) return 0;
+      for (let i = 0; i < bw; i++) for (let j = 0; j < U; j++) put(x + i, sp.f - 1 - j, STEEL[2]);
+      for (let j = 0; j < 4 * U; j++) put(x + U, sp.f - 1 - U - j, j > 3 * U - 1 ? C("#c05038") : C("#7a2c20"));
+      for (let i = 0; i < 3 * U; i++) put(x + U + i, sp.f - 1 - 2 * U, C("#c05038"));
+      put(x + 4 * U - 1, sp.f - 2 - 2 * U, LIGHTS[3]);
+      return bw + U;
+    },
+    // ----- cargo: crates, drums -----
+    crates: (x, sp, n) => {
+      const R = CRATES[D.crates[n % 3]], bw = (4 + Math.round(D.piles[n % 40] * 4)) * U;
+      let y = sp.f, lim = sp.c + 3 * U, i = 0, cw = bw;
+      while (y - 3 * U > lim && D.piles[(n * 5 + i + 3) % 40] > (i ? 0.3 : 0.04)) {
+        const bh = (3 + Math.round(D.piles[(n * 3 + i + 9) % 40] * 3)) * U;
+        if (y - bh < lim) break;
+        const Rc = i ? CRATES[D.crates[(n + i) % 3]] : R;
+        box(x + (bw - cw >> 1), y - bh, cw, bh, Rc);
+        for (let j = 0; j < bh; j++) for (let q = 0; q < cw; q++) {
+          const px = x + (bw - cw >> 1) + q, py = y - bh + j;
+          if (own(px, py)) s.flag[py * w + px] |= 8;
+        }
+        if (cw > 4 * U) for (let j = 1; j < bh - 1; j++) put(x + (bw - cw >> 1) + (cw >> 1), y - bh + j, Rc[1]);
+        else put(x + (bw >> 1), y - (bh >> 1) - 1, Rc[3]);
+        y -= bh;
+        cw = Math.max(3 * U, cw - 2 * U * Math.round(D.piles[(n + i + 20) % 40]));
+        i++;
+      }
+      return i ? bw + 1 : 0;
+    },
+    drums: (x, sp, n) => {
+      if (sp.h < 5 * U) return 0;
+      const cnt = 1 + Math.round(D.piles[(n + 30) % 40] * 2), R = TANKS[(D.tint + n) % 4];
+      for (let i = 0; i < cnt; i++) {
+        tube(x + i * 3 * U, sp.f - 4 * U, 3 * U, 4 * U, R, false, 2);
+        for (let q = 0; q < 3 * U; q++) put(x + i * 3 * U + q, sp.f - 3 * U, R[0], 2);
+      }
+      return cnt * 3 * U + U;
+    },
+    // ----- guns: what she fires, racked -----
+    shells: (x, sp) => {
+      const bw = Math.min(14 * U, sp.wide);
+      if (sp.h < 6 * U || bw < 6 * U) return 0;
+      const tip = D.kind2 ? C("#e04a30") : C("#f0cc30");
+      for (let y = sp.f - 1; y - 4 * U > sp.c + U; y -= 4 * U) {
+        for (let i = 0; i < bw; i++) put(x + i, y, STEEL[1]);
+        for (let i = U; i < bw - U; i += 2 * U) for (let q = 0; q < U; q++) {
+          for (let j = 1; j <= 2 * U; j++) put(x + i + q, y - j, j === 1 ? C("#7a5a1c") : q === 0 ? C("#f0cc50") : C("#b08a30"));
+          for (let j = 0; j < U; j++) put(x + i + q, y - 2 * U - 1 - j, tip);
+        }
+      }
+      for (let y = sp.c + 2 * U; y < sp.f; y++) {
+        put(x, y, STEEL[3]);
+        put(x + bw - 1, y, STEEL[1]);
+      }
+      return bw + U;
+    },
+    missiles: (x, sp) => {
+      const bw = Math.min(12 * U, sp.wide);
+      if (sp.h < 5 * U || bw < 8 * U) return 0;
+      for (let y = sp.f - 1; y - 3 * U > sp.c + U; y -= 3 * U) {
+        for (let j = 0; j < 2 * U; j++) for (let i = U; i < bw - U; i++) {
+          const nose = i >= bw - 3 * U, tail = i < 2 * U;
+          put(x + i, y - 1 - j, nose ? j === 2 * U - 1 ? C("#ff7a5a") : C("#c8382a") : tail ? STEEL[1] : j === 2 * U - 1 ? C("#f2f4f8") : j === 0 ? C("#7c8698") : C("#c2c8d4"));
+        }
+        for (let i = 0; i < bw; i += 4 * U) put(x + i, y, STEEL[3]);
+      }
+      for (let y = sp.c + 2 * U; y < sp.f; y++) put(x, y, STEEL[2]);
+      return bw + U;
+    },
+    cells: (x, sp, n) => {
+      const bw = 4 * U, bh = Math.min(sp.h - 2 * U, 8 * U);
+      if (bh < 5 * U) return 0;
+      box(x, sp.f - bh, bw, bh, STEEL);
+      for (let j = 2; j < bh - 2; j++) for (let q = 0; q < Math.max(1, 2 * U - 2); q++) put(x + U + q + (U > 1 ? 0 : 0), sp.f - bh + j, j % (2 * U) === 0 ? C("#1e5a78") : q ? C("#7fe0ff") : C("#d0f8ff"));
+      put(x + (bw >> 1), sp.f - bh - 1, C("#c88a48"));
+      if (n % 2 === 0) glow(x + bw / 2, sp.f - bh / 2, bh * 0.9, C("#7fe0ff"), 0.45);
+      return bw + U;
+    },
+    hoist: (x, sp) => {
+      if (sp.h < 7 * U) return 0;
+      for (let y = sp.c + U + 1; y < sp.f; y++) {
+        put(x + U, y, STEEL[3]);
+        put(x + U + 1, y, STEEL[1]);
+      }
+      box(x, sp.f - 5 * U, 3 * U + 1, 3 * U, [STEEL[0], C("#6a5a1c"), C("#b0942c"), C("#f0cc50")]);
+      return 4 * U + 1;
+    },
+    ammo: (x, sp) => {
+      if (sp.h < 4 * U) return 0;
+      box(x, sp.f - 3 * U, 5 * U, 3 * U, [STEEL[0], C("#3a3c1c"), C("#5a5e2c"), C("#8a8e48")]);
+      stripes(x + 1, sp.f - 2 * U, 5 * U - 2, U);
+      return 6 * U;
+    },
+    console: (x, sp, n) => {
+      if (sp.h < 5 * U) return 0;
+      box(x, sp.f - 4 * U, 4 * U, 4 * U, STEEL);
+      for (let i = 1; i < 4 * U - 1; i += U > 1 ? 2 : 1) {
+        lit(x + i, sp.f - 4 * U + 1, n + i);
+        lit(x + i, sp.f - 4 * U + 1 + U, n + i + 7);
+      }
+      return 5 * U;
+    }
+  };
+  const furnish = (list, from = xa + 2 * U, to = xb - 2 * U) => {
+    let x = from, n = 0, miss = 0;
+    while (x < to && miss < list.length) {
+      const name = list[n % list.length], sp = span(x, Math.min(to, x + 3 * U));
+      if (!sp) {
+        x += U;
+        continue;
+      }
+      sp.wide = to - x;
+      const used = make[name](x, sp, n);
+      n++;
+      if (!used || x + used > to + U) {
+        miss++;
+        if (!used) continue;
+      } else miss = 0;
+      x += used + (D.piles[n % 40] < 0.3 ? 2 * U : 0);
+    }
+  };
+  const mid = span(Math.round((xa + xb) / 2) - U, Math.round((xa + xb) / 2) + U) || { f: bot, c: top, h: rh }, cx = (xa + xb) / 2, cy = (mid.f + mid.c) / 2, small = rw < 8 * U || rh < 6 * U;
+  if (r.type === "crew") {
+    if (!small && rh > 9 * U && rw > 16 * U) screen(Math.round(xa + rw * (0.25 + 0.5 * D.a)) - 3 * U, top + 2 * U + 1, 6 * U, 3 * U + 1, LIGHTS[3], 2);
+    furnish([["bunk", "bunk", "locker", "locker", "plant"], ["table", "locker", "bunk", "plant", "bunk"], ["locker", "bunk", "table", "bunk", "locker"]][D.kind]);
+  } else if (r.type === "bridge") {
+    if (!small && rh > 9 * U) {
+      const bw = Math.min(Math.round(rw * 0.5), 22 * U), bh = Math.min(7 * U, Math.round(rh * 0.38));
+      screen(Math.round(cx - bw / 2 + (D.a - 0.5) * rw * 0.2), top + 2 * U + 1, bw, bh, LIGHTS[3], D.kind);
+    }
+    furnish([["rack", "station", "station", "chair", "station"], ["station", "chair", "station", "station", "rack"], ["rack", "rack", "station", "station", "station"]][D.kind2]);
+  } else if (r.type === "cargo") {
+    furnish(D.order < 0.5 ? ["crates", "crates", "drums", "crates"] : ["drums", "crates", "crates", "crates"], xa + U, xb - U);
+  } else if (r.type === "weapons") {
+    const has = (kind) => guns.includes(kind), main = has("missile") && has("cannon") ? D.order < 0.5 ? "missiles" : "shells" : has("missile") ? "missiles" : has("beam") && !has("cannon") ? "cells" : "shells", side = has("beam") && main !== "cells" ? "cells" : main === "shells" ? "ammo" : "hoist";
+    furnish(D.kind === 0 ? [main, "hoist", side, "console", side] : D.kind === 1 ? ["console", side, "hoist", main, main] : [side, main, "console", "hoist", main]);
+  } else if (r.type === "fuel") {
+    const R = TANKS[D.tint], kind = small ? 0 : D.kind;
+    if (kind === 1 && rh >= 12 * U) {
+      const rows = Math.max(1, Math.min(3, rh / (8 * U) | 0)), th = Math.min(7 * U, ((rh - 2 * U) / rows | 0) - U);
+      for (let i = 0; i < rows; i++) {
+        const y = mid.f - (i + 1) * (th + U);
+        tube(xa + 3 * U, y, rw - 6 * U, th, R, true, 2);
+        stripes(xa + 3 * U + Math.round((rw - 6 * U) * (0.2 + 0.5 * D.a)), y + 1, 2 * U, th - 2, 2);
+        for (const sx of [xa + 5 * U, xb - 6 * U]) for (let j = 0; j < U; j++) for (let q = 0; q < 2 * U; q++) put(sx + q, y + th + j, STEEL[2], 2);
+      }
+    } else if (kind === 2 && rh >= 10 * U) {
+      const rad = Math.min(rh * 0.4, 9 * U), cnt = Math.max(1, (rw - 2 * U) / (rad * 2 + 2 * U) | 0), gap = (rw - cnt * rad * 2) / (cnt + 1);
+      for (let i = 0; i < cnt; i++) {
+        const sx = xa + gap * (i + 1) + rad * (2 * i + 1), sp = span(Math.round(sx - 2 * U), Math.round(sx + 2 * U)) || mid, sy = sp.f - 2 * U - rad;
+        disc(sx, sy, rad, (d, px, py) => {
+          const lx = (px - sx) / rad, ly = (py - sy) / rad, t = lx * 0.5 + ly * 0.7;
+          return d > 0.9 ? R[0] : Math.abs(py + 0.5 - sy) < U * 0.6 ? R[1] : t < -0.45 ? R[4] : t < -0.1 ? R[3] : t < 0.4 ? R[2] : R[1];
+        }, 2);
+        for (let j = 0; j < 2 * U; j++) for (let q = -2 * U; q <= 2 * U; q++) if (Math.abs(q) > 2 * U - 2 - j || j === 2 * U - 1) put(sx + q, sp.f - 1 - j, STEEL[2], 2);
+      }
+    } else {
+      const cnt = Math.max(1, Math.round(rw / (12 * U))), tw = Math.max(4, Math.min(10 * U, ((rw - 2 * U) / cnt | 0) - 2 * U)), gap = (rw - cnt * tw) / (cnt + 1);
+      for (let i = 0; i < cnt; i++) {
+        const x = Math.round(xa + gap * (i + 1) + tw * i), sp = span(x, x + tw - 1);
+        if (!sp || sp.h < 5 * U) continue;
+        const y = sp.c + 3 * U, bh = sp.f - y;
+        tube(x, y, tw, bh, R, false, 2);
+        if (bh > 8 * U) stripes(x + 1, y + Math.round(bh * 0.3), tw - 2, 2 * U, 2);
+        for (let j = 0; j < Math.min(bh - 4, 6 * U); j++) put(x + tw - 2, sp.f - 2 - j, j < Math.round(D.dots[i] * 6 * U) ? LIGHTS[0] : STEEL[0], 2);
+        for (let j = sp.c + U + 1; j < y; j++) {
+          put(x + (tw >> 1), j, STEEL[3], 2);
+          put(x + (tw >> 1) + 1, j, STEEL[1], 2);
+        }
+        put(x + 1, sp.f - 2, C("#e04a30"), 2);
+      }
+    }
+  } else if (r.type === "reactor") {
+    const kind = small ? 0 : D.kind, hot = kind === 1 ? ramp("#1e5a78", "#3aa0d0", "#9fe6ff", "#f0fcff") : ramp("#8a2a14", "#f0701e", "#ffd24a", "#fffbe0");
+    const core = (sx, sy, R) => {
+      glow(sx, sy, R * 2.6, hot[1], 1);
+      for (const [dx, dy] of [[1, 0], [-1, 0]]) for (let i = R * 1.1; i < rw; i++) {
+        const x = Math.round(sx + dx * i);
+        put(x, sy - 1, C("#2a5a6a"));
+        put(x, sy, (x & 3) === 0 ? C("#d0f8ff") : C("#7fe0ff"));
+        put(x, sy + 1, C("#1c3c4a"));
+        if ((x - xa) % (6 * U) === 0) for (let j = -2; j <= 2; j++) put(x, sy + j, STEEL[3]);
+      }
+      for (let y = Math.round(sy + R); y < mid.f; y++) for (let q = -U; q <= U; q++) put(sx + q, y, q < 0 ? STEEL[3] : STEEL[1]);
+      for (let y = mid.c + U + 1; y < sy - R; y++) {
+        put(sx - 1, y, STEEL[3]);
+        put(sx, y, STEEL[1]);
+      }
+      disc(sx, sy, R * 1.2, (d, px, py) => {
+        const up = px + py < sx + sy;
+        return d > 0.9 ? STEEL[0] : d > 0.74 ? up ? STEEL[4] : STEEL[2] : d > 0.68 ? STEEL[0] : d > 0.5 ? dith(px, py) < 0.5 ? hot[0] : hot[1] : d > 0.3 ? dith(px, py) < 0.4 ? hot[1] : hot[2] : hot[3];
+      }, 5);
+      for (let a = 0; a < 8; a++) put(sx + Math.cos(a * 0.785 + 0.39) * R * 0.98, sy + Math.sin(a * 0.785 + 0.39) * R * 0.98, STEEL[0], 5);
+    };
+    if (kind === 1 && rh >= 12 * U) {
+      const x = Math.round(cx), y0 = mid.c + 3 * U, y1 = mid.f - 2 * U;
+      glow(cx, cy, rh * 0.9, hot[1], 1);
+      for (let y = y0; y <= y1; y++) for (let q = -2 * U; q <= 2 * U; q++) {
+        const a = Math.abs(q) / (2 * U), band = (y - y0) % (4 * U) === 0;
+        put(x + q, y, band ? q < 0 ? STEEL[4] : STEEL[2] : a > 0.8 ? STEEL[0] : a > 0.5 ? hot[1] : a > 0.2 ? hot[2] : hot[3], 5);
+      }
+      for (const y of [y0 - 2 * U, y1 + 1]) box(x - 4 * U, y, 8 * U + 1, 2 * U, STEEL, 4);
+      for (const sx of [x - 7 * U, x + 5 * U]) for (let y = y0 + U; y < y1 - 2 * U; y += 3 * U) box(sx, y, 3 * U, 2 * U, [STEEL[0], C("#6a3a1c"), C("#b06a30"), C("#e8a860")], 4);
+    } else if (kind === 2 && rw > rh * 1.9 && rh >= 9 * U) {
+      const R = Math.min(rh * 0.3, rw * 0.16);
+      core(Math.round(cx - rw * 0.22), Math.round(cy), R);
+      core(Math.round(cx + rw * 0.22), Math.round(cy), R);
+    } else core(Math.round(cx), Math.round(cy), Math.max(2, Math.min(rw, rh) * 0.34));
+    if (!small) {
+      for (let x = xa + 1; x < xb; x++) if (own(x, fl[x - X0])) put(x, fl[x - X0], ((x - xa) / (2 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
+      const at = D.order < 0.5 ? xa + 2 * U : xb - 6 * U, sp = span(at, at + 3 * U);
+      if (sp && rw > 22 * U) make.console(at, sp, 3);
+    }
+  } else if (r.type === "engine") {
+    const rows = Math.max(1, rh / (9 * U) | 0), th = Math.max(3, Math.min(6 * U, ((rh - U) / rows | 0) - 2 * U)), R = [STEEL[0], C("#2a3244"), C("#434e66"), C("#6c7a96"), C("#a0aec8")], x1 = small ? xb - U : xb - 6 * U, block = !small && D.kind === 2 && rows > 1;
+    if (block) {
+      const y0 = top + 3 * U, bh = mid.f - y0 - U;
+      box(xa + 2 * U, y0, x1 - xa - 2 * U, bh, R, 3);
+      for (let x = xa + 3 * U; x < x1 - U; x += 2) for (let y = y0 + 2; y < y0 + bh * 0.45; y++) put(x, y, R[x % 4 ? 3 : 1]);
+      const sy = Math.round(y0 + bh * 0.7);
+      glow((xa + x1) / 2, sy, bh * 0.6, C("#4fd8ff"), 0.8);
+      for (let x = xa + 4 * U; x < x1 - 2 * U; x++) for (let j = -U; j <= U; j++) put(x, sy + j, j === 0 ? C("#e0fbff") : Math.abs(j) === U ? STEEL[0] : x & 3 ? C("#4fd8ff") : C("#b8f4ff"), 4);
+    } else for (let i = 0; i < rows; i++) {
+      const y = Math.round(top + U + 1 + (i + 0.5) * (rh - U) / rows - th / 2);
+      tube(xa + U, y, x1 - xa - U, th, R, true, 3);
+      for (let x = xa + U + 3 * U; x < x1 - 1; x += 6 * U) for (let j = 0; j < th; j++) {
+        put(x, y + j, R[0]);
+        put(x + 1, y + j, j < th * 0.4 ? R[4] : R[2]);
+      }
+      for (let x = xa + U; x < x1; x++) {
+        put(x, y + th + (U > 1 ? 1 : 0), (x - xa) % (3 * U) ? C("#4fd8ff") : C("#e0fbff"), 3);
+        tone(x, y + th + 1 + (U > 1 ? 1 : 0), 1.3, C("#4fd8ff"), 0.2);
+      }
+    }
+    if (!small) {
+      box(x1 + U, top + 3 * U, 3 * U, Math.max(4 * U, mid.f - top - 5 * U), STEEL, 3);
+      for (let j = 0; j < 6; j++) lit(x1 + U + 1 + j % Math.max(1, 3 * U - 2), top + 3 * U + 2 + j * 2, j);
+    }
+  }
+}
+
 // src/ship.js
-function mulberry(a) {
+function mulberry2(a) {
   return () => {
     a = a + 1831565813 | 0;
     let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -497,8 +999,8 @@ var hash = (x, y, s = 0) => {
   h = Math.imul(h, 1103515245);
   return ((h ^ h >>> 16) >>> 0) / 4294967296;
 };
-var BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-var dith = (x, y) => (BAYER[y & 3][x & 3] + 0.5) / 16;
+var BAYER2 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+var dith2 = (x, y) => (BAYER2[y & 3][x & 3] + 0.5) / 16;
 var rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 var FACTIONS2 = {
@@ -978,7 +1480,7 @@ function buildShip(opt = {}) {
   if (!base.style && !own && !FACTIONS2[fid]) throw new Error("ship-gen: no faction " + opt.faction);
   const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS2[opt.faction.base || "independent"], ...opt.faction } : liv ? { ...FACTIONS2[fid], ...liv } : FACTIONS2[fid];
   const seed = opt.seed ?? 1, k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
-  const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
+  const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry2(seed), w = sp.w, h = sp.h, n = w * h;
   const s = {
     type: base,
     typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null),
@@ -1202,7 +1704,7 @@ function buildShip(opt = {}) {
       const q = hash(sx, dk, seed);
       panel = q < 0.16 ? -1 : q > 0.86 ? 1 : 0;
     }
-    let lv = v < 0.07 ? 6 : 5.4 - v * 4.3 + (opt.dither ? (dith(x, y) - 0.5) * 0.9 : 0) + panel * 0.8;
+    let lv = v < 0.07 ? 6 : 5.4 - v * 4.3 + (opt.dither ? (dith2(x, y) - 0.5) * 0.9 : 0) + panel * 0.8;
     if (v > 0.93) lv += 0.9;
     lv = clamp(Math.round(lv), 1, 6);
     let c = H[lv], hp = sp.armor + Math.min(2, tier);
@@ -1217,8 +1719,8 @@ function buildShip(opt = {}) {
       c = A[1];
       hp = 1;
     } else if (pt === 5) {
-      const C = CONT[tint[p] - 1];
-      c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1];
+      const C2 = CONT[tint[p] - 1];
+      c = C2[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1];
       hp = 1;
     } else {
       const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line2 = hull && (sp.car ? Math.abs(y - h * 0.665 * (sp.gearF || 1)) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3);
@@ -1272,7 +1774,10 @@ function buildShip(opt = {}) {
     put(s.pc, p, [255, 70, 50]);
     s.flag[p] = 3;
   }
-  const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb), WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
+  const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb).map((c, i) => {
+    const hc = H[Math.min(6, i + 1)];
+    return [Math.round(c[0] * 0.72 + hc[0] * 0.28), Math.round(c[1] * 0.72 + hc[1] * 0.28), Math.round(c[2] * 0.72 + hc[2] * 0.28)];
+  }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb), WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
   const RIB = 10 * k, rw = k, KNEE = 3 * k, PIPE = [A[0], A[1], A[2]], ribX = new Int16Array(w).fill(-1), ribOf = new Int16Array(w);
   for (let x = BELL + 4 * k, i = 0; x < w - 2 * k; x += RIB, i++) for (let j = 0; j < rw; j++) if (x + j < w) {
     ribX[x + j] = j;
@@ -1313,7 +1818,9 @@ function buildShip(opt = {}) {
       if (d < R + 1) return [4, y + 0.5 < hy ? FR[1] : FR[4]];
       return [4, (inL ? x === r.x0 + BW - 1 : x === r.x1 - BW + 1) ? FR[1] : x === r.x0 ? FR[3] : FR[2]];
     }
-    if (ribX[x] >= 0) return [3, rw > 1 && ribX[x] === 0 ? FR[3] : FR[2]];
+    if (ribX[x] >= 0) return [3, (y - ya) % (4 * k) === 2 * k ? FR[4] : rw > 1 && ribX[x] === 0 ? FR[3] : FR[2]];
+    const midY = Math.round((ya + yb) / 2);
+    if (yb - ya > 14 * k && (y === midY || k > 1 && y === midY + 1)) return [2, y === midY ? FR[3] : FR[1]];
     const nr = nearRib(x), ne = Math.min(dTop, dBot);
     if (nr + ne < KNEE) return [3, FR[2]];
     if (dTop >= beamH + k && dTop < beamH + 2 * k && (band > 0 || dTop > 2 * k)) {
@@ -1322,9 +1829,11 @@ function buildShip(opt = {}) {
     }
     const rx = Math.max(BELL, RX[x]), bay = ribOf[rx], u = (x - rx) / RIB, v = (y - ya) / Math.max(1, yb - ya);
     if (hash(bay, band, seed + 11) < 0.25) return null;
-    const dd = Math.abs(bay + band & 1 ? u - v : u - (1 - v)) * Math.min(RIB, yb - ya);
-    return dd < 0.5 * k + 0.2 ? [2, FR[1]] : null;
+    const span = Math.min(RIB, yb - ya), d1 = Math.abs(u - v) * span, d2 = Math.abs(u - (1 - v)) * span, cross = hash(bay, band, seed + 23) < 0.3, dd = cross ? Math.min(d1, d2) : bay + band & 1 ? d1 : d2;
+    if (cross && Math.hypot((u - 0.5) * RIB, (v - 0.5) * (yb - ya)) < 1.2 * k) return [3, FR[4]];
+    return dd < 0.5 * k + 0.2 ? [2, dd < 0.25 ? FR[2] : FR[1]] : null;
   };
+  const skin = new Uint8Array(n);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = P(x, y);
     if (!part[p]) continue;
@@ -1341,6 +1850,7 @@ function buildShip(opt = {}) {
     }
     if (wall) c = ST[3];
     if (part[p] === 4) c = ST[(x & 1) + 1];
+    if (wall || part[p] > 2 || deckY.includes(y)) skin[p] = 1;
     put(s.ic, p, c);
     s.inner[p] = part[p] === 3 || part[p] === 5 ? 1 : 2;
     if (part[p] === 1 || part[p] === 2) {
@@ -1351,7 +1861,7 @@ function buildShip(opt = {}) {
       }
     }
   }
-  for (const r of s.rooms) if (r) furnish(s, r, part, rnd);
+  dress(s, { part, k, seed, skin, bell: BELL, guns: sp.guns.map((g) => g[2]) });
   for (let p = 0; p < n; p++) if (part[p]) {
     s.solid++;
     const r = s.room[p];
@@ -1373,25 +1883,25 @@ function buildShip(opt = {}) {
       while (y > 0 && !part[P(x, y)]) y--;
       y += 1;
     }
-    let room = 0, best = 1e9;
+    let room2 = 0, best = 1e9;
     for (const r of s.rooms) if (r && r.type === "weapons") {
       const d = Math.abs((r.x0 + r.x1) / 2 - x) + (side === "top" ? r.y0 : h - r.y1);
       if (d < best) {
         best = d;
-        room = r.id;
+        room2 = r.id;
       }
     }
-    if (!room) for (const ty of ["bridge", "crew", "reactor"]) {
+    if (!room2) for (const ty of ["bridge", "crew", "reactor"]) {
       for (const r of s.rooms) if (r && r.type === ty) {
         const d = Math.abs((r.x0 + r.x1) / 2 - x);
         if (d < best) {
           best = d;
-          room = r.id;
+          room2 = r.id;
         }
       }
-      if (room) break;
+      if (room2) break;
     }
-    s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 });
+    s.turrets.push({ kind, x, y, side, room: room2, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 });
   }
   paint(s, 0, 0, w, h);
   s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, lights: gl.lights, mask: gl.kind };
@@ -1410,16 +1920,16 @@ var seg = (v, a) => {
   for (let q = 0; q < a.length - 1; q++) if (v >= a[q] && v < a[q + 1]) return q;
   return -1;
 };
-function glassAt(s, part, P, C, f = 1) {
+function glassAt(s, part, P, C2, f = 1) {
   const { w, h, scale: k } = s, br = s.rooms.find((r) => r && r.type === "bridge"), { top, bot } = hullRows(s, part, P);
   const hull = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
-  let nx = C.end ? Math.round(s.bell + C.end * (w - s.bell - 1)) : w - 1;
+  let nx = C2.end ? Math.round(s.bell + C2.end * (w - s.bell - 1)) : w - 1;
   while (nx > 0 && top[nx] < 0) nx--;
   const Lc = Math.min(COCKPIT.len * k, nx - br.x0 - 2 * k), gx0 = nx - Lc, rim = k + 1, H0 = bot[gx0] - top[gx0];
-  const sill = C.belt ? Math.round(h * C.belt * f) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C.sill), COCKPIT.tall * k), br.y1 - 2 * k);
+  const sill = C2.belt ? Math.round(h * C2.belt * f) - k : Math.min(top[gx0] + rim + Math.min(Math.round(H0 * C2.sill), COCKPIT.tall * k), br.y1 - 2 * k);
   const zone = new Int16Array(w * h).fill(-2), kind = new Uint8Array(w * h);
   let Lg = Lc, xe = nx;
-  if (C.grid) {
+  if (C2.grid) {
     const rows = (x) => {
       const yt = top[x] + rim;
       let c = 0;
@@ -1436,25 +1946,25 @@ function glassAt(s, part, P, C, f = 1) {
     for (let y = Math.max(yt, br.y0); y <= Math.min(sill, bot[x] - 2 * k); y++) {
       if (!hull(x + 2 * k, y) || !hull(x + k, y - k) || !hull(x + k, y + k)) continue;
       let id = -1;
-      if (C.polar) {
-        const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect);
+      if (C2.polar) {
+        const fx = nx - C2.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C2.rings), b = seg(th, C2.sect);
         id = a < 0 || b < 0 ? -1 : a * 8 + b;
-      } else if (C.grid) {
+      } else if (C2.grid) {
         if (x > xe) continue;
-        const ch = C.grid[Math.min(C.gh - 1, Math.floor((y + 0.5 - yt) / ht * C.gh))].charCodeAt(Math.min(C.gw - 1, Math.floor((x + 0.5 - gx0) / Lg * C.gw)));
+        const ch = C2.grid[Math.min(C2.gh - 1, Math.floor((y + 0.5 - yt) / ht * C2.gh))].charCodeAt(Math.min(C2.gw - 1, Math.floor((x + 0.5 - gx0) / Lg * C2.gw)));
         if (ch === 46) continue;
         id = ch - 97;
-      } else if (ht >= (C.min || 5) * k) {
-        const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
+      } else if (ht >= (C2.min || 5) * k) {
+        const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C2.rake || 0), a = seg(u, C2.cols), rows = a === C2.cols.length - 2 ? C2.noseRows || [0, 1.01] : C2.rows, b = seg(v, rows);
         if (a >= 0 && b >= 0) {
-          const ex = Math.min(u - C.cols[a], C.cols[a + 1] - u) * Lc, ey = Math.min(v - rows[b], rows[b + 1] - v) * ht, R = C.r * k;
+          const ex = Math.min(u - C2.cols[a], C2.cols[a + 1] - u) * Lc, ey = Math.min(v - rows[b], rows[b + 1] - v) * ht, R = C2.r * k;
           id = ex < R && ey < R && Math.hypot(R - ex, R - ey) > R ? -1 : a * 8 + b;
         }
       }
       zone[P(x, y)] = id;
     }
   }
-  if (C.grid) {
+  if (C2.grid) {
     const ring = [];
     for (let y = 1; y < h - 1; y++) for (let x = Math.max(1, gx0 - k); x <= Math.min(w - 2, nx + k); x++) {
       if (zone[P(x, y)] !== -2 || !hull(x, y) || !hull(x - 1, y) || !hull(x + 1, y) || !hull(x, y - 1) || !hull(x, y + 1)) continue;
@@ -1471,7 +1981,7 @@ function glassAt(s, part, P, C, f = 1) {
     const p = P(x, y), id = zone[p];
     if (id < -1) continue;
     let frame = id < 0;
-    if (C.grid) for (let j = 1; j <= k && !frame; j++) frame = x - j >= 0 && zone[P(x - j, y)] >= 0 && zone[P(x - j, y)] !== id || y - j >= 0 && zone[P(x, y - j)] >= 0 && zone[P(x, y - j)] !== id;
+    if (C2.grid) for (let j = 1; j <= k && !frame; j++) frame = x - j >= 0 && zone[P(x - j, y)] >= 0 && zone[P(x - j, y)] !== id || y - j >= 0 && zone[P(x, y - j)] >= 0 && zone[P(x, y - j)] !== id;
     else for (let j = 1; j <= k && !frame; j++) frame = !inZ(x - j, y) || !inZ(x + j, y) || !inZ(x, y - j) || !inZ(x, y + j) || zone[P(x - j, y)] !== id || zone[P(x, y - j)] !== id;
     kind[p] = frame ? 1 : 2;
     if (!frame) {
@@ -1675,109 +2185,6 @@ function paintHatch(s, d, H, A) {
     for (const side of [-1, 1]) for (let y = L.y + 4 * k; y < L.y + 6 * k; y++) for (let i = 0; i < 2 * k; i++) put(cx + (side < 0 ? -1 - 2 * k : 1 + k) + i, y, [40, 60, 90]);
   }
 }
-function furnish(s, r, part, rnd) {
-  const w = s.w, x0 = Math.max(r.x0, s.bell) + 2, x1 = r.x1 - 2;
-  let y0 = r.y0, y1 = r.y1;
-  const cxm = x0 + x1 >> 1;
-  while (y0 < y1 && !part[y0 * w + cxm]) y0++;
-  while (y1 > y0 && !part[y1 * w + cxm]) y1--;
-  y0 += 3;
-  y1 -= 3;
-  const rw = x1 - x0 + 1, rh = y1 - y0 + 1;
-  if (rw < 5 || rh < 4) return;
-  const px = (x, y, hex, hp = 3) => {
-    x |= 0;
-    y |= 0;
-    if (x < x0 || x > x1 || y < y0 || y > y1) return;
-    const p = y * w + x;
-    if (!part[p] || part[p] === 3) return;
-    const c = rgb(hex);
-    s.ic[p * 3] = c[0];
-    s.ic[p * 3 + 1] = c[1];
-    s.ic[p * 3 + 2] = c[2];
-    s.inner[p] = hp;
-  };
-  const box = (x, y, bw, bh, cols) => {
-    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) px(x + i, y + j, j === 0 ? cols[2] : i === bw - 1 || j === bh - 1 ? cols[0] : cols[1]);
-  };
-  if (r.type === "reactor") {
-    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.min(rw, rh) * 0.42;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-      const d = Math.hypot(x - cx, y - cy) / R;
-      if (d < 0.38) px(x, y, "#fffbe0", 5);
-      else if (d < 0.62) px(x, y, "#ffd24a", 5);
-      else if (d < 0.84) px(x, y, dith(x, y) < 0.5 ? "#f0701e" : "#ff9a30", 4);
-      else if (d < 1.02) px(x, y, "#4a5266", 4);
-      else if (d < 1.14) px(x, y, "#262a36", 4);
-    }
-    for (let x = x0; x <= x1; x++) if (Math.abs(x - cx) > R * 1.14) {
-      px(x, cy - 1, "#3c6a7a");
-      px(x, cy, "#7fe0ff");
-      px(x, cy + 1, "#3c6a7a");
-    }
-    for (let y = y0; y <= y1; y++) if (Math.abs(y - cy) > R * 1.14) {
-      px(cx - 1, y, "#3a4050");
-      px(cx, y, "#5a6278");
-    }
-  } else if (r.type === "engine") {
-    const rows = Math.max(1, rh / 8 | 0);
-    for (let k = 0; k < rows; k++) {
-      const cy = y0 + (k + 0.5) * rh / rows;
-      for (let x = x0; x <= x1; x++) for (let j = -2; j <= 2; j++) px(x, cy + j, (x - x0) % 5 === 0 ? "#1c2230" : j === -2 ? "#8494b0" : j === 2 ? "#2a3244" : j === -1 ? "#5c6a84" : "#434e66");
-      for (let x = x0; x <= x1; x++) px(x, cy + 3, x % 3 ? "#4fd8ff" : "#b8f4ff");
-    }
-  } else if (r.type === "bridge") {
-    for (let x = x0 + 1; x < x1 - 3; x += 5) {
-      box(x, y1 - 3, 4, 3, ["#1a1e2a", "#343c50", "#5a6480"]);
-      px(x + 1, y1 - 3, ["#5fe08a", "#ffb030", "#ff5a48", "#7fe0ff"][rnd() * 4 | 0]);
-      px(x + 2, y1 - 3, ["#5fe08a", "#ffb030"][rnd() * 2 | 0]);
-    }
-    for (let x = x0 + 2; x < x1 - 1 && rh > 8; x++) for (let j = 0; j < Math.min(4, rh - 7); j++) px(x, y0 + 1 + j, (x + j) % 7 === 0 ? "#bff4ff" : j === 0 ? "#3a8aa8" : "#1e5a78");
-  } else if (r.type === "weapons") {
-    for (let x = x0 + 1; x < x0 + rw * 0.55; x += 2) for (let y = y0 + 1; y < y1; y += 3) {
-      px(x, y, "#f0cc50");
-      px(x, y + 1, "#a8842c");
-    }
-    box(x0 + (rw * 0.6 | 0), y0 + (rh * 0.25 | 0), Math.max(3, rw * 0.36 | 0), Math.max(3, rh * 0.5 | 0), ["#20242e", "#4a5262", "#7a8498"]);
-  } else if (r.type === "fuel") {
-    const tanks = rw > 16 ? 2 : 1, tw = (rw - 1) / tanks | 0;
-    for (let k = 0; k < tanks; k++) {
-      const a = x0 + k * tw + 1, b = a + tw - 3;
-      for (let y = y0; y <= y1; y++) for (let x = a; x <= b; x++) {
-        if ((x === a || x === b) && (y === y0 || y === y1)) continue;
-        const v = (x - a) / Math.max(1, b - a);
-        px(x, y, y - y0 < 3 && (x + y & 3) < 2 ? (x + y & 3) === 0 ? "#f0cc30" : "#18180c" : v < 0.2 ? "#b4c050" : v < 0.6 ? "#869238" : "#565e22", 2);
-      }
-    }
-  } else if (r.type === "cargo") {
-    let x = x0;
-    const cols = [["#3a2a16", "#8a6434", "#c09454"], ["#33240f", "#6e5026", "#a47a40"], ["#123c3a", "#2e7a74", "#6ec4b8"], ["#3a1a14", "#8a3c28", "#c86a48"]];
-    while (x < x1 - 2) {
-      const bw = 4 + (rnd() * 4 | 0);
-      let y = y1;
-      while (y > y0 + 3) {
-        const bh = 3 + (rnd() * 3 | 0);
-        if (rnd() < 0.86) {
-          box(x, y - bh + 1, Math.min(bw, x1 - x + 1), bh, cols[rnd() * cols.length | 0]);
-          for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
-            const p = (y - bh + 1 + j) * w + x + i;
-            if (x + i <= x1 && part[p]) s.flag[p] |= 8;
-          }
-        }
-        y -= bh;
-        if (rnd() < 0.25) break;
-      }
-      x += bw + 1;
-    }
-  } else if (r.type === "crew") {
-    for (let x = x0 + 1; x < x1 - 4; x += 7) {
-      for (let y = y0 + 2; y < y1; y += 3) {
-        for (let i = 0; i < 5; i++) px(x + i, y, i === 0 ? "#c8c0d0" : "#6a5a7a", 2);
-      }
-      px(x + 5, y0, "#ffd98a", 2);
-    }
-  }
-}
 var HOTC = [[138, 42, 20], [240, 112, 30], [255, 192, 64], [255, 246, 200]];
 function paint(s, x0, y0, x1, y1) {
   const { w, h, img } = s, peeled = s.peel | 0;
@@ -1792,11 +2199,11 @@ function paint(s, x0, y0, x1, y1) {
       img[o + 3] = 0;
       continue;
     }
-    const bare = !pl && !inn, src = pl ? s.pc : bare ? s.fc : s.ic, room = s.rooms[s.room[p]];
+    const bare = !pl && !inn, src = pl ? s.pc : bare ? s.fc : s.ic, room2 = s.rooms[s.room[p]];
     let r = src[p * 3], g = src[p * 3 + 1], b = src[p * 3 + 2], k = 1;
     if (pl) {
       const f = s.flag[p] & 7;
-      if (f && f !== 4 && (!s.power || s.dim || room && room.dead || f === 2 && room && room.type === "engine" && room.dead)) {
+      if (f && f !== 4 && (!s.power || s.dim || room2 && room2.dead || f === 2 && room2 && room2.type === "engine" && room2.dead)) {
         r = 22;
         g = 25;
         b = 34;
@@ -1804,9 +2211,9 @@ function paint(s, x0, y0, x1, y1) {
       k = 1 - 0.2 * (s.plate0[p] - pl);
     } else if (bare) k = s.frame[p] > 2 ? 1.1 : s.frame[p] > 1 ? 0.9 : 0.7;
     else {
-      if (!s.power || room && room.dead) k = 0.42;
+      if (!s.power || room2 && room2.dead) k = 0.42;
       else if (s.dim) k = 0.6;
-      else if (room && room.hurt) k = 0.8;
+      else if (room2 && room2.hurt) k = 0.8;
       if (inn === 1) k *= 0.6;
     }
     k *= 1 - (pl ? 0.2 : 0.1) * s.sc[p];
@@ -2246,7 +2653,7 @@ function stepDamage(s, dt, rnd, out) {
 }
 
 // src/blast.js
-var BAYER2 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+var BAYER3 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 var hyp = (x, y) => {
   if (x < 0) x = -x;
   if (y < 0) y = -y;
@@ -2269,11 +2676,11 @@ var snapR = (r) => RADII.reduce((b, v) => Math.abs(v - r) < Math.abs(b - r) ? v 
 var variants = (R) => R >= 48 ? 2 : 3;
 var shapeOf = (R, v) => (R >= 48 ? ["billow", "lopsided"] : R >= 24 ? ["round", "lopsided", "billow"] : ["burst", "round", "lopsided"])[v];
 var framesOf = (R) => R >= 48 ? 16 : R >= 24 ? 14 : 10;
-var dz = (x, y) => (BAYER2[y & 3][x & 3] + 0.5) / 16;
+var dz = (x, y) => (BAYER3[y & 3][x & 3] + 0.5) / 16;
 var css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
 function painter(K, flav, R, v, f) {
   const F = FLAVOURS[flav], shape = shapeOf(R, v), N = framesOf(R), seed = R * 7919 + v * 104729 + flav.length * 31 + flav.charCodeAt(0) * 977 | 0;
-  const r = mulberry(seed), n = shape === "billow" ? 48 : shape === "burst" ? 14 : 24;
+  const r = mulberry2(seed), n = shape === "billow" ? 48 : shape === "burst" ? 14 : 24;
   const rag = Array.from({ length: n }, (_, k) => shape === "burst" ? k % 2 ? 0.42 + r() * 0.2 : 0.86 + r() * 0.14 : 0.72 + r() * 0.28);
   const lumps = shape === "billow" ? Array.from({ length: 9 }, () => [r() * 6.28, 0.3 + r() * 0.45, 0.18 + r() * 0.16]) : [];
   const th = r() * 6.28, ct = Math.cos(th), st = Math.sin(th), lop = shape === "lopsided";
@@ -2284,7 +2691,7 @@ function painter(K, flav, R, v, f) {
     ly[k] = Math.sin(la) * lr * rad;
     lw[k] = ls * rad * 1.6;
   });
-  const ramp = [...F.pal, ...F.smoke], last = ramp.length - 1, burnt = (t - 0.55) * 1.8;
+  const ramp2 = [...F.pal, ...F.smoke], last = ramp2.length - 1, burnt = (t - 0.55) * 1.8;
   const canvas = K.canvasOf(S, S), cx = canvas.getContext("2d"), im = cx.createImageData(S, S), px = im.data;
   let y = 0;
   return { canvas, rows(count) {
@@ -2306,7 +2713,7 @@ function painter(K, flav, R, v, f) {
       const z = dz(x, y);
       if (t > 0.55 && d < burnt && z < 0.9) continue;
       if (t > 0.6 && z > 1.4 - t) continue;
-      const val = d * 0.7 + (1 - heat2) * 0.9 + (z - 0.5) * 0.3, c = ramp[Math.max(0, Math.min(last, Math.floor(val * ramp.length * 0.6)))], o = (y * S + x) * 4;
+      const val = d * 0.7 + (1 - heat2) * 0.9 + (z - 0.5) * 0.3, c = ramp2[Math.max(0, Math.min(last, Math.floor(val * ramp2.length * 0.6)))], o = (y * S + x) * 4;
       px[o] = c[0];
       px[o + 1] = c[1];
       px[o + 2] = c[2];
@@ -2321,7 +2728,7 @@ function puffSprite(K, flav, r, lv) {
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const dx = i - r, dy = j - r, e = hyp(dx, dy) / (r + 0.5);
     if (e > 1) continue;
-    if (BAYER2[j & 3][i & 3] >= lv * 4 - (e > 0.7 ? 3 : 0)) continue;
+    if (BAYER3[j & 3][i & 3] >= lv * 4 - (e > 0.7 ? 3 : 0)) continue;
     const col = dx + dy < -r * 0.5 ? sm[0] : dx + dy > r * 0.6 ? sm[2] : sm[1], o = (j * S + i) * 4;
     d[o] = col[0];
     d[o + 1] = col[1];
@@ -2335,7 +2742,7 @@ function flashSprite(K, R, lv) {
   const S = 2 * R + 1, c = K.canvasOf(S, S), x = c.getContext("2d"), im = x.createImageData(S, S), d = im.data;
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const e = hyp(i - R, j - R) / (R + 0.5);
-    if (e > 1 || BAYER2[j & 3][i & 3] >= [16, 9, 4][lv] - (e > 0.6 ? 2 : 0)) continue;
+    if (e > 1 || BAYER3[j & 3][i & 3] >= [16, 9, 4][lv] - (e > 0.6 ? 2 : 0)) continue;
     const o = (j * S + i) * 4;
     d[o] = 255;
     d[o + 1] = 252;
@@ -2348,13 +2755,13 @@ function flashSprite(K, R, lv) {
 var PUFF_R = [2, 3, 4, 6, 8, 11];
 var CACHE = /* @__PURE__ */ new WeakMap();
 function createBlasts(K, onBlast) {
-  const C = K.envKey && CACHE.get(K.envKey) || { sets: /* @__PURE__ */ new Map(), puffs: /* @__PURE__ */ new Map(), flashes: /* @__PURE__ */ new Map(), queue: [], job: null };
-  if (K.envKey) CACHE.set(K.envKey, C);
+  const C2 = K.envKey && CACHE.get(K.envKey) || { sets: /* @__PURE__ */ new Map(), puffs: /* @__PURE__ */ new Map(), flashes: /* @__PURE__ */ new Map(), queue: [], job: null };
+  if (K.envKey) CACHE.set(K.envKey, C2);
   let list = [], puffs = [], frame = 0, lastPop = -99, lastRing = -99;
   const setOf = (flav, R, v) => {
     const k = flav + ":" + R + ":" + v;
-    let s = C.sets.get(k);
-    if (!s) C.sets.set(k, s = { flav, R, v, N: framesOf(R), frames: [] });
+    let s = C2.sets.get(k);
+    if (!s) C2.sets.set(k, s = { flav, R, v, N: framesOf(R), frames: [] });
     return s;
   };
   const frameOf = (s, f) => {
@@ -2367,14 +2774,14 @@ function createBlasts(K, onBlast) {
   };
   const puffOf = (flav, si, lv) => {
     const k = flav + si + ":" + lv;
-    let c = C.puffs.get(k);
-    if (!c) C.puffs.set(k, c = puffSprite(K, flav, PUFF_R[si], lv));
+    let c = C2.puffs.get(k);
+    if (!c) C2.puffs.set(k, c = puffSprite(K, flav, PUFF_R[si], lv));
     return c;
   };
   const flashOf = (R, lv) => {
     const k = R + ":" + lv;
-    let c = C.flashes.get(k);
-    if (!c) C.flashes.set(k, c = flashSprite(K, R, lv));
+    let c = C2.flashes.get(k);
+    if (!c) C2.flashes.set(k, c = flashSprite(K, R, lv));
     return c;
   };
   function want(flav, R) {
@@ -2382,33 +2789,33 @@ function createBlasts(K, onBlast) {
       const s = setOf(flav, R, v);
       if (!s.queued) {
         s.queued = true;
-        C.queue.push(s);
+        C2.queue.push(s);
       }
     }
   }
   function warm(budget) {
     while (budget > 0) {
-      if (!C.job) {
+      if (!C2.job) {
         let q = null, f = -1;
-        while (C.queue.length) {
-          q = C.queue[0];
+        while (C2.queue.length) {
+          q = C2.queue[0];
           f = -1;
           for (let i = 0; i < q.N; i++) if (!q.frames[i]) {
             f = i;
             break;
           }
           if (f >= 0) break;
-          C.queue.shift();
+          C2.queue.shift();
           q = null;
         }
         if (!q) return;
-        C.job = { q, f, p: painter(K, q.flav, q.R, q.v, f) };
+        C2.job = { q, f, p: painter(K, q.flav, q.R, q.v, f) };
       }
-      const j = C.job, S = 2 * j.q.R + 1, n = Math.max(1, Math.min(S, Math.ceil(budget / S)));
+      const j = C2.job, S = 2 * j.q.R + 1, n = Math.max(1, Math.min(S, Math.ceil(budget / S)));
       budget -= n * S;
       if (j.p.rows(n)) {
         if (!j.q.frames[j.f]) j.q.frames[j.f] = j.p.canvas;
-        C.job = null;
+        C2.job = null;
       }
     }
   }
@@ -2511,7 +2918,7 @@ function createBlasts(K, onBlast) {
   };
   const STRENGTH = { pop: 0.5, burst: 1, fuel: 1.6, string: 1.1, reactor: 2, crackle: 0.35, rupture: 1.4 };
   function add(recipe, x, y, o = {}) {
-    const R = snapR(o.R || 24), r = mulberry(o.seed ?? x * 73856093 ^ y * 19349663 ^ frame * 83492791 ^ list.length), flav = FLAVOURS[o.flav] ? o.flav : "fuel";
+    const R = snapR(o.R || 24), r = mulberry2(o.seed ?? x * 73856093 ^ y * 19349663 ^ frame * 83492791 ^ list.length), flav = FLAVOURS[o.flav] ? o.flav : "fuel";
     const B = { recipe, x: Math.round(x), y: Math.round(y), R, flav, smokeFlav: null, r, t: -(o.delay | 0), layer: o.layer || "in", dir: o.dir, balls: [], rings: [], tongues: [], sparks: [], smoke: 0, flash: 0, patch: 0, fired: false, quiet: !!o.quiet };
     (RECIPES[recipe] || RECIPES.burst)(B);
     B.smokeFlav = B.smokeFlav || flav;
@@ -2703,8 +3110,8 @@ function createBlasts(K, onBlast) {
 // src/fx.js
 var DT = 1 / 60;
 var TAU = Math.PI * 2;
-var BAYER3 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-var dith2 = (x, y) => (BAYER3[y & 3][x & 3] + 0.5) / 16;
+var BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+var dith3 = (x, y) => (BAYER4[y & 3][x & 3] + 0.5) / 16;
 var FIRE = ["#fffbe0", "#ffe27a", "#ffb030", "#f0701e", "#b8361a", "#5a1c14", "#2a1410"];
 var LEAK = { fuel: ["#d4e060", "#869238"], engine: ["#b8f4ff", "#3a9ad0"], reactor: ["#fff0a0", "#f0701e"] };
 var ACT_LIFE = { vent: 1.5, fire: 0.6, dark: 1, gun: 1.7 };
@@ -2767,7 +3174,7 @@ function cookOff(type) {
   return { recipe: "pop", flav: type === "reactor" ? "electric" : (ROOM_BLAST[type] || ["burst", "fuel"])[1], R: 8 };
 }
 function createFx(o = {}) {
-  const canvasOf = o.canvasOf || ((w, h) => new OffscreenCanvas(w, h)), rnd = mulberry(o.seed ?? 77);
+  const canvasOf = o.canvasOf || ((w, h) => new OffscreenCanvas(w, h)), rnd = mulberry2(o.seed ?? 77);
   let W = 400, H = 250, ox = 0, oy = 0, frame = 0, flash = 0, slugN = 0, popAt = -99, K = 1, beam = null, gunSide = 0, FB = new Int8Array(0);
   let parts = [], booms = [], rings = [], rays = [], stars = [], pending = [], acts = [], chunks = [], calls = [], shots = [];
   const kit = createBlasts({ envKey: canvasOf, canvasOf, emit() {
@@ -3177,7 +3584,7 @@ function createFx(o = {}) {
       for (let i = 0; i < len; i++) {
         const u = i / len, hw = Math.round((b.r - 1) * (1 - u * u)), x = x1 - i;
         for (let j = -hw; j <= hw; j++) {
-          const q = Math.abs(j) / (hw + 1) + u * 0.9 + (dith2(x, cy + j + frame) - 0.5) * 0.5;
+          const q = Math.abs(j) / (hw + 1) + u * 0.9 + (dith3(x, cy + j + frame) - 0.5) * 0.5;
           if (q > 1.25) continue;
           ctx.fillStyle = q < 0.3 ? "#f4feff" : q < 0.6 ? "#9eeaff" : q < 0.9 ? "#3ab4f0" : "#1c5cb0";
           ctx.fillRect(x, cy + j, 1, 1);
@@ -3201,39 +3608,60 @@ function createFx(o = {}) {
       ctx.save();
       ctx.translate(ox + t.x, oy + t.y);
       if (K !== 1) ctx.scale(K, K);
-      if (live) {
-        ctx.fillStyle = H6[0];
-        for (let i = 1; i <= len; i++) ctx.fillRect(Math.round(ca * i) - 1, Math.round(py + sa * i) - 1, 3, 3);
-        for (let i = 0; i <= len; i++) {
-          let col = kind === "beam" ? s.fac.accent[1] : kind === "missile" ? H6[2] : H6[4];
-          if (kind === "cannon" && i >= len - 1) col = H6[5];
-          else if (kind === "beam" && i === len) col = s.fac.accent[2];
-          else if (kind === "beam" && (i === 2 || i === 4)) col = H6[1];
-          else if (kind === "missile" && i === len) col = H6[4];
-          ctx.fillStyle = col;
-          ctx.fillRect(Math.round(ca * i), Math.round(py + sa * i), 1, 1);
+      const A3 = s.fac.accent, dot = (i, j, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(ca * i - sa * j), Math.round(py + sa * i + ca * j), 1, 1);
+      };
+      const bar = (i0, i1, j0, j1, lit, mid, dark) => {
+        for (let i = i0; i <= i1; i += 0.5) for (let j = j0 - 1; j <= j1 + 1; j += 0.5) dot(i, j, H6[0]);
+        for (let i = i0; i <= i1; i += 0.5) for (let j = j0; j <= j1; j += 0.5) dot(i, j, (up ? j <= j0 : j >= j1) ? lit : j0 === j1 ? lit : (up ? j >= j1 : j <= j0) ? dark : mid);
+      };
+      if (live && kind === "cannon") {
+        bar(2, 10, -1, -1, H6[5], H6[4], H6[2]);
+        bar(2, 10, 1, 1, H6[4], H6[3], H6[2]);
+        bar(9, 10, -2, 2, H6[5], H6[3], H6[1]);
+        dot(11, -1, "#06070c");
+        dot(11, 1, "#06070c");
+        bar(3, 4, -2, 2, H6[4], H6[3], H6[1]);
+      } else if (live && kind === "beam") {
+        bar(2, 7, -1, 1, A3[2], A3[1], A3[0]);
+        for (const i of [3, 5]) for (let j = -2; j <= 2; j++) dot(i, j, j === (up ? -2 : 2) ? H6[5] : H6[2]);
+        const on = ready && s.power;
+        dot(8, -1, on ? "#bff4ff" : H6[2]);
+        dot(8, 0, on ? "#ffffff" : H6[3]);
+        dot(8, 1, on ? "#7fe0ff" : H6[1]);
+        if (on && blink) dot(9, 0, "#7fe0ff");
+        dot(8, -2, H6[0]);
+        dot(8, 2, H6[0]);
+      } else if (live) {
+        bar(1, 7, -2, 2, H6[5], H6[3], H6[1]);
+        for (const j of [-1.5, 0, 1.5]) {
+          dot(8, j, "#06070c");
+          dot(7.5, j, ready ? "#e04a30" : H6[1]);
         }
+        for (let i = 2; i <= 6; i += 2) dot(i, up ? -2 : 2, A3[1]);
       }
-      ctx.fillStyle = H6[0];
-      ctx.fillRect(-4, -(up ? 3 : 0), 9, 4);
-      ctx.fillRect(-3, dy * 4, 7, 1);
-      ctx.fillStyle = live ? H6[3] : H6[1];
-      ctx.fillRect(-3, -(up ? 2 : 0), 7, 3);
-      ctx.fillStyle = live ? H6[5] : H6[2];
-      ctx.fillRect(-2, up ? -3 : 2, 5, 1);
+      const R = (x, a, w2, h2, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(x, up ? -a - h2 + 1 : a, w2, h2);
+      }, body = live ? H6[3] : H6[1];
+      R(-6, 0, 13, 2, H6[0]);
+      R(-5, 0, 11, 1, live ? H6[2] : H6[1]);
+      R(-5, 1, 11, 1, live ? H6[4] : H6[2]);
+      R(-4, 1, 9, 5, H6[0]);
+      R(-3, 2, 7, 3, body);
+      R(-3, up ? 4 : 2, 7, 1, live ? H6[5] : H6[2]);
+      R(-3, up ? 2 : 4, 7, 1, live ? H6[2] : H6[1]);
+      R(2, 2, 1, 3, live ? H6[2] : H6[1]);
+      R(-2, 3, 2, 1, live ? A3[1] : H6[1]);
       if (!live) {
-        ctx.fillStyle = "#0a0a0e";
-        ctx.fillRect(-1, dy, 3, 2);
+        R(-1, 2, 3, 2, "#0a0a0e");
         ctx.fillStyle = H6[1];
-        ctx.fillRect(1, py, 3, 1);
-        ctx.fillRect(4, py + 1, 2, 1);
+        ctx.fillRect(1, py, 4, 1);
+        ctx.fillRect(5, py + 1, 2, 1);
+        ctx.fillRect(7, py + 2, 1, 1);
       } else {
-        ctx.fillStyle = H6[5];
-        ctx.fillRect(0, py, 1, 1);
-        if (ready && blink && !s.power) {
-          ctx.fillStyle = "#ff5a48";
-          ctx.fillRect(0, py, 1, 1);
-        }
+        R(0, 3, 1, 1, ready ? s.power ? "#5fe08a" : blink ? "#ff5a48" : H6[0] : H6[0]);
       }
       ctx.restore();
     }
@@ -3276,7 +3704,7 @@ function createFx(o = {}) {
       } else {
         const z = 1 + (u * 4 | 0);
         ctx.fillStyle = u < 0.3 ? "#3a3438" : u < 0.65 ? "#26242a" : "#17161c";
-        for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) if (dith2(x + a, y + b) > u * 0.9) ctx.fillRect(x + a, y + b, 1, 1);
+        for (let a = 0; a < z; a++) for (let b = 0; b < z; b++) if (dith3(x + a, y + b) > u * 0.9) ctx.fillRect(x + a, y + b, 1, 1);
       }
     }
   }
@@ -3308,7 +3736,7 @@ function createFx(o = {}) {
     for (const b of booms) {
       const u = b.t / b.life, R = Math.max(1, b.r * (1 - (1 - u) ** 3)), cx = Math.round(b.x), cy = Math.round(b.y), Ri = Math.ceil(R), S = Ri * 2 + 1, lv = FB.length >= S * S ? FB : FB = new Int8Array(S * S * 2);
       for (let y = -Ri; y <= Ri; y++) for (let x = -Ri; x <= Ri; x++) {
-        const d = Math.hypot(x, y) / R, k = d > 1 ? 9 : u * 7.5 - 1.2 + (1 - d) * (u > 0.45 ? 2.6 : -1.5) + d * 1.6 + (dith2(cx + x, cy + y) - 0.5) * 1.6;
+        const d = Math.hypot(x, y) / R, k = d > 1 ? 9 : u * 7.5 - 1.2 + (1 - d) * (u > 0.45 ? 2.6 : -1.5) + d * 1.6 + (dith3(cx + x, cy + y) - 0.5) * 1.6;
         lv[(y + Ri) * S + x + Ri] = k >= 6.5 ? -1 : k < 0 ? 0 : k | 0;
       }
       for (let c = 0; c < 7; c++) {
@@ -3330,7 +3758,7 @@ function createFx(o = {}) {
       ctx.fillStyle = u < 0.25 ? "#ffffff" : u < 0.5 ? "#ffe27a" : u < 0.75 ? "#f0701e" : "#7a2a1a";
       for (let k = 0; k < n; k++) {
         const a = k / n * TAU, x = Math.round(cx + Math.cos(a) * R), y = Math.round(cy + Math.sin(a) * R * 0.8);
-        if (dith2(x, y) > u * 1.1 - 0.1) ctx.fillRect(x, y, 1, 1);
+        if (dith3(x, y) > u * 1.1 - 0.1) ctx.fillRect(x, y, 1, 1);
       }
     }
     for (const q of rays) {
@@ -3508,7 +3936,7 @@ export {
   ignite,
   land,
   makeView,
-  mulberry,
+  mulberry2 as mulberry,
   paint,
   paintId,
   peel,

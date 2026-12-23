@@ -1,7 +1,7 @@
-// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|damage|frame|cutaway|aspects|big] [zoom] [names...]
+// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|damage|frame|inside|cutaway|aspects|big] [zoom] [names...]
 import fs from "node:fs";
 import { createCanvas } from "canvas";
-import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, project, makeView } from "../src/index.js";
+import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, peel, project, makeView } from "../src/index.js";
 
 const [out = "out/sheet.png", what = "types", zoomArg] = process.argv.slice(2), Z = +zoomArg || 2, GAP = 12, BG = "#0b0e14";
 const cells = []; // { s, label }
@@ -15,6 +15,7 @@ if (what === "big") for (const h of process.argv.slice(5).length ? process.argv.
 const cutaway = (s) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const u = (x / s.w - 0.55) / 0.33, v = (y / s.h - 0.55) / 0.36; if (u * u + v * v < 1) { const p = y * s.w + x; s.plate[p] = 0; s.inner[p] = 0; } } paint(s, 0, 0, s.w, s.h); return s; };
 const cooled = (s) => { for (let i = 0; i < 40; i++) cool(s); paint(s, 0, 0, s.w, s.h); return s; };
 if (what === "cutaway") for (const t of process.argv.slice(5).length ? process.argv.slice(5) : ["shuttle", "corvette", "freighter", "cruiser"]) cells.push({ s: cutaway(buildShip(HULLS[t] ? { hull: t, seed: 3, scale: 2 } : { type: t, seed: 3, scale: 2 })), label: t + " x2, plating and rooms cut away" });
+if (what === "inside") for (const t of process.argv.slice(5).length ? process.argv.slice(5) : ["corvette", "freighter"]) for (const lv of [0, 1, 2]) { const o = HULLS[t] ? { hull: t } : { type: t }, sc = +process.env.SCALE || 2, sd = +process.env.SEED || 3; cells.push({ s: peel(buildShip({ ...o, seed: sd, scale: sc }), lv), label: t + " seed " + sd + " x" + sc + ["", ", plates off", ", frame"][lv] }); }
 if (what === "damage" || what === "frame") for (const t of what === "frame" ? ["shuttle", "corvette", "cruiser"] : Object.keys(TYPES)) cells.push({ s: holed(buildShip({ type: t, seed: 3, scale: what === "frame" ? 2 : 1 })), label: t + " holed" });
 
 if (what === "aspects") for (const t of ["corvette", "takoma"]) for (const A of [90, 60, 30, 0, -30, -60, -90, 180]) { const s = buildShip(HULLS[t] ? { hull: t, seed: 3 } : { type: t, seed: 3 }), v = project(s, A); cells.push({ s: { w: v.W, h: v.h, img: v.data }, label: t + " " + A + " deg" }); }

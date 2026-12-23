@@ -11,6 +11,7 @@
 import { prepEnds } from "./view.js";
 import * as U from "./universe.mjs";
 import { CUTS } from "./cuts.js";
+import { dress } from "./inside.js";
 export function mulberry(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y, s = 0) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -334,7 +335,8 @@ export function buildShip(opt = {}) {
   paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A); if (sp.car) carTrim(s, part, P, gl, topY, bot0, A, BELL);
   if (mastTop) { const p = P(mastTop[0], mastTop[1]); put(s.pc, p, [255, 70, 50]); s.flag[p] = 3; }
   // ----- the inside: frames and decks, then each room's machinery -----
-  const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb), WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1.0, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
+  // her steel takes a little of her paint: primer in her own colours, so a stripped pirate is not a stripped corp ship
+  const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb).map((c, i) => { const hc = H[Math.min(6, i + 1)]; return [Math.round(c[0] * 0.72 + hc[0] * 0.28), Math.round(c[1] * 0.72 + hc[1] * 0.28), Math.round(c[2] * 0.72 + hc[2] * 0.28)]; }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb), WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1.0, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
   // The frame, seen where the plating and the room are shot away: web ribs that follow her outline, lit on one face, with
   // knees where they meet the skin and the decks; deep deck beams with lightening holes; a truss of braces across each bay;
   // bulkheads with round access holes; pipe runs under every deck; a keel. Hit points: keel, beams, bulkheads 4, ribs 3, the rest 2.
@@ -357,23 +359,27 @@ export function buildShip(opt = {}) {
     const BW = 2 * k + 1, inL = r && r.x0 > BELL + 2 && x - r.x0 < BW, inR = r && x > r.x1 - BW && r.x1 < w - 3; // a bulkhead: a web of plate either side of the wall, a round hole through it
     if (inL || inR) { const hx = inL ? r.x0 - 0.5 : r.x1 + 0.5, hy = Math.round(Math.max(ya + 3 * k, yb - 5 * k)), d = Math.hypot(x + 0.5 - hx, y + 0.5 - hy), R = 1.6 * k + 1;
       if (d < R) return null; if (d < R + 1) return [4, y + 0.5 < hy ? FR[1] : FR[4]]; return [4, (inL ? x === r.x0 + BW - 1 : x === r.x1 - BW + 1) ? FR[1] : x === r.x0 ? FR[3] : FR[2]]; }
-    if (ribX[x] >= 0) return [3, rw > 1 && ribX[x] === 0 ? FR[3] : FR[2]];
+    if (ribX[x] >= 0) return [3, (y - ya) % (4 * k) === 2 * k ? FR[4] : rw > 1 && ribX[x] === 0 ? FR[3] : FR[2]]; // a rib, riveted up its face
+    const midY = Math.round((ya + yb) / 2); if (yb - ya > 14 * k && (y === midY || (k > 1 && y === midY + 1))) return [2, y === midY ? FR[3] : FR[1]]; // a stringer along the middle of a tall bay
     const nr = nearRib(x), ne = Math.min(dTop, dBot); if (nr + ne < KNEE) return [3, FR[2]]; // a knee
     if (dTop >= beamH + k && dTop < beamH + 2 * k && (band > 0 || dTop > 2 * k)) { const q = (x * 3 + band * 7) % (13 * k); return [2, q < k ? FR[4] : dTop === beamH + k ? PIPE[2] : PIPE[1]]; } // a pipe run, clamped to the frame
     const rx = Math.max(BELL, RX[x]), bay = ribOf[rx], u = (x - rx) / RIB, v = (y - ya) / Math.max(1, yb - ya);
     if (hash(bay, band, seed + 11) < 0.25) return null; // an open bay
-    const dd = Math.abs((bay + band) & 1 ? u - v : u - (1 - v)) * Math.min(RIB, yb - ya);
-    return dd < 0.5 * k + 0.2 ? [2, FR[1]] : null; // a brace
+    const span = Math.min(RIB, yb - ya), d1 = Math.abs(u - v) * span, d2 = Math.abs(u - (1 - v)) * span, cross = hash(bay, band, seed + 23) < 0.3, dd = cross ? Math.min(d1, d2) : (bay + band) & 1 ? d1 : d2; // one brace across the bay, or two crossed
+    if (cross && Math.hypot((u - 0.5) * RIB, (v - 0.5) * (yb - ya)) < 1.2 * k) return [3, FR[4]]; // the plate where they cross
+    return dd < 0.5 * k + 0.2 ? [2, dd < 0.25 ? FR[2] : FR[1]] : null; // a brace
   };
+  const skin = new Uint8Array(n);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const p = P(x, y); if (!part[p]) continue;
     const wall = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || edge(x - 2, y) || edge(x + 2, y) || edge(x, y - 2) || edge(x, y + 2), r = s.rooms[s.room[p]];
     let c = ST[1]; if (x % 6 === 0) c = ST[2]; if ((y + (x >> 1)) % 8 === 0 && x % 6 > 2) c = ST[0];
     if (r && (x === r.x0 || x === r.x1)) c = ST[3]; if (deckY.includes(y)) c = ST[4]; else if (deckY.includes(y - 1)) c = ST[2];
     if (r && c !== ST[4] && c !== ST[3]) { const t = WALL[r.type], up = 1 + 0.35 * (1 - (y - r.y0) / Math.max(1, r.y1 - r.y0)); c = [Math.min(255, c[0] * t[0] * up), Math.min(255, c[1] * t[1] * up), Math.min(255, c[2] * t[2] * up)]; }
     if (wall) c = ST[3]; if (part[p] === 4) c = ST[(x & 1) + 1];
+    if (wall || part[p] > 2 || deckY.includes(y)) skin[p] = 1; // her skin and her decks: the rooms are dressed inside them (inside.js)
     put(s.ic, p, c); s.inner[p] = part[p] === 3 || part[p] === 5 ? 1 : 2;
     if (part[p] === 1 || part[p] === 2) { const f = frameAt(x, y, r); if (f) { s.frame[p] = f[0]; put(s.fc, p, f[1]); } } }
-  for (const r of s.rooms) if (r) furnish(s, r, part, rnd);
+  dress(s, { part, k, seed, skin, bell: BELL, guns: sp.guns.map((g) => g[2]) });
   for (let p = 0; p < n; p++) if (part[p]) { s.solid++; const r = s.room[p]; if (r) { s.rooms[r].total++; s.rooms[r].left++; } }
   s.solid0 = s.solid;
   // ----- the guns -----
@@ -526,35 +532,6 @@ function paintHatch(s, d, H, A) {
 }
 
 /** A room's machinery, drawn into the inside layer. Machinery takes more breaking than bare frames. */
-function furnish(s, r, part, rnd) {
-  const w = s.w, x0 = Math.max(r.x0, s.bell) + 2, x1 = r.x1 - 2; let y0 = r.y0, y1 = r.y1; const cxm = (x0 + x1) >> 1;
-  while (y0 < y1 && !part[y0 * w + cxm]) y0++; while (y1 > y0 && !part[y1 * w + cxm]) y1--; y0 += 3; y1 -= 3;
-  const rw = x1 - x0 + 1, rh = y1 - y0 + 1; if (rw < 5 || rh < 4) return;
-  const px = (x, y, hex, hp = 3) => { x |= 0; y |= 0; if (x < x0 || x > x1 || y < y0 || y > y1) return; const p = y * w + x; if (!part[p] || part[p] === 3) return; const c = rgb(hex); s.ic[p * 3] = c[0]; s.ic[p * 3 + 1] = c[1]; s.ic[p * 3 + 2] = c[2]; s.inner[p] = hp; };
-  const box = (x, y, bw, bh, cols) => { for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) px(x + i, y + j, j === 0 ? cols[2] : i === bw - 1 || j === bh - 1 ? cols[0] : cols[1]); };
-  if (r.type === "reactor") { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, R = Math.min(rw, rh) * 0.42;
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const d = Math.hypot(x - cx, y - cy) / R; if (d < 0.38) px(x, y, "#fffbe0", 5); else if (d < 0.62) px(x, y, "#ffd24a", 5); else if (d < 0.84) px(x, y, dith(x, y) < 0.5 ? "#f0701e" : "#ff9a30", 4); else if (d < 1.02) px(x, y, "#4a5266", 4); else if (d < 1.14) px(x, y, "#262a36", 4); }
-    for (let x = x0; x <= x1; x++) if (Math.abs(x - cx) > R * 1.14) { px(x, cy - 1, "#3c6a7a"); px(x, cy, "#7fe0ff"); px(x, cy + 1, "#3c6a7a"); }
-    for (let y = y0; y <= y1; y++) if (Math.abs(y - cy) > R * 1.14) { px(cx - 1, y, "#3a4050"); px(cx, y, "#5a6278"); }
-  } else if (r.type === "engine") { const rows = Math.max(1, (rh / 8) | 0);
-    for (let k = 0; k < rows; k++) { const cy = y0 + ((k + 0.5) * rh) / rows; for (let x = x0; x <= x1; x++) for (let j = -2; j <= 2; j++) px(x, cy + j, (x - x0) % 5 === 0 ? "#1c2230" : j === -2 ? "#8494b0" : j === 2 ? "#2a3244" : j === -1 ? "#5c6a84" : "#434e66");
-      for (let x = x0; x <= x1; x++) px(x, cy + 3, x % 3 ? "#4fd8ff" : "#b8f4ff"); }
-  } else if (r.type === "bridge") {
-    for (let x = x0 + 1; x < x1 - 3; x += 5) { box(x, y1 - 3, 4, 3, ["#1a1e2a", "#343c50", "#5a6480"]); px(x + 1, y1 - 3, ["#5fe08a", "#ffb030", "#ff5a48", "#7fe0ff"][(rnd() * 4) | 0]); px(x + 2, y1 - 3, ["#5fe08a", "#ffb030"][(rnd() * 2) | 0]); }
-    for (let x = x0 + 2; x < x1 - 1 && rh > 8; x++) for (let j = 0; j < Math.min(4, rh - 7); j++) px(x, y0 + 1 + j, (x + j) % 7 === 0 ? "#bff4ff" : j === 0 ? "#3a8aa8" : "#1e5a78");
-  } else if (r.type === "weapons") {
-    for (let x = x0 + 1; x < x0 + rw * 0.55; x += 2) for (let y = y0 + 1; y < y1; y += 3) { px(x, y, "#f0cc50"); px(x, y + 1, "#a8842c"); }
-    box(x0 + ((rw * 0.6) | 0), y0 + ((rh * 0.25) | 0), Math.max(3, (rw * 0.36) | 0), Math.max(3, (rh * 0.5) | 0), ["#20242e", "#4a5262", "#7a8498"]);
-  } else if (r.type === "fuel") { const tanks = rw > 16 ? 2 : 1, tw = ((rw - 1) / tanks) | 0;
-    for (let k = 0; k < tanks; k++) { const a = x0 + k * tw + 1, b = a + tw - 3; for (let y = y0; y <= y1; y++) for (let x = a; x <= b; x++) { if ((x === a || x === b) && (y === y0 || y === y1)) continue; const v = (x - a) / Math.max(1, b - a);
-      px(x, y, y - y0 < 3 && ((x + y) & 3) < 2 ? (((x + y) & 3) === 0 ? "#f0cc30" : "#18180c") : v < 0.2 ? "#b4c050" : v < 0.6 ? "#869238" : "#565e22", 2); } }
-  } else if (r.type === "cargo") { let x = x0; const cols = [["#3a2a16", "#8a6434", "#c09454"], ["#33240f", "#6e5026", "#a47a40"], ["#123c3a", "#2e7a74", "#6ec4b8"], ["#3a1a14", "#8a3c28", "#c86a48"]];
-    while (x < x1 - 2) { const bw = 4 + ((rnd() * 4) | 0); let y = y1; while (y > y0 + 3) { const bh = 3 + ((rnd() * 3) | 0); if (rnd() < 0.86) { box(x, y - bh + 1, Math.min(bw, x1 - x + 1), bh, cols[(rnd() * cols.length) | 0]); for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const p = (y - bh + 1 + j) * w + x + i; if (x + i <= x1 && part[p]) s.flag[p] |= 8; } } y -= bh; if (rnd() < 0.25) break; } x += bw + 1; }
-  } else if (r.type === "crew") {
-    for (let x = x0 + 1; x < x1 - 4; x += 7) { for (let y = y0 + 2; y < y1; y += 3) { for (let i = 0; i < 5; i++) px(x + i, y, i === 0 ? "#c8c0d0" : "#6a5a7a", 2); } px(x + 5, y0, "#ffd98a", 2); }
-  }
-}
-
 // ---------- what the ship looks like right now ----------
 const HOTC = [[138, 42, 20], [240, 112, 30], [255, 192, 64], [255, 246, 200]];
 /** Recompute the picture for a rectangle of the ship (x1, y1 not included). */

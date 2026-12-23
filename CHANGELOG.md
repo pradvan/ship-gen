@@ -3,6 +3,22 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.6.0 (2026-12-23)
+
+- **Her inside is drawn as rooms you could stand in** (`src/inside.js`). With her plating off, each room is a small
+  lit scene: a panelled wall with a dado, lamps that throw a stippled pool of light, bulkheads with doorways, and
+  what the room is for standing on its deck. Bunks with their blankets, lockers and a mess table; bridge stations, a
+  captain's chair and a chart on the wall; shells, missiles or beam cells by the guns she mounts; crates and drums;
+  fuel in standing tanks, lying tanks or spheres; a reactor as a ringed core, a column of plasma or a pair; turbines
+  or one drive block.
+- **Seeded, room by room.** Every room rolls its own dice from the ship's seed, so the same seed furnishes the same
+  ship at either scale and another seed furnishes another.
+- **Her frame** takes a little of her paint as primer, and gains rivets up the ribs, a stringer along tall bays and
+  crossed braces with a plate where they meet.
+- **Her guns** (`createFx`) sit in a housing on a barbette with a ready lamp, and each kind is its own weapon: a
+  twin cannon with muzzle brakes, a beam emitter with a lit lens, a box of missile tubes.
+- Pictures of a ship with plating off or shot open change. Her outside, her rooms and her hit points do not.
+
 ## 0.5.0 (2026-12-23)
 
 - **Look inside her: `peel(ship, level)`.** 1 leaves her plating out of the picture, so you see her rooms and

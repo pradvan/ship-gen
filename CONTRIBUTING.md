@@ -15,6 +15,8 @@ npm run showcase     # redraw the README pictures in docs/
 
 - `src/ship.js` builds a ship (`buildShip`) and hits her (`punch`, `strip`, `blast`, `shed`, `tickRooms`). It holds
   the tables: `TYPES`, `HULLS`, `FACTIONS`, `GLASS`, `ROOMS`.
+- `src/inside.js` dresses her rooms: what you see with her plating off. A new piece of furniture goes in `make`;
+  roll its dice in `D` before anything is measured, so it comes out the same at both scales.
 - `src/damage.js` is the rule book on top of those: what a round does (`land`, `strike`), what a dying room does
   (`stepDamage`, `blowRoom`), the reactor's end (`breach`), and the weapon tables `ROUNDS` and `HITS`.
 - `src/fx.js` is what it looks like (`createFx`): sparks, debris, fire, smoke, fireballs, pieces tumbling away. It is

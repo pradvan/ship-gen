@@ -234,16 +234,24 @@ export function createFx(o = {}) {
       const want = (up ? -0.6 : 0.6) + Math.sin((frame / 60) * 0.3 + st.ph) * 0.3; if (live) { const d = want - st.ang; st.ang += d > 0.035 ? 0.035 : d < -0.035 ? -0.035 : d; }
       const ca = Math.cos(st.ang), sa = Math.sin(st.ang);
       ctx.save(); ctx.translate(ox + t.x, oy + t.y); if (K !== 1) ctx.scale(K, K);
-      if (live) { // the barrel, on its pivot
-        ctx.fillStyle = H6[0]; for (let i = 1; i <= len; i++) ctx.fillRect(Math.round(ca * i) - 1, Math.round(py + sa * i) - 1, 3, 3);
-        for (let i = 0; i <= len; i++) { let col = kind === "beam" ? s.fac.accent[1] : kind === "missile" ? H6[2] : H6[4];
-          if (kind === "cannon" && i >= len - 1) col = H6[5]; else if (kind === "beam" && i === len) col = s.fac.accent[2]; else if (kind === "beam" && (i === 2 || i === 4)) col = H6[1]; else if (kind === "missile" && i === len) col = H6[4];
-          ctx.fillStyle = col; ctx.fillRect(Math.round(ca * i), Math.round(py + sa * i), 1, 1); }
+      const A3 = s.fac.accent, dot = (i, j, col) => { ctx.fillStyle = col; ctx.fillRect(Math.round(ca * i - sa * j), Math.round(py + sa * i + ca * j), 1, 1); };
+      /** A bar along her aim from i0 to i1, j0..j1 across it: dark round the outside, lit on the side the light falls. */
+      const bar = (i0, i1, j0, j1, lit, mid, dark) => { for (let i = i0; i <= i1; i += 0.5) for (let j = j0 - 1; j <= j1 + 1; j += 0.5) dot(i, j, H6[0]); for (let i = i0; i <= i1; i += 0.5) for (let j = j0; j <= j1; j += 0.5) dot(i, j, (up ? j <= j0 : j >= j1) ? lit : j0 === j1 ? lit : (up ? j >= j1 : j <= j0) ? dark : mid); };
+      if (live && kind === "cannon") { // two barrels side by side, a brake on each muzzle
+        bar(2, 10, -1, -1, H6[5], H6[4], H6[2]); bar(2, 10, 1, 1, H6[4], H6[3], H6[2]); bar(9, 10, -2, 2, H6[5], H6[3], H6[1]); dot(11, -1, "#06070c"); dot(11, 1, "#06070c"); bar(3, 4, -2, 2, H6[4], H6[3], H6[1]);
+      } else if (live && kind === "beam") { // an emitter: coils round a short barrel, a lens that is lit while she has power
+        bar(2, 7, -1, 1, A3[2], A3[1], A3[0]); for (const i of [3, 5]) for (let j = -2; j <= 2; j++) dot(i, j, j === (up ? -2 : 2) ? H6[5] : H6[2]);
+        const on = ready && s.power; dot(8, -1, on ? "#bff4ff" : H6[2]); dot(8, 0, on ? "#ffffff" : H6[3]); dot(8, 1, on ? "#7fe0ff" : H6[1]); if (on && blink) dot(9, 0, "#7fe0ff"); dot(8, -2, H6[0]); dot(8, 2, H6[0]);
+      } else if (live) { // a box of tubes, the warheads showing
+        bar(1, 7, -2, 2, H6[5], H6[3], H6[1]); for (const j of [-1.5, 0, 1.5]) { dot(8, j, "#06070c"); dot(7.5, j, ready ? "#e04a30" : H6[1]); } for (let i = 2; i <= 6; i += 2) dot(i, up ? -2 : 2, A3[1]);
       }
-      ctx.fillStyle = H6[0]; ctx.fillRect(-4, -(up ? 3 : 0), 9, 4); ctx.fillRect(-3, dy * 4, 7, 1); // the mount, over the root of the barrel
-      ctx.fillStyle = live ? H6[3] : H6[1]; ctx.fillRect(-3, -(up ? 2 : 0), 7, 3); ctx.fillStyle = live ? H6[5] : H6[2]; ctx.fillRect(-2, up ? -3 : 2, 5, 1);
-      if (!live) { ctx.fillStyle = "#0a0a0e"; ctx.fillRect(-1, dy, 3, 2); ctx.fillStyle = H6[1]; ctx.fillRect(1, py, 3, 1); ctx.fillRect(4, py + 1, 2, 1); } // a wrecked gun: the barrel hangs
-      else { ctx.fillStyle = H6[5]; ctx.fillRect(0, py, 1, 1); if (ready && blink && !s.power) { ctx.fillStyle = "#ff5a48"; ctx.fillRect(0, py, 1, 1); } }
+      // the housing on its barbette, over the root of the weapon
+      const R = (x, a, w2, h2, col) => { ctx.fillStyle = col; ctx.fillRect(x, up ? -a - h2 + 1 : a, w2, h2); }, body = live ? H6[3] : H6[1];
+      R(-6, 0, 13, 2, H6[0]); R(-5, 0, 11, 1, live ? H6[2] : H6[1]); R(-5, 1, 11, 1, live ? H6[4] : H6[2]); // the barbette: a ring on her skin
+      R(-4, 1, 9, 5, H6[0]); R(-3, 2, 7, 3, body); R(-3, up ? 4 : 2, 7, 1, live ? H6[5] : H6[2]); R(-3, up ? 2 : 4, 7, 1, live ? H6[2] : H6[1]); R(2, 2, 1, 3, live ? H6[2] : H6[1]); // the housing: lit on top, a seam down its face
+      R(-2, 3, 2, 1, live ? A3[1] : H6[1]); // her side's mark
+      if (!live) { R(-1, 2, 3, 2, "#0a0a0e"); ctx.fillStyle = H6[1]; ctx.fillRect(1, py, 4, 1); ctx.fillRect(5, py + 1, 2, 1); ctx.fillRect(7, py + 2, 1, 1); } // a wrecked gun: a hole in the housing, the barrel hangs
+      else { R(0, 3, 1, 1, ready ? (s.power ? "#5fe08a" : blink ? "#ff5a48" : H6[0]) : H6[0]); } // her ready lamp: green, red with the power out
       ctx.restore();
     }
   }

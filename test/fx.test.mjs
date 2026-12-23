@@ -76,3 +76,13 @@ test("peel(): her plating, then her rooms, left out of the picture, and she is n
   peel(s, 0); assert.notEqual(Buffer.from(s.img).toString("hex"), whole, "and the hole is there when her plating is back");
   const t = buildShip({ type: "corvette", seed: 3 }); peel(t, 2); peel(t, 0); assert.equal(Buffer.from(t.img).toString("hex"), whole, "a look leaves no mark");
 });
+
+test("her inside is seeded: the same seed furnishes the same rooms, another seed other rooms, and every room has something in it", () => {
+  const sig = (s, r) => { let h = 0; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const p = (y * s.w + x) * 3; h = (Math.imul(h, 31) + s.ic[p] * 7 + s.ic[p + 1] * 3 + s.ic[p + 2]) | 0; } return h; };
+  const a = buildShip({ type: "cruiser", seed: 3 }), b = buildShip({ type: "cruiser", seed: 3 }); assert.deepEqual(a.ic, b.ic);
+  const seen = {}; for (let seed = 1; seed <= 8; seed++) { const s = buildShip({ type: "cruiser", seed }); for (const r of s.rooms) if (r) (seen[r.type] ||= new Set()).add(sig(s, r)); }
+  for (const type of ["crew", "cargo", "fuel", "reactor", "bridge", "weapons"]) assert.ok(seen[type].size >= 4, `${type}: ${seen[type].size} different rooms in 8 seeds`);
+  for (const type of ["shuttle", "corvette", "freighter", "cruiser"]) for (const scale of [1, 2]) { const s = buildShip({ type, seed: 3, scale });
+    for (const r of s.rooms) { if (!r) continue; let strong = 0, n = 0; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const p = y * s.w + x; if (s.room[p] !== r.id) continue; n++; if (s.inner[p] >= 3) strong++; assert.ok(s.inner[p] > 0, "no hole in a whole ship"); }
+      if (n > 300 * scale * scale && r.type !== "fuel") assert.ok(strong > n * 0.03, `${type} x${scale} ${r.type}: furnished (${strong} of ${n})`); } }
+});
