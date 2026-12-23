@@ -57,3 +57,28 @@ test("views: a ground vehicle from above and from her ends, the same vehicle in 
   assert.throws(() => buildVehicle("van", { view: "under" }), /no view/);
   assert.ok(buildVehicle("shuttle", { seed: 2, view: "top" }).rooms.length > 2, "a flying one is the ship she is, side on, whatever view is asked");
 });
+
+test("wear: clean, worn, wrecked, in every view; and the glow layer a night scene lights", async () => {
+  const { VEHICLE_VIEWS, WEAR, GLOW, glowImage, buildShip, tickRooms } = await import("../src/index.js");
+  assert.deepEqual(WEAR, ["clean", "worn", "wrecked"]); assert.deepEqual(GLOW, { head: 1, tail: 2, pad: 3 });
+  const alpha = (s) => { let n = 0; for (let i = 3; i < s.img.length; i += 4) if (s.img[i]) n++; return n; }, lit = (s) => { let n = 0; for (let p = 0; p < s.glow.length; p++) if (s.glow[p]) n++; return n; }, gone = (s) => { let n = 0; for (let p = 0; p < s.plate.length; p++) if (s.plate0[p] && !s.plate[p]) n++; return n; };
+  for (const id of IDS) for (const tech of [1, 2]) for (const scale of [1, 2]) for (const view of VEHICLE_VIEWS) { const o = { seed: 6, tech, scale, view }, tag = id + " tech " + tech + " x" + scale + " " + view;
+    const clean = buildVehicle(id, o), worn = buildVehicle(id, { ...o, wear: 1 }), wreck = buildVehicle(id, { ...o, wear: 2 });
+    assert.deepEqual(buildVehicle(id, { ...o, wear: 0 }).img, clean.img, tag + ": clean is the default"); assert.deepEqual([clean.wear, worn.wear, wreck.wear], [0, 1, 2]);
+    assert.deepEqual(buildVehicle(id, { ...o, wear: 1 }).img, worn.img, tag + " worn is seeded"); assert.deepEqual(buildVehicle(id, { ...o, wear: 2 }).img, wreck.img, tag + " wrecked is seeded");
+    assert.notDeepEqual(worn.img, clean.img, tag); assert.notDeepEqual(wreck.img, worn.img, tag);
+    // worn: the same shape and every lamp, still running, nothing missing
+    assert.equal(alpha(worn), alpha(clean), tag + " worn keeps her shape"); assert.equal(lit(worn), lit(clean), tag + " worn keeps her lamps"); assert.equal(gone(worn), 0, tag); assert.ok(worn.power && canMove(worn), tag + " worn still runs");
+    let soot = 0; for (let p = 0; p < worn.sc.length; p++) if (worn.sc[p]) soot++; if (view !== "top") assert.ok(soot > 0, tag + " worn carries road dirt");
+    // wrecked: panels gone, no light anywhere, no power, and she does not move
+    assert.ok(gone(wreck) >= 4 * scale * scale, tag + " wrecked has lost panels: " + gone(wreck)); assert.equal(lit(wreck), 0, tag + " a wreck has no glow");
+    for (let p = 0; p < wreck.flag.length; p++) { const f = wreck.flag[p] & 7; assert.ok(f === 0 || f === 4 || !wreck.plate[p] || !wreck.power, tag + " nothing lit on a wreck"); }
+    assert.ok(!wreck.power && !canMove(wreck), tag + " a wreck has no power"); tickRooms(wreck, 0.1, mulberry(1)); assert.ok(!wreck.power, tag + " and stays dead");
+    assert.equal(alpha(glowImage(wreck)), 0, tag); assert.equal(alpha(glowImage(clean)), lit(clean), tag + " the glow picture is her lit lamps and pads");
+    if (view === "side" && tech === 1) assert.equal(wreck.foot, clean.foot - scale, tag + " sits lower, on flat tyres");
+    if (view === "side" && tech === 2) { let pad = 0; for (let p = 0; p < clean.glow.length; p++) if (clean.glow[p] === GLOW.pad) pad++; assert.ok(pad > 0, tag + " clean pads glow"); } }
+  // the glow picture of a lamp is its own colour, and any ship has one: her windows, her engines, her mast lamp
+  const v = buildVehicle("groundcar", { seed: 6, view: "back" }), g = glowImage(v); for (let p = 0; p < v.glow.length; p++) if (v.glow[p] === GLOW.tail) assert.deepEqual([g.img[p * 4], g.img[p * 4 + 1], g.img[p * 4 + 2], g.img[p * 4 + 3]], [255, 64, 48, 255]);
+  const c = buildShip({ type: "corvette", seed: 3 }); assert.ok(alpha(glowImage(c)) > 20); c.power = false; assert.equal(alpha(glowImage(c)), 0, "no power, no glow");
+  assert.equal(buildVehicle("van", { seed: 6, wear: 9 }).wear, 2, "wear is held to 0..2");
+});

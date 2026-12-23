@@ -39,6 +39,7 @@ var ShipGen = (() => {
     FIRE_CHANCE: () => FIRE_CHANCE,
     FIXTURES: () => FIXTURES,
     GLASS: () => GLASS2,
+    GLOW: () => GLOW,
     GROUND: () => GROUND,
     GUN_HIT: () => GUN_HIT,
     HITS: () => HITS,
@@ -65,6 +66,7 @@ var ShipGen = (() => {
     UNIVERSE_VERSION: () => VERSION,
     VEHICLES: () => VEHICLES,
     VEHICLE_VIEWS: () => VEHICLE_VIEWS,
+    WEAR: () => WEAR,
     addressOf: () => addressOf,
     anyWorks: () => anyWorks,
     blast: () => blast,
@@ -86,6 +88,7 @@ var ShipGen = (() => {
     entryOf: () => entryOf,
     factionId: () => factionId,
     factionOf: () => factionOf,
+    glowImage: () => glowImage,
     hitTurrets: () => hitTurrets,
     hullLeft: () => hullLeft,
     ignite: () => ignite,
@@ -429,12 +432,12 @@ var ShipGen = (() => {
     const id = paintId(type, side);
     if (!id) return null;
     const rgb4 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const mix = (a, b, t) => "#" + rgb4(a).map((v, i) => Math.round(v + (rgb4(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+    const mix2 = (a, b, t) => "#" + rgb4(a).map((v, i) => Math.round(v + (rgb4(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
     const p = SHIP_PAINT[id], tint = TYPE_COCKPITS[type].tint, walls = SHIP_PAINT[LIVERIES[id] ? LIVERIES[id].base : id].plating;
-    const d = walls.map((c) => tint ? mix(c, mix(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
+    const d = walls.map((c) => tint ? mix2(c, mix2(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
     return {
-      hull: [mix(d[0], "#000000", 0.45), d[0], mix(d[0], d[1], 0.5), d[1], mix(d[1], d[2], 0.5), d[2], mix(d[2], d[3], 0.6)],
-      frame: tint ? p.plating.map((c) => mix(c, tint[0], tint[1])) : [...p.plating],
+      hull: [mix2(d[0], "#000000", 0.45), d[0], mix2(d[0], d[1], 0.5), d[1], mix2(d[1], d[2], 0.5), d[2], mix2(d[2], d[3], 0.6)],
+      frame: tint ? p.plating.map((c) => mix2(c, tint[0], tint[1])) : [...p.plating],
       steel: [...CABIN_STEEL],
       accent: [...p.trim],
       face: CABIN_FACE
@@ -2401,7 +2404,7 @@ var ShipGen = (() => {
         s.foot = Math.max(s.foot || 0, Math.min(h, by + 3 * k) - 1);
         continue;
       }
-      const cy = sp.axle ? Math.round(h * sp.axle) : by + Math.round(r * 0.35), low = cy + r - (sp.dead ? k : 0);
+      const cy = sp.axle ? Math.round(h * sp.axle) : by + Math.round(r * 0.35), low = Math.min(h - 1, cy + r) - (sp.dead ? k : 0);
       s.wheels.push({ x: cx, y: cy, r, pad: false });
       s.foot = Math.max(s.foot || 0, Math.min(h - 1, low));
       for (let y = cy - r; y <= low; y++) for (let x = cx - r; x <= cx + r; x++) {
@@ -4665,6 +4668,13 @@ var ShipGen = (() => {
   // src/vehicle.js
   var rgb2 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   var hex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  var hash2 = (x, y, s = 0) => {
+    let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177);
+    h ^= h >>> 13;
+    h = Math.imul(h, 1103515245);
+    return ((h ^ h >>> 16) >>> 0) / 4294967296;
+  };
+  var mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   var GROUND = {
     // 2.9 m: an open runabout: a tub on big tyres, a roll cage over two seats, a short flat hood, a bar across her nose
     buggy: {
@@ -4782,6 +4792,9 @@ var ShipGen = (() => {
       }
     }
     for (let p = 0; p < w * h; p++) if (part[p] === 6 && s.flag[p] === 2) s.glow[p] = 3;
+    const mat = new Uint8Array(w * h);
+    for (let p = 0; p < w * h; p++) mat[p] = !part[p] ? 0 : s.glow[p] === 1 ? 3 : s.glow[p] === 2 ? 4 : s.glow[p] === 3 ? 7 : part[p] === 6 ? s.wheels[0].pad ? 6 : 5 : gl && gl.kind[p] === 2 ? 2 : part[p] === 1 ? 1 : 8;
+    MAT.set(s, mat);
     const top = Array.from(c.topY), floor = Math.max(...c.botY);
     SHAPE.set(s, {
       w,
@@ -4801,6 +4814,7 @@ var ShipGen = (() => {
     });
   }
   var SHAPE = /* @__PURE__ */ new WeakMap();
+  var MAT = /* @__PURE__ */ new WeakMap();
   var VEHICLE_VIEWS = ["side", "top", "front", "back"];
   var inRR = (u, v, x0, y0, x1, y1, r) => {
     if (u < x0 || u >= x1 || v < y0 || v >= y1) return false;
@@ -4965,16 +4979,132 @@ var ShipGen = (() => {
       s.foot = y;
       break;
     }
+    MAT.set(s, mat);
     paint(s, 0, 0, w, h);
     return s;
+  }
+  var GLOW = { head: 1, tail: 2, pad: 3 };
+  var WEAR = ["clean", "worn", "wrecked"];
+  var RUST = [122, 72, 40];
+  var PRIMER = [128, 124, 118];
+  var DEADLAMP = [46, 42, 44];
+  function wearDown(s, lv) {
+    const { w, h, scale: k } = s, mat = MAT.get(s), n = w * h, rnd = mulberry2((s.seed ^ 16039) + VEHICLE_VIEWS.indexOf(s.view) * 977), top = s.view === "top", W1 = Math.ceil(w / k), H1 = Math.ceil(h / k);
+    const cell = (X, Y, fn) => {
+      for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) {
+        const x = X * k + i, y = Y * k + j;
+        if (x >= 0 && y >= 0 && x < w && y < h && mat[y * w + x]) fn(y * w + x, x, y);
+      }
+    };
+    const line2 = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (mat[y * w + x] && (x === 0 || y === 0 || x === w - 1 || y === h - 1 || !mat[y * w + x - 1] || !mat[y * w + x + 1] || !mat[y * w + x - w] || !mat[y * w + x + w])) line2[y * w + x] = 1;
+    const is = (X, Y, t) => X >= 0 && Y >= 0 && X < W1 && Y < H1 && mat[Y * k * w + X * k] === t, tone = (p, m) => {
+      if (line2[p]) return;
+      for (let c = 0; c < 3; c++) s.pc[p * 3 + c] = Math.min(255, s.pc[p * 3 + c] * m);
+    }, to = (p, c, t) => !line2[p] && s.pc.set(mix([s.pc[p * 3], s.pc[p * 3 + 1], s.pc[p * 3 + 2]], c, t).map(Math.round), p * 3);
+    const spot = (t = 1) => {
+      for (let q = 0; q < 60; q++) {
+        const X = 1 + (rnd() * (W1 - 2) | 0), Y = 1 + (rnd() * (H1 - 2) | 0);
+        if (is(X, Y, t) && is(X + 1, Y, t) && is(X, Y + 1, t)) return [X, Y];
+      }
+      return null;
+    };
+    const pn = spot();
+    if (pn) {
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) if (is(pn[0] + i, pn[1] + j, 1)) cell(pn[0] + i, pn[1] + j, (p) => to(p, PRIMER, 0.5));
+    }
+    for (let d = 0; d < 2 + lv * 2; d++) {
+      const c = spot();
+      if (!c) continue;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2 + (lv > 1 ? 1 : 0); i++) if (is(c[0] + i, c[1] + j, 1)) cell(c[0] + i, c[1] + j, (p) => tone(p, i === 0 && j === 0 ? 1.18 : 0.7));
+    }
+    for (let Y = 0; Y < H1; Y++) for (let X = 0; X < W1; X++) {
+      if (!is(X, Y, 1) && !is(X, Y, 8)) continue;
+      const low = top ? 0.1 : Math.max(0, (Y / H1 - 0.55) / 0.45), rim = !is(X, Y + 1, 1) || !is(X - 1, Y, 1) || !is(X + 1, Y, 1);
+      if (hash2(X, Y, s.seed + 71) < (rim ? 0.07 : 0.018) * lv * lv) cell(X, Y, (p) => to(p, RUST, 0.72));
+      if (hash2(X, Y, s.seed + 72) < low * (lv > 1 ? 0.9 : 0.55)) cell(X, Y, (p) => {
+        s.sc[p] = Math.max(s.sc[p], 1);
+      });
+    }
+    s.wear = lv;
+    if (lv < 2) {
+      paint(s, 0, 0, w, h);
+      return s;
+    }
+    const fires = [[top || s.view === "side" ? W1 * 0.82 : W1 * 0.5, H1 * 0.45], [W1 * (0.2 + rnd() * 0.4), H1 * (0.3 + rnd() * 0.4)]], R = Math.max(3.5, Math.min(W1, H1) * 0.5);
+    if (!top && s.view !== "side") fires.length = 1;
+    for (let Y = 0; Y < H1; Y++) for (let X = 0; X < W1; X++) {
+      let d = 9;
+      for (const f of fires) d = Math.min(d, Math.hypot(X - f[0], (Y - f[1]) * 1.3) / R);
+      const q = 1.05 - d + (hash2(X, Y, s.seed + 73) - 0.5) * 0.6;
+      if (q > 0) cell(X, Y, (p) => {
+        s.sc[p] = Math.max(s.sc[p], q > 0.85 ? 3 : q > 0.45 ? 2 : 1);
+      });
+    }
+    for (let g = 0; g < 3; g++) {
+      const c = g === 0 ? [Math.round(fires[0][0]) - 2, Math.round(fires[0][1]) - 1] : spot();
+      if (!c) continue;
+      const gw = 3 + (rnd() * 3 | 0), gh = 2 + (rnd() * 2 | 0);
+      for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) {
+        const X = c[0] + i, Y = c[1] + j, corner = (i === 0 || i === gw - 1) && (j === 0 || j === gh - 1);
+        if (is(X, Y, 1) && !(corner && hash2(X, Y, s.seed + 74) < 0.6)) cell(X, Y, (p) => {
+          if (s.plate[p]) {
+            s.plate[p] = 0;
+            s.stripped = (s.stripped || 0) + 1;
+          }
+        });
+      }
+    }
+    for (let Y = 0; Y < H1; Y++) for (let X = 0; X < W1; X++) if (is(X, Y, 2)) cell(X, Y, (p) => {
+      if (hash2(X, Y, s.seed + 75) < 0.7) {
+        s.plate[p] = 0;
+        s.stripped = (s.stripped || 0) + 1;
+      } else to(p, [150, 170, 190], 0.25);
+    });
+    for (let p = 0; p < n; p++) if (mat[p] === 3 || mat[p] === 4 || mat[p] === 7) {
+      s.pc.set(mat[p] === 7 ? PAD : DEADLAMP, p * 3);
+      s.flag[p] = 0;
+      s.glow[p] = 0;
+    }
+    for (const r of s.rooms) if (r && r.type === "reactor") {
+      for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) {
+        const p = y * w + x;
+        if (s.room[p] === r.id && s.inner[p] && s.plate[p] && hash2(x / k | 0, y / k | 0, s.seed + 76) < 0.7) {
+          s.inner[p] = 0;
+          r.left--;
+        }
+      }
+      r.hurt = true;
+      r.dead = r.left < r.total * 0.45;
+    }
+    s.power = s.rooms.some((r) => r && r.type === "reactor" && !r.dead);
+    paint(s, 0, 0, w, h);
+    return s;
+  }
+  function glowImage(s) {
+    const n = s.w * s.h, img = new Uint8ClampedArray(n * 4);
+    for (let p = 0; p < n; p++) {
+      const f = s.flag[p] & 7, lit = s.glow ? s.glow[p] > 0 : f === 1 || f === 2 || f === 3;
+      if (!lit || !s.plate[p] || !s.power) continue;
+      const r = s.rooms[s.room[p]];
+      if (r && r.dead) continue;
+      img[p * 4] = s.pc[p * 3];
+      img[p * 4 + 1] = s.pc[p * 3 + 1];
+      img[p * 4 + 2] = s.pc[p * 3 + 2];
+      img[p * 4 + 3] = 255;
+    }
+    return { w: s.w, h: s.h, img };
   }
   function buildVehicle(id, opt = {}) {
     const v = VEHICLES[id];
     if (!v) throw new Error("ship-gen: no vehicle " + id);
     if (!v.ground) return buildShip(v.ship === "car" ? { ...opt, cockpit: "car" } : { ...opt, type: v.ship });
     const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tech = opt.tech || 1, paint2 = opt.paint ? rgb2(opt.paint) : CIVIL[mulberry2(seed ^ 20973)() * CIVIL.length | 0];
+    const wear = Math.max(0, Math.min(2, opt.wear | 0)), view = opt.view || "side";
+    if (!VEHICLE_VIEWS.includes(view)) throw new Error("ship-gen: no view " + view);
     const G = GROUND[id], s = buildShip({ seed, scale: opt.scale, type: {
       ...G,
+      dead: wear > 1,
       glass: void 0,
       glassCut: G.glass,
       id,
@@ -4995,11 +5125,12 @@ var ShipGen = (() => {
     s.vehicle = id;
     s.drive = v.drive[tech];
     s.view = "side";
-    const view = opt.view || "side";
-    if (!VEHICLE_VIEWS.includes(view)) throw new Error("ship-gen: no view " + view);
-    if (view === "side") return s;
-    const k = s.scale, one = k === 1 ? s : buildVehicle(id, { ...opt, seed, scale: 1, view: "side" });
-    return asShip(drawView(id, view, G, SHAPE.get(one), { H: s.fac.hull.map(rgb2), A: s.fac.accent.map(rgb2) }, k, s.drive === "hover", false), s, view);
+    s.wear = 0;
+    if (view === "side") return wear ? wearDown(s, wear) : s;
+    const k = s.scale, one = k === 1 ? s : buildVehicle(id, { ...opt, seed, scale: 1, view: "side", wear: wear > 1 ? 2 : 0 });
+    const t = asShip(drawView(id, view, G, SHAPE.get(one), { H: s.fac.hull.map(rgb2), A: s.fac.accent.map(rgb2) }, k, s.drive === "hover", wear > 1), s, view);
+    t.wear = 0;
+    return wear ? wearDown(t, wear) : t;
   }
 
   // src/model.js
@@ -5067,7 +5198,7 @@ var ShipGen = (() => {
 
   // src/capital.js
   var rgb3 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-  var hash2 = (x, y, s = 0) => {
+  var hash3 = (x, y, s = 0) => {
     let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177);
     h ^= h >>> 13;
     h = Math.imul(h, 1103515245);
@@ -5363,7 +5494,7 @@ var ShipGen = (() => {
             if (cw > 1.2 && cw < 4.4) {
               c = COWL2;
               if (uy > 51.5 && Math.floor(ux * 3) % 3 === 0) {
-                c = hash2(x, y, seed) < 0.6 ? WIN : [127, 216, 255];
+                c = hash3(x, y, seed) < 0.6 ? WIN : [127, 216, 255];
                 lit = 1;
               }
             }
@@ -5378,7 +5509,7 @@ var ShipGen = (() => {
         }
       } else if (pt === 2) {
         let lv = BASE[tg] + 1.1 - v * 2.2;
-        const pu = Math.floor(x / (PW >> 1)), pv = Math.floor(y / PH), q = hash2(pu, pv, seed + 3);
+        const pu = Math.floor(x / (PW >> 1)), pv = Math.floor(y / PH), q = hash3(pu, pv, seed + 3);
         if (tg === T.ISLE || tg === T.GUN || tg === T.HOUSE) lv += q < 0.16 ? 0.9 : q > 0.86 ? -0.8 : 0;
         c = H[clamp2(Math.round(lv), 1, 6)];
         hp = 2;
@@ -5386,7 +5517,7 @@ var ShipGen = (() => {
         if (tg === T.ISLE) {
           const row = uy >= 34 && uy < 34.5 || uy >= 37 && uy < 37.5 || ux > 0 && ux < 17 && (uy >= 42 && uy < 42.5 || uy >= 47 && uy < 47.5);
           if (row && (ux + 6) % 2.5 < 0.5 && ux > -5.2 && ux < 19.2) {
-            if (hash2(Math.floor(ux / 2.5), Math.floor(uy), seed) < 0.8) {
+            if (hash3(Math.floor(ux / 2.5), Math.floor(uy), seed) < 0.8) {
               c = WIN;
               lit = 1;
             } else c = H[1];
@@ -5413,16 +5544,16 @@ var ShipGen = (() => {
         const up = y > 0 ? tag[p - w] : 0;
         if (tg !== T.FAR && part[p - w] && up !== tg && !out) c = H[Math.min(6, clamp2(Math.round(lv), 1, 6) + 1)];
       } else {
-        const v0 = (y - topY[x]) / Math.max(1, botY[x] - topY[x]), pu = Math.floor(x / PW), pv = Math.floor((y - yRoof) / PH), q = hash2(pu, pv, seed), tone = tg === T.DARK ? -1.4 : q < 0.16 ? 1 : q > 0.86 ? -1 : 0;
+        const v0 = (y - topY[x]) / Math.max(1, botY[x] - topY[x]), pu = Math.floor(x / PW), pv = Math.floor((y - yRoof) / PH), q = hash3(pu, pv, seed), tone = tg === T.DARK ? -1.4 : q < 0.16 ? 1 : q > 0.86 ? -1 : 0;
         let lv = clamp2(Math.round(4.7 - v0 * 2.3 + tone), 1, 6);
         if (v0 > 0.96) lv = Math.min(6, lv + 1);
         c = H[lv];
         if (uy >= 8 && uy < 18 && ux > -74 && ux < 40) hp++;
-        const sx = x % PW, sy = (y - yRoof) % PH, half = hash2(pu, pv, seed + 7) < 0.45 && sx === PW >> 1;
+        const sx = x % PW, sy = (y - yRoof) % PH, half = hash3(pu, pv, seed + 7) < 0.45 && sx === PW >> 1;
         if (sx === 0 || sy === 0) c = H[Math.max(1, lv - 2)];
         else if (half) c = H[Math.max(1, lv - 1)];
         else if (sx === 1 && (y & 3) === 1 && lv < 6) c = H[lv + 1];
-        else if (hash2(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1];
+        else if (hash3(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1];
         if (y === Y(18) || y === Y(8)) c = H[Math.max(1, lv - 2)];
         if (tg === T.HULL) {
           if (uy >= 18.5 && uy < 19.5 && ux > -72 && ux < 52) c = A[clamp2(lv - 3, 0, 2)];
@@ -5442,7 +5573,7 @@ var ShipGen = (() => {
           }
           if (numAt(ux, uy)) c = H[6];
           else if ((uy >= 22 && uy < 22.5 || uy >= 25 && uy < 25.5) && ux > -70 && ux < 44 && !(ux > NX - 1 && ux < NX + 38) && !tub(ux, uy) && Math.floor(ux * 2) % 4 === 0) {
-            if (hash2(Math.floor(ux * 2), Math.floor(uy), seed) < 0.78) {
+            if (hash3(Math.floor(ux * 2), Math.floor(uy), seed) < 0.78) {
               c = WIN;
               lit = 1;
             } else c = H[1];
@@ -5526,8 +5657,8 @@ var ShipGen = (() => {
         return [2, q < 1 ? FR[4] : ty === 4 ? A[2] : A[1]];
       }
       const bay = Math.floor(x / RIB), band = Math.floor((y - yRoof) / TIER);
-      if (hash2(bay, band, seed + 11) < 0.3) return null;
-      const u = x % RIB / RIB, vv = ty / TIER, cross = hash2(bay, band, seed + 23) < 0.3, d1 = Math.abs(u - vv) * RIB, d2 = Math.abs(u - (1 - vv)) * RIB, dd = cross ? Math.min(d1, d2) : bay + band & 1 ? d1 : d2;
+      if (hash3(bay, band, seed + 11) < 0.3) return null;
+      const u = x % RIB / RIB, vv = ty / TIER, cross = hash3(bay, band, seed + 23) < 0.3, d1 = Math.abs(u - vv) * RIB, d2 = Math.abs(u - (1 - vv)) * RIB, dd = cross ? Math.min(d1, d2) : bay + band & 1 ? d1 : d2;
       return dd < 0.75 ? [2, dd < 0.3 ? FR[2] : FR[1]] : null;
     };
     const skin = new Uint8Array(n);
