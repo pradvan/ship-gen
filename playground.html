@@ -100,8 +100,8 @@
 <aside id="hangar">
   <div class="brand"><b>ship<i>-</i>gen lab</b><p>Pick a ship, shoot her apart, turn her.</p></div>
   <div class="roll">
-    <button class="primary" id="roll" title="The same ship from another seed (N)">Roll her again</button>
-    <input type="number" id="seed" value="3" min="1" title="The seed: the same number builds the same ship" aria-label="Seed">
+    <button class="primary" id="roll" title="A new ship: her type, her side, her armour and her seed (N)">Roll a ship</button>
+    <input type="number" id="seed" value="3" min="1" title="The seed: the same number builds the same ship. Change it for the same ship from another seed" aria-label="Seed">
   </div>
   <div id="cards" class="scroll"></div>
 </aside>
@@ -120,7 +120,7 @@
       <label class="rng" title="Her heading: 90 is side on, 0 bow on, 180 stern on">Turn <input type="range" id="angle" min="-180" max="180" step="15" value="90" aria-label="Heading"><span id="adeg">90</span></label>
       <button class="primary" id="repair" title="Build her again, whole (R)">Repair</button>
     </div>
-    <div class="hint"><span id="hint"></span><span class="keys"> &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> weapon <kbd>M</kbd> mark <kbd>R</kbd> repair <kbd>N</kbd> new seed <kbd>B</kbd> breach</span><br><span id="last">&nbsp;</span></div>
+    <div class="hint"><span id="hint"></span><span class="keys"> &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> weapon <kbd>M</kbd> mark <kbd>R</kbd> repair <kbd>N</kbd> new ship <kbd>B</kbd> breach</span><br><span id="last">&nbsp;</span></div>
   </div>
 </main>
 
@@ -279,7 +279,11 @@ for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => {
 // ---------- the controls ----------
 const pick = (o) => { Object.assign(st, o); build(); };
 const soft = (o) => { Object.assign(st, o); saveHash(); head(); }; // a weapon: nothing is rebuilt
-$("roll").onclick = () => pick({ seed: 1 + ((Math.random() * 9998) | 0) });
+// A roll is a new ship altogether: which ship, who flies her (now and then in police paint), her armour and her seed.
+// How she is shown (scale, dither, landing gear) and the weapon in hand are left as they were.
+$("roll").onclick = () => { const any = (a) => a[(Math.random() * a.length) | 0], q = any(SHIPS), type = q.key.startsWith("type:"), police = type && Math.random() < 0.08;
+  pick({ ship: q.key, faction: type && !police ? any(["", ...Object.keys(G.FACTIONS)]) : "", livery: police ? any(Object.keys(G.LIVERIES)) : "", tough: any([0, 0, 0, 1, 2]), seed: 1 + ((Math.random() * 9998) | 0) });
+  const c = document.querySelector(".cardx.on"); if (c) c.scrollIntoView({ block: "nearest" }); };
 $("seed").onchange = () => pick({ seed: Math.max(1, +$("seed").value | 0) });
 $("repair").onclick = $("repair2").onclick = build;
 $("scale").onclick = (e) => e.target.dataset.v && pick({ scale: +e.target.dataset.v });

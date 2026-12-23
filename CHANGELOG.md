@@ -12,7 +12,7 @@ version you copy before you swap it in.
 - **The playground is a lab now,** in the same layout as the cockpit-gen and avatar-gen labs: every ship as a picture
   on the left, the stage in the middle with her hull, guns and power, and tabs on the right for damage, her rooms and
   guns, her build (side, livery, landing gear, armour) and export (the `buildShip` call, a link to this ship, a PNG).
-  Keys: 1 2 3 weapon, M mark, R repair, N new seed, B breach, F fire.
+  Roll a ship rolls all of her: type, side, armour and seed. Keys: 1 2 3 weapon, M mark, R repair, N new ship, B breach, F fire.
 
 ## 0.4.0 (2026-12-23)
 
