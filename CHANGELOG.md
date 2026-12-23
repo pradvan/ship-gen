@@ -12,7 +12,7 @@ version you copy before you swap it in.
   ships and the space car are as they were.
 - `CUTS` (exported) holds the cuts, a copy of cockpit-gen's `src/cuts.js`; `ship.glass.lights` says how many of her
   panes show at the scale she was built at (all of them at scale 2; at scale 1 the tanker shows 9 of her 10).
-- The shared list at version 11: `SHIP_PAINT`, `TYPE_COCKPITS`, `cabinPaint` and `paintId` are exported, and a test
+- The shared list at version 12: `SHIP_PAINT`, `TYPE_COCKPITS`, `cabinPaint` and `paintId` are exported, and a test
   holds each faction's paint here to the list's, so a ship is the same colours outside and in her cockpit.
 
 ## 0.1.3 (2026-12-14)
