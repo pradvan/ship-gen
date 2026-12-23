@@ -5164,6 +5164,13 @@ var ShipGen = (() => {
           r.left--;
         }
       }
+      for (let y = r.y0; y <= r.y1 && r.left >= r.total * 0.42; y++) for (let x = r.x0; x <= r.x1 && r.left >= r.total * 0.42; x++) {
+        const p = y * w + x;
+        if (s.room[p] === r.id && s.inner[p] && s.plate[p]) {
+          s.inner[p] = 0;
+          r.left--;
+        }
+      }
       r.hurt = true;
       r.dead = r.left < r.total * 0.45;
     }

@@ -173,7 +173,8 @@ function wearDown(s, lv) {
   for (let Y = 0; Y < H1; Y++) for (let X = 0; X < W1; X++) if (is(X, Y, 2)) cell(X, Y, (p) => { if (hash(X, Y, s.seed + 75) < 0.7) { s.plate[p] = 0; s.stripped = (s.stripped || 0) + 1; } else to(p, [150, 170, 190], 0.25); });
   for (let p = 0; p < n; p++) if (mat[p] === 3 || mat[p] === 4 || mat[p] === 7) { s.pc.set(mat[p] === 7 ? PAD : DEADLAMP, p * 3); s.flag[p] = 0; s.glow[p] = 0; }
   // her works are broken behind her plating: no power, no moving
-  for (const r of s.rooms) if (r && r.type === "reactor") { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const p = y * w + x; if (s.room[p] === r.id && s.inner[p] && s.plate[p] && hash((x / k) | 0, (y / k) | 0, s.seed + 76) < 0.7) { s.inner[p] = 0; r.left--; } } r.hurt = true; r.dead = r.left < r.total * 0.45; }
+  for (const r of s.rooms) if (r && r.type === "reactor") { for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const p = y * w + x; if (s.room[p] === r.id && s.inner[p] && s.plate[p] && hash((x / k) | 0, (y / k) | 0, s.seed + 76) < 0.7) { s.inner[p] = 0; r.left--; } } for (let y = r.y0; y <= r.y1 && r.left >= r.total * 0.42; y++) for (let x = r.x0; x <= r.x1 && r.left >= r.total * 0.42; x++) { const p = y * w + x; if (s.room[p] === r.id && s.inner[p] && s.plate[p]) { s.inner[p] = 0; r.left--; } }
+    r.hurt = true; r.dead = r.left < r.total * 0.45; }
   s.power = s.rooms.some((r) => r && r.type === "reactor" && !r.dead); paint(s, 0, 0, w, h); return s;
 }
 /**

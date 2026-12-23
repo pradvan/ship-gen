@@ -82,3 +82,11 @@ test("wear: clean, worn, wrecked, in every view; and the glow layer a night scen
   const c = buildShip({ type: "corvette", seed: 3 }); assert.ok(alpha(glowImage(c)) > 20); c.power = false; assert.equal(alpha(glowImage(c)), 0, "no power, no glow");
   assert.equal(buildVehicle("van", { seed: 6, wear: 9 }).wear, 2, "wear is held to 0..2");
 });
+
+test("the lab: a Traffic strip with the views and the wear as controls, and its brand block", async () => {
+  const fs = await import("node:fs"), html = fs.readFileSync(new URL("../playground.html", import.meta.url), "utf8");
+  assert.ok(html.includes('<div class="brand">'), "the brand block stays");
+  for (const id of ["trafficbox", "traffic", "view", "wear", "night"]) assert.ok(html.includes('id="' + id + '"'), "the lab has #" + id);
+  for (const v of ["side", "top", "front", "back"]) assert.ok(html.includes('data-v="' + v + '"'), "a control for the " + v + " view");
+  assert.ok(/G\.buildVehicle\(id, \{[^}]*view, wear \}\)/.test(html), "the strip builds every view at every wear"); assert.ok(html.includes("G.glowImage("), "and lights it at night from the glow layer");
+});

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ship-gen lab</title>
+<link rel="icon" href="data:,">
 <!-- The ship-gen lab. Open this file straight from disk (or any static server on the repo root).
      The ships, their damage and its effects are the kit in bundle/ship-gen.js (source in src/); this page is only its
      controls: pick a ship on the left, click her to shoot her, work her from the tabs on the right. -->
@@ -70,6 +71,10 @@
   #weapon button[data-v=gun].on { background: var(--slug); } #weapon button[data-v=beam].on { background: var(--beam); } #weapon button[data-v=missile].on { background: var(--missile); }
   .tog.on { background: #2a2110; border-color: var(--hot); color: var(--hot2); }
   .rng { display: inline-flex; gap: 7px; align-items: center; color: var(--dim); padding: 0 4px; white-space: nowrap; } .rng input { width: 110px; } .rng span { min-width: 34px; font-variant-numeric: tabular-nums; }
+  /* ---- traffic: the ground vehicles in every view and wear ---- */
+  .traffic { flex: none; background: rgba(15, 19, 27, 0.88); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px 6px; min-width: 0; }
+  .thead { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; color: var(--faint); font-size: 12px; } .thead h3 { margin: 0; } .thead .seg button { padding: 3px 9px; font-size: 12px; } .thead .tog { padding: 3px 9px; font-size: 12px; } .thead .sp { flex: 1; }
+  .tscroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; } #traffic { display: block; cursor: pointer; }
   .hint { text-align: center; color: var(--faint); font-size: 12px; line-height: 1.7; padding: 0 12px; max-width: 100%; }
   #last { color: var(--dim); } #last b { color: var(--hot2); font-weight: 600; }
 
@@ -115,6 +120,14 @@
   <div class="status" id="status"></div>
   <canvas id="map" hidden aria-label="All of her: click or drag to move the stage along her" title="All of her: click or drag to move along her"></canvas>
   <div class="vwrap" id="wrap"><canvas id="cv" tabindex="0" aria-label="The ship: click her to fire there"></canvas></div>
+  <div class="traffic" id="trafficbox" hidden>
+    <div class="thead"><h3>Traffic</h3>
+      <span class="seg" id="view" title="A ground vehicle from her side (the ship she is), from above, from ahead and from behind"><button data-v="side">Side</button><button data-v="top">Top</button><button data-v="front">Front</button><button data-v="back">Back</button></span>
+      <span class="seg" id="wear" title="How worn she is built"><button data-v="0">Clean</button><button data-v="1">Worn</button><button data-v="2">Wrecked</button></span>
+      <span class="sp">Every view, clean, worn and wrecked. Click one to put it on the stage.</span>
+      <button class="tog" id="night" title="Night: the street dark, and only what her glow layer lights (lamps and pads)">Night</button></div>
+    <div class="tscroll"><canvas id="traffic" aria-label="The ground vehicles in every view and wear: click one to put it on the stage"></canvas></div>
+  </div>
   <div class="dock">
     <div class="dockbar">
       <span class="seg" id="weapon"><button data-v="gun" title="A slug: it holes thin plating and glances off thick (1)">Gun</button><button data-v="beam" title="A beam: hold it and drag to cut (2)">Beam</button><button data-v="missile" title="A warhead: a crater, shrapnel, fire in the room (3)">Missile</button></span>
@@ -167,7 +180,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 
 // ---------- what is on the stage: all of it lives in the address, so a link opens the same ship ----------
-const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0 };
+const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0, view: "side", wear: 0, night: false };
 { const h = new URLSearchParams(location.hash.slice(1)); for (const k of Object.keys(st)) if (h.has(k)) { const v = h.get(k); st[k] = typeof st[k] === "number" ? +v || 0 : typeof st[k] === "boolean" ? v === "1" : v; } }
 const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: "Ship types", name: G.TYPES[id].name, len: G.TYPES[id].len, role: G.ROLES[G.TYPES[id].role], opt: { type: id } })),
   ...Object.entries(G.COCKPITS).map(([id, c]) => ({ key: "cockpit:" + id, group: "Cockpit ships", name: c.name, len: c.len, role: cap(c.type), opt: { cockpit: id } })),
@@ -175,10 +188,10 @@ const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: 
   ...Object.keys(G.GROUND).flatMap((id) => [1, 2].map((tech) => ({ key: "vehicle:" + id + ":" + tech, group: "On the ground", name: G.VEHICLES[id].name, len: G.VEHICLES[id].len, role: tech === 1 ? "On wheels" : "Hover pads", vehicle: id, opt: { tech } }))),
   ...Object.entries(G.CAPITALS).map(([id, c]) => ({ key: "capital:" + id, group: "And a carrier", name: c.name, len: c.len, role: c.type, capital: id, opt: {} }))];
 const buildOf = (q, o) => q.capital ? G.buildCapital(q.capital, o) : q.vehicle ? G.buildVehicle(q.vehicle, o) : G.buildShip(o);
-if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette";
+if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette"; if (!G.VEHICLE_VIEWS.includes(st.view)) st.view = "side"; st.wear = Math.max(0, Math.min(2, st.wear | 0));
 const shipOf = () => SHIPS.find((q) => q.key === st.ship), isType = () => st.ship.startsWith("type:");
-const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; return o; };
-const saveHash = () => { const d = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0 }, p = new URLSearchParams(); for (const k of Object.keys(st)) if (st[k] !== d[k]) p.set(k, typeof st[k] === "boolean" ? "1" : st[k]); history.replaceState(null, "", p.toString() ? "#" + p : location.pathname + location.search); };
+const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; if (shipOf().vehicle) { if (st.view !== "side") o.view = st.view; if (st.wear) o.wear = st.wear; } return o; };
+const saveHash = () => { const d = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0, view: "side", wear: 0, night: false }, p = new URLSearchParams(); for (const k of Object.keys(st)) if (st[k] !== d[k]) p.set(k, typeof st[k] === "boolean" ? "1" : st[k]); history.replaceState(null, "", p.toString() ? "#" + p : location.pathname + location.search); };
 
 // The game's own clock: 60 steps a second. A gun fires every 14, a missile every 42, the beam lands every other step along the
 // line it was dragged; her glow cools every 3 steps and her rooms are run every 6 (a tenth of a second).
@@ -187,12 +200,33 @@ const fx = G.createFx(), scene = new OffscreenCanvas(8, 8), sc = scene.getContex
 let s, rnd = G.mulberry(7), W = 8, H = 8, n = 0, aim = null, held = false, cut = null, nextShot = 0, salvo = [];
 const roundOf = () => (st.hit ? G.HITS[st.hit] : G.ROUNDS[st.weapon][st.mark]);
 const side = () => +$("angle").value === 90;
+const flat = () => !!shipOf().vehicle && st.view !== "side"; // a view from above or from an end: it is not turned
 
 function build() {
+  if (flat()) { $("angle").value = 90; $("adeg").textContent = "90"; } $("angle").disabled = flat();
   s = buildOf(shipOf(), optOf()); if (st.peel) G.peel(s, st.peel); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
   const k = s.scale; W = s.w + PADX * 2 * k; H = s.h + (PADT + PADB) * k; scene.width = W; scene.height = H; fx.clear(); fx.view(W, H, PADX * k, PADT * k);
   cam.x = cam.y = -1; mapPic = null; turned = null;
-  saveHash(); head(); blowChips(); status(); panes(); code(); $("last").innerHTML = "&nbsp;";
+  saveHash(); head(); blowChips(); status(); panes(); code(); traffic(); $("last").innerHTML = "&nbsp;";
+}
+// ---------- traffic: every ground vehicle of this seed and drive, in every view, at every wear ----------
+const TZ = 2, TGAP = 6; let lot = null;
+function traffic() {
+  const q = shipOf(), box = $("trafficbox"); box.hidden = !q.vehicle; if (!q.vehicle) return;
+  const tech = q.opt.tech, key = (st.seed || 1) + ":" + tech;
+  if (!lot || lot.key !== key) { const items = []; let y = TGAP, wide = 0; // built once for a seed and a drive: three rows (clean, worn, wrecked), each vehicle in her four views
+    for (const wear of [0, 1, 2]) { let x = TGAP, rowH = 0; const row = [];
+      for (const id of Object.keys(G.GROUND)) { for (const view of G.VEHICLE_VIEWS) { const t = G.buildVehicle(id, { seed: st.seed || 1, tech, view, wear }), pic = (img) => { const c = new OffscreenCanvas(t.w, t.h); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(img), t.w, t.h), 0, 0); return c; };
+          row.push({ id, view, wear, x, w: t.w * TZ, h: t.h * TZ, day: pic(t.img), glow: pic(G.glowImage(t).img) }); x += t.w * TZ + TGAP; rowH = Math.max(rowH, t.h * TZ); } x += TGAP * 2; }
+      for (const it of row) { it.y = y + rowH - it.h; items.push(it); } y += rowH + TGAP + 2; wide = Math.max(wide, x); }
+    lot = { key, tech, items, w: wide, h: y }; }
+  const c = $("traffic"), t = c.getContext("2d"); c.width = lot.w; c.height = lot.h; t.imageSmoothingEnabled = false;
+  if (st.night) { t.fillStyle = "#04060a"; t.fillRect(0, 0, c.width, c.height); }
+  for (const it of lot.items) { const on = it.id === q.vehicle && it.view === st.view && it.wear === st.wear;
+    if (on) { t.fillStyle = st.night ? "#1a1408" : "#201a10"; t.fillRect(it.x - 3, it.y - 3, it.w + 6, it.h + 6); t.strokeStyle = "#ffb23c"; t.strokeRect(it.x - 2.5, it.y - 2.5, it.w + 5, it.h + 5); }
+    t.globalAlpha = st.night ? 0.3 : 1; t.drawImage(it.day, it.x, it.y, it.w, it.h); t.globalAlpha = 1;
+    if (st.night) { t.globalAlpha = 0.28; t.drawImage(it.glow, it.x - TZ, it.y - TZ, it.w + 2 * TZ, it.h + 2 * TZ); t.globalAlpha = 1; t.drawImage(it.glow, it.x, it.y, it.w, it.h); } } // a halo, then the lit pixels themselves
+  $("night").classList.toggle("on", st.night); seg("view", st.view); seg("wear", st.wear);
 }
 /** One round arrives at (x, y) in her pixels: the kit's land(), then the kit's picture of it. */
 function arrive(w, x, y) {
@@ -223,6 +257,7 @@ function head() {
   const q = shipOf(), fac = G.FACTIONS[s.faction], tags = $("tags"); $("name").textContent = q.name; tags.textContent = "";
   tags.append(el("span", "tag", (Math.round(q.len * 10) / 10) + " m"), el("span", "tag", q.role));
   if (s.livery && G.LIVERIES[s.livery]) tags.append(el("span", "tag", G.LIVERIES[s.livery].label + " livery")); else if (fac) { const t = el("span", "tag"), dot = el("i"); dot.style.background = fac.colour; t.append(dot, fac.label); tags.append(t); }
+  if (q.vehicle && (st.view !== "side" || st.wear)) tags.append(el("span", "tag", (st.view === "side" ? "" : st.view + " view") + (st.view !== "side" && st.wear ? ", " : "") + (st.wear ? G.WEAR[st.wear] : "")));
   tags.append(el("span", "tag", "seed " + (st.seed || 1)), el("span", "tag", s.w + " x " + s.h + " px"));
   for (const c of document.querySelectorAll(".cardx")) c.classList.toggle("on", c.dataset.key === st.ship);
   seg("peel", st.peel); seg("scale", st.scale); seg("weapon", st.hit ? "" : st.weapon); seg("mark", st.hit ? "" : st.mark); seg("tough", st.tough); $("gear").classList.toggle("on", st.gear); $("dither").classList.toggle("on", st.dither); $("seed").value = st.seed || 1;
@@ -232,7 +267,7 @@ function head() {
   hint();
 }
 const seg = (id, v) => { for (const b of $(id).children) b.classList.toggle("on", b.dataset.v === String(v)); };
-function hint() { cv.classList.toggle("turned", !side()); $("hint").textContent = (!side() ? "She is turned: bring her back to 90 to shoot her." : roundOf().kind === "beam" ? "Hold the beam on her and drag it to cut." : "Click her to fire, hold to keep firing.") + (cam.on ? " She is longer than the stage: scroll, use the arrow keys, drag with the right button or click her map to move along her." : ""); }
+function hint() { cv.classList.toggle("turned", !side()); $("hint").textContent = (flat() ? "A view from " + (st.view === "top" ? "above" : st.view === "front" ? "ahead" : "behind") + ": it is shot like her side, and it is not turned. " : "") + (!side() ? "She is turned: bring her back to 90 to shoot her." : roundOf().kind === "beam" ? "Hold the beam on her and drag it to cut." : "Click her to fire, hold to keep firing.") + (cam.on ? " She is longer than the stage: scroll, use the arrow keys, drag with the right button or click her map to move along her." : ""); }
 const barOf = (v, dead) => { const b = el("span", "bar"), i = el("b", dead ? "gone" : v < 0.45 ? "fail" : v < 0.78 ? "low" : ""); i.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + "%"; b.append(i); return b; };
 function status() {
   const box = $("status"), left = G.hullLeft(s), lost = G.destroyed(s), guns = s.turrets.filter((t) => G.canFire(s, t)).length, key = [Math.round(left * 100), lost, guns, s.power, G.canMove(s), s.rooms.filter((r) => r && r.fire > 0).length].join();
@@ -322,6 +357,10 @@ $("tough").onclick = (e) => e.target.dataset.v && pick({ tough: +e.target.datase
 $("weapon").onclick = (e) => e.target.dataset.v && soft({ weapon: e.target.dataset.v, hit: "" });
 $("mark").onclick = (e) => e.target.dataset.v && soft({ mark: +e.target.dataset.v, hit: "" });
 $("gear").onclick = () => pick({ gear: !st.gear }); $("dither").onclick = () => pick({ dither: !st.dither });
+$("view").onclick = (e) => e.target.dataset.v && pick({ view: e.target.dataset.v });
+$("wear").onclick = (e) => e.target.dataset.v && pick({ wear: +e.target.dataset.v });
+$("night").onclick = () => { st.night = !st.night; saveHash(); traffic(); };
+$("traffic").onclick = (e) => { if (!lot) return; const r = e.target.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width) * lot.w, y = ((e.clientY - r.top) / r.height) * lot.h, it = lot.items.find((q) => x >= q.x - 3 && x < q.x + q.w + 3 && y >= q.y - 3 && y < q.y + q.h + 3); if (it) pick({ ship: "vehicle:" + it.id + ":" + lot.tech, view: it.view, wear: it.wear }); };
 $("angle").oninput = () => { $("adeg").textContent = $("angle").value; hint(); };
 $("tabs").onclick = (e) => { const v = e.target.dataset.v; if (!v) return; for (const b of $("tabs").children) b.classList.toggle("on", b === e.target); for (const p of document.querySelectorAll(".pane")) p.hidden = p.dataset.pane !== v; panes(); };
 $("blow").onclick = (e) => { if (e.target.dataset.v) shootOut(s.rooms[+e.target.dataset.v]); };
