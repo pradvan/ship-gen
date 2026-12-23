@@ -160,7 +160,7 @@ function hzOf(s, part) {
 }
 
 // src/universe.mjs
-var VERSION = 8;
+var VERSION = 11;
 var FACTIONS = {
   settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
   corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -248,6 +248,56 @@ var COCKPIT_PAINT = {
     face: "#050c06"
   }
 };
+var SHIP_PAINT = {
+  settlers: { plating: ["#0d130f", "#1b281e", "#2f4233", "#4a634d", "#6d8a6c", "#9cb894", "#d8e8cc"], trim: ["#3d2a0c", "#d08a2a", "#ffd07a"], lamp: "#fff2b0" },
+  corp: { plating: ["#0a0e1a", "#161f33", "#24324e", "#394e70", "#587398", "#86a2c0", "#c8dcea"], trim: ["#6a2a14", "#c8541e", "#ffa050"], lamp: "#ffe9a8" },
+  pirates: { plating: ["#140b0e", "#2b1517", "#4a211c", "#6e3324", "#965032", "#c07a4c", "#eab884"], trim: ["#3a3a30", "#8a8a70", "#e8e4c0"], lamp: "#7dffd8" },
+  cult: { plating: ["#08070d", "#13111b", "#201d2c", "#322e42", "#4b465e", "#6f6a84", "#a29eb4"], trim: ["#5a0f1c", "#b01e2c", "#ff5a48"], lamp: "#ff8a6a" },
+  nomads: { plating: ["#12100a", "#272213", "#433a1f", "#655a2e", "#8c7f44", "#b6a868", "#e6da9c"], trim: ["#17404a", "#2e7a84", "#7fd4d0"], lamp: "#ffd98a" },
+  independent: { plating: ["#0b0c0e", "#17191d", "#272b31", "#3b4048", "#555c66", "#7b838e", "#b3bac2"], trim: ["#3a2e08", "#c8a020", "#f4dc6a"], lamp: "#fff2b0" },
+  police: { plating: ["#0a0e16", "#1a2230", "#39465a", "#7e8ea2", "#c2ccd6", "#e6ecf2", "#ffffff"], trim: ["#0c2a8a", "#1e5aff", "#8ab4ff"], lamp: "#fff2b0" }
+};
+var TYPE_COCKPITS = {
+  shuttle: { after: "Minibus", trim: "civilian", ink: "#ffb84a", tint: null },
+  courier: { after: "Bush plane", trim: "utility", ink: "#7fe0a0", tint: null },
+  tug: { after: "Harbour tug", trim: "utility", ink: "#ff9a3c", tint: null },
+  fighter: { after: "Birdcage fighter", trim: "military", ink: "#ff5040", tint: ["#5a1418", 0.3] },
+  cutter: { after: "Police helicopter", trim: "utility", ink: "#6ab8ff", tint: null },
+  interceptor: { after: "Jet fighter", trim: "military", ink: "#8ad0ff", tint: ["#9ab0d0", 0.25] },
+  hauler: { after: "Cab-over truck", trim: "utility", ink: "#ffc040", tint: ["#a8641c", 0.3] },
+  gunship: { after: "Attack helicopter", trim: "military", ink: "#9ad84a", tint: ["#2a2c22", 0.5] },
+  freighter: { after: "Cargo plane", trim: "utility", ink: "#e8c860", tint: ["#b0541c", 0.3] },
+  corvette: { after: "Patrol boat", trim: "military", ink: "#5ad0e0", tint: null },
+  destroyer: { after: "High speed train", trim: "military", ink: "#ff7a40", tint: ["#8a94a0", 0.4] },
+  tanker: { after: "Supertanker", trim: "utility", ink: "#b8e060", tint: ["#4a6a3a", 0.3] },
+  bulker: { after: "Combine harvester", trim: "civilian", ink: "#f0d040", tint: ["#c8a020", 0.3] },
+  frigate: { after: "Airliner", trim: "luxury", ink: "#70d8c8", tint: ["#141c40", 0.35] },
+  cruiser: { after: "Battleship", trim: "military", ink: "#c890ff", tint: null }
+};
+var CABIN_STEEL = ["#0d0d0d", "#1e1e1e", "#2f2f2f", "#444444", "#5b5b5b", "#737373", "#9c9596"];
+var CABIN_FACE = "#0a0c0a";
+function paintId(type, side) {
+  const t = SHIP_TYPES[type];
+  if (!t) return null;
+  const f = factionId(side) || (side === "police" ? "police" : t.maker);
+  if (f === "police") return "police";
+  return t.livery && f === t.maker ? t.livery : f;
+}
+function cabinPaint(type, side) {
+  const id = paintId(type, side);
+  if (!id) return null;
+  const rgb2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => "#" + rgb2(a).map((v, i) => Math.round(v + (rgb2(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+  const p = SHIP_PAINT[id], tint = TYPE_COCKPITS[type].tint, walls = SHIP_PAINT[LIVERIES[id] ? LIVERIES[id].base : id].plating;
+  const d = walls.map((c) => tint ? mix(c, mix(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
+  return {
+    hull: [mix(d[0], "#000000", 0.45), d[0], mix(d[0], d[1], 0.5), d[1], mix(d[1], d[2], 0.5), d[2], mix(d[2], d[3], 0.6)],
+    frame: tint ? p.plating.map((c) => mix(c, tint[0], tint[1])) : [...p.plating],
+    steel: [...CABIN_STEEL],
+    accent: [...p.trim],
+    face: CABIN_FACE
+  };
+}
 var SHIP_COCKPITS = Object.keys(COCKPITS).filter((id) => COCKPITS[id].craft === "ship");
 var SHIP_IDS = [...Object.keys(SHIP_TYPES), ...SHIP_COCKPITS];
 var UNIVERSES = {
@@ -301,6 +351,8 @@ var PLACES = {
   dust: { name: "Dust", kind: "planet", in: null, system: "ochre", owner: null, about: "A desert world of ore camps under a hard sun." },
   frost: { name: "Frost", kind: "planet", in: null, system: "milenine", owner: null, about: "An ice world: stations in the polar dusk." },
   tide: { name: "Tide", kind: "planet", in: null, system: "stormlight", owner: null, about: "A storm-wrapped sea world of islands: six fleets in orbit, the war fought below (Landfall)." },
+  cinder: { name: "Cinder", kind: "planet", in: null, system: "hesper", owner: null, about: "A lava world close to its star: foundries on black rock, beside rivers of fire." },
+  verdance: { name: "Verdance", kind: "planet", in: null, system: "hesper", owner: null, about: "A garden world of farms and fens, and the water the Reach drinks." },
   // the decks: aboard Freeport
   hangar: { name: "Hangar Bay", kind: "deck", in: "freeport", owner: null, about: "Freeport's dock, where every ship is boarded." },
   arrivals: { name: "Arrivals Hall", kind: "deck", in: "freeport", owner: null, about: "Freeport's passenger hall." },
@@ -313,7 +365,19 @@ var PLACES = {
   rockmine: { name: "Rock Mine", kind: "deck", in: "belt", owner: null, about: "A mine cut into a rock of the belt." },
   // the decks: on the planets
   dustworks: { name: "Dustworks", kind: "deck", in: "dust", owner: null, about: "A mining camp on Dust." },
-  icestation: { name: "Ice Station", kind: "deck", in: "frost", owner: null, about: "A station on Frost." }
+  icestation: { name: "Ice Station", kind: "deck", in: "frost", owner: null, about: "A station on Frost." },
+  breakwater: { name: "Breakwater", kind: "deck", in: "tide", owner: null, about: "A landing camp on an island of Tide, behind its sea wall." },
+  foundry: { name: "Foundry", kind: "deck", in: "cinder", owner: null, about: "A foundry on Cinder, cast beside a river of fire." },
+  greenwater: { name: "Greenwater", kind: "deck", in: "verdance", owner: null, about: "A water works in the fens of Verdance." }
+};
+var WORLD_TYPES = ["temperate", "gas_giant", "rocky", "water", "desert", "ice", "jungle", "toxic", "volcanic", "swamp", "tundra", "savanna", "ash"];
+var AIRS = ["none", "rain", "snow", "sand", "toxic_rain", "dust", "embers", "spores"];
+var WORLDS = {
+  dust: { type: "desert", air: "dust", hour: 15, set: "dust" },
+  frost: { type: "ice", air: "snow", hour: 18.6, set: "frost" },
+  tide: { type: "water", air: "rain", hour: 11, set: "tide" },
+  cinder: { type: "volcanic", air: "embers", hour: 19.5, set: "cinder" },
+  verdance: { type: "jungle", air: "spores", hour: 9, set: "verdance" }
 };
 var upper = (name) => String(name).toUpperCase();
 function factionId(key) {
@@ -346,7 +410,7 @@ function regionOf(place) {
   const id = whereIs(place).find((p) => PLACES[p].kind === "region");
   return id || null;
 }
-var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
+var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, WORLDS };
 
 // src/cuts.js
 var SILL = 0.8;
@@ -2029,13 +2093,16 @@ export {
   ROOMS2 as ROOMS,
   SHIP_COCKPITS,
   SHIP_IDS,
+  SHIP_PAINT,
   SHIP_TYPES,
   TYPES,
+  TYPE_COCKPITS,
   UNIVERSE,
   VERSION as UNIVERSE_VERSION,
   anyWorks,
   blast,
   buildShip,
+  cabinPaint,
   canFire,
   canMove,
   cool,
@@ -2045,6 +2112,7 @@ export {
   makeView,
   mulberry,
   paint,
+  paintId,
   placesOf,
   prepEnds,
   project,

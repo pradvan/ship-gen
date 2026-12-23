@@ -3,6 +3,18 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.2.0 (2026-12-22)
+
+- **Every ship type's cockpit glass is her own, and it is the cockpit's.** Each of the fifteen types is drawn with the
+  canopy of the cockpit you sit in (cockpit-gen 0.4.0): the port half of its windows laid along her side, pane for
+  pane, in one frame for the whole fleet. A type wears it whoever flies her; her faction still decides her lines, door
+  and paint. **Every type looks different at her nose from 0.1.3**; nothing else of her changes, and the four cockpit
+  ships and the space car are as they were.
+- `CUTS` (exported) holds the cuts, a copy of cockpit-gen's `src/cuts.js`; `ship.glass.lights` says how many of her
+  panes show at the scale she was built at (all of them at scale 2; at scale 1 the tanker shows 9 of her 10).
+- The shared list at version 11: `SHIP_PAINT`, `TYPE_COCKPITS`, `cabinPaint` and `paintId` are exported, and a test
+  holds each faction's paint here to the list's, so a ship is the same colours outside and in her cockpit.
+
 ## 0.1.3 (2026-12-14)
 
 - The space car on her landing gear (`gear: true`, as a dock draws her) keeps her door and her glass at every scale.

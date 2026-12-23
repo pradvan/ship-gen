@@ -55,8 +55,8 @@ export interface Ship {
   rooms: (Room | null)[]; turrets: Turret[]; bells: unknown[]; solid: number; solid0: number; power: boolean; changed: boolean;
   /** The rectangle of img changed since you last read it: [x0, y0, x1, y1]. */
   dirty: [number, number, number, number];
-  /** Her canopy: from x0 to x1, the sill row, how many panes; mask per pixel (w*h): 2 a pane, 1 a glazing bar, 0 not glass. */
-  glass: { x0: number; x1: number; sill: number; panes: number; mask: Uint8Array };
+  /** Her canopy: from x0 to x1, the sill row, how many panes (and `lights`, the panes of her cut that show at this scale, for a type with one); mask per pixel (w*h): 2 a pane, 1 a glazing bar, 0 not glass. */
+  glass: { x0: number; x1: number; sill: number; panes: number; lights?: number; mask: Uint8Array };
   hatch: { x: number; y: number; w: number; h: number; kind: DoorKind; side: boolean } | null;
 }
 
@@ -96,6 +96,12 @@ export const LIVERIES: Record<LiveryId, { name: string; label: string; short: st
 export const FACTIONS: Record<FactionId, Faction>;
 export const FACTION_ALIAS: Record<string, FactionId>;
 export const GLASS: Record<GlassId, Record<string, unknown>>;
+/**
+ * Each ship type's cockpit glass, cut from the windows of the cockpit you sit in (cockpit-gen's): the port half of her canopy laid
+ * aft to nose as a grid w x h of pane ids ("." hull, "a".. a pane), rows run-length coded ("12.5a") and joined by "/". One frame for
+ * the whole fleet. A type wears her own cut whoever flies her; a faction's glass (GLASS) is for a hull with no type. Generated: a copy of cockpit-gen's src/cuts.js.
+ */
+export const CUTS: Record<string, { w: number; h: number; sill: number; rows: string }>;
 export const ROOMS: Record<RoomType, Record<string, unknown>>;
 /** Pixels a metre at scale 1. */
 export const PX_PER_M: number;
@@ -117,6 +123,12 @@ export const SHIP_TYPES: Record<TypeId, ListedShip>;
 export const SHIP_COCKPITS: CockpitId[];
 /** What each cockpit is painted in (the list's): a cockpit ship's plating is its frame ramp, her trim its accent. */
 export const COCKPIT_PAINT: Record<string, { hull: string[]; frame: string[]; steel: string[]; accent: string[]; face: string }>;
+/** What each side paints a ship in, outside and in (the list's): her plating dark to light (seven), her trim (three), her lamp. FACTIONS and LIVERIES carry the same as hull, accent and win. */
+export const SHIP_PAINT: Record<string, { plating: string[]; trim: string[]; lamp: string }>;
+/** Each type's cockpit (the list's): the working vehicle she is cut after, her trim, her screens' ink, a tint on her frames. */
+export const TYPE_COCKPITS: Record<string, { after: string; trim: string; ink: string; tint?: [string, number] }>;
+export function paintId(type: string, side?: string | null): string;
+export function cabinPaint(type: string, side?: string | null): { hull: string[]; frame: string[]; steel: string[]; accent: string[]; face: string };
 /** Every ship: the fifteen types, then the four cockpit ships. */
 export const SHIP_IDS: string[];
 export const ROLES: Record<RoleId, string>;

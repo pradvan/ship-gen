@@ -96,3 +96,14 @@ test("the list rides along: places and helpers are exported as every kit of the 
   assert.equal(K.factionId("merc"), "independent"); assert.equal(K.shipOf("silvrado").name, "FF-37"); assert.deepEqual(K.whereIs("hangar"), ["hangar", "freeport", "lane"]);
   for (const id of U.SHIP_IDS) { const s = U.shipOf(id); assert.ok(s.kind === "type" ? K.buildShip({ type: id }) : K.buildShip({ cockpit: id }), id + " builds"); }
 });
+
+test("paint: every side's plating, trim and lamp are the list's, so a ship is the same colours outside and in her cockpit", () => {
+  assert.deepEqual(Object.keys(U.SHIP_PAINT), [...Object.keys(K.FACTIONS), "police"]);
+  for (const [id, p] of Object.entries(U.SHIP_PAINT)) { const f = K.FACTIONS[id] || K.LIVERIES[id];
+    assert.deepEqual([f.hull, f.accent, f.win], [p.plating, p.trim, p.lamp], id); }
+});
+
+test("cockpit glass: every type has a cut, the list's fifteen and no other, and wears it", () => {
+  assert.deepEqual(Object.keys(K.CUTS), Object.keys(U.SHIP_TYPES)); assert.deepEqual(Object.keys(U.TYPE_COCKPITS), Object.keys(U.SHIP_TYPES));
+  for (const id of Object.keys(K.CUTS)) assert.equal(K.TYPES[id].glass, id, id);
+});

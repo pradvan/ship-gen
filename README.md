@@ -20,7 +20,7 @@ From an 8 m shuttle to a 42 m cruiser, at one real scale: a metre is 7.8 pixels,
 
 ## Six factions, one shipyard
 
-A faction decides her lines (rounded or straight and chamfered), her glass, her door and her paint. Settlers fly round hulls and bubble canopies, the corp raked glass and blast doors, pirates banded glass and iris hatches, the cult slits, nomads the bomber nose, independents plain glass and double doors. A livery paints over a faction's lines: the police fly Corp hulls in white and blue.
+A faction decides her lines (rounded or straight and chamfered), her door and her paint: settlers fly round hulls with plug doors, the corp straight ones with blast doors, pirates iris hatches, independents double doors. Her cockpit glass is her type's, whoever flies her: each of the fifteen types has a cockpit of her own in [cockpit-gen](https://github.com/pradvan/cockpit-gen), and her canopy here is cut from the same window shapes, pane for pane, so the tug shows her five arches and the cruiser her bridge in three rows. All fifteen are cut into one frame, so a small ship's canopy is small and no ship is drawn by a rule of her own. A livery paints over a faction's lines: the police fly Corp hulls in white and blue.
 
 ![One corvette in every faction's lines and paint, then the police livery](docs/factions.gif)
 
