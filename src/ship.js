@@ -221,6 +221,7 @@ for (const id in HULLS) { const c = U.COCKPITS[HULLS[id].cockpit]; if (c) Object
 /** cockpit id to her hull in HULLS: every cockpit of the shared list that has one (the four ships and the space car). */
 export const HULL_OF = Object.fromEntries(Object.keys(U.COCKPITS).filter((id) => U.COCKPITS[id].hull).map((id) => [id, U.COCKPITS[id].hull]));
 const CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
+const STRAP = [[26, 24, 24], [214, 180, 60], [240, 236, 220]], DIGITS = ["111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001001010010", "111101111101111", "111101111001111"]; // a box's lashing, and the 3 x 5 figures of its number
 const BELL_PX = 7; // the engine bells stick out this far behind the hull (at scale 1)
 
 /** The same type with landing legs, on a canvas 8 px taller so her feet have room under her. */
@@ -260,22 +261,26 @@ export function buildShip(opt = {}) {
   const bot0 = botY.slice(); // the line before the sag: the armour belt and the side stripe keep to it
   for (let x = BELL; x < w; x++) { const t = (x - BELL) / (L - 1); if (sag && t > 0.05 && t < 0.88) botY[x] += Math.round(sag * Math.sin((Math.PI * (t - 0.05)) / 0.83) ** 0.6); }
   const part = new Uint8Array(n), shade = new Float32Array(n), tint = new Uint8Array(n); // part: 1 hull, 2 block, 3 fin / mast / strut, 4 bell, 5 container
+  // what is built on her knows itself: att 1 a bell, 2 a pod, 3 a strut, 4 a mast, 5 a box; ax, ay where in it; ai which one (atts); keep: a pixel the outline leaves alone
+  const att = new Uint8Array(n), ax = new Int16Array(n), ay = new Int16Array(n), ai = new Uint8Array(n), keep = new Uint8Array(n), atts = [null], tag = (p, kind, i, j, id) => { att[p] = kind; ax[p] = i; ay[p] = j; ai[p] = id; };
   for (let x = BELL; x < w; x++) for (let y = topY[x]; y <= botY[x]; y++) { part[P(x, y)] = 1; shade[P(x, y)] = (y - topY[x]) / Math.max(1, botY[x] - topY[x]); }
   for (const [t0, t1, a, b] of sp.cut || []) { const xa = tx(t0), ym = (h * (a + b)) / 2; for (let x = xa; x <= tx(t1); x++) for (let y = Math.round(h * a); y <= Math.round(h * b); y++) if (x - xa >= Math.abs(y - ym) * 2.5) part[P(x, y)] = 0; }
   const block = (t0, t1, bh, leanA, leanB, up) => { const x0 = tx(t0), x1 = tx(t1);
     for (let k = 1; k <= bh; k++) { const a = x0 + Math.round(((k - 1) / bh) * leanA * 2), b = x1 - Math.round(((k - 1) / bh) * leanB * 2);
       for (let x = a; x <= b; x++) { const y = up ? topY[x] - k : botY[x] + k; if (y < 0 || y >= h || part[P(x, y)]) continue; part[P(x, y)] = 2; shade[P(x, y)] = up ? 0.1 + 0.5 * (1 - k / bh) : 0.55 + 0.4 * (k / bh); } } };
-  const bell = (cy, hh, x1) => { s.bells.push({ x: x1 - BELL, y: cy, r: hh + 2 });
-    for (let x = x1 - BELL; x < x1 + 2; x++) { const r = hh + Math.round(((x1 - x) / BELL) * 2); for (let y = cy - r; y <= cy + r; y++) if (x >= 0 && y >= 0 && y < h && !part[P(x, y)]) { part[P(x, y)] = 4; shade[P(x, y)] = 0.5 + ((y - cy) / (r + 1)) * 0.45; } } };
+  const bell = (cy, hh, x1) => { s.bells.push({ x: x1 - BELL, y: cy, r: hh + 2 }); atts.push({ q: (hash(cy, x1, seed + 41) * 3) | 0, hh }); const id = atts.length - 1; // q: hooped, ribbed or petalled
+    for (let x = x1 - BELL; x < x1 + 2; x++) { const r = hh + Math.round(((x1 - x) / BELL) * 2); for (let y = cy - r; y <= cy + r; y++) if (x >= 0 && y >= 0 && y < h && !part[P(x, y)]) { part[P(x, y)] = 4; shade[P(x, y)] = 0.5 + ((y - cy) / (r + 1)) * 0.45; tag(P(x, y), 1, x - (x1 - BELL), y - cy, id); } } };
   for (const [t0, t1, bh, la, lb] of sp.blocks || []) block(t0, t1, bh, la, lb, true);
   for (const [t0, t1, bh, la, lb] of sp.under || []) block(t0, t1, bh, la, lb, false);
   for (const [t0, t1, gap, ph, side] of sp.pods || []) { const up = side === "top", x0 = tx(t0) + BELL, x1 = tx(t1), xm = (x0 + x1) >> 1; // an engine pod held off the hull on two struts
-    for (let k = 1; k <= ph; k++) for (let x = x0 + (k === 1 || k === ph ? 1 : 0); x <= x1 - Math.round((up ? k - 1 : ph - k) * 0.8); x++) { const y = up ? topY[xm] - gap - k : botY[xm] + gap + k; if (y >= 0 && y < h && !part[P(x, y)]) { part[P(x, y)] = 2; shade[P(x, y)] = up ? 0.1 + 0.7 * (1 - k / ph) : 0.3 + 0.6 * (k / ph); } }
-    for (const sx of [x0 + 3, x1 - 8]) for (let x = sx; x < sx + 3; x++) for (let k = 0; k <= gap + 2; k++) { const y = up ? topY[x] - k : botY[x] + k; if (y >= 0 && y < h && !part[P(x, y)]) { part[P(x, y)] = 3; shade[P(x, y)] = 0.6; } }
+    atts.push({ len: x1 - x0, ph, up, q: (hash(x0, ph + (up ? 7 : 0), seed + 43) * 3) | 0 }); const id = atts.length - 1; // q: a band, pinstripes or bare
+    for (let k = 1; k <= ph; k++) for (let x = x0 + (k === 1 || k === ph ? 1 : 0); x <= x1 - Math.round((up ? k - 1 : ph - k) * 0.8); x++) { const y = up ? topY[xm] - gap - k : botY[xm] + gap + k; if (y >= 0 && y < h && !part[P(x, y)]) { part[P(x, y)] = 2; shade[P(x, y)] = up ? 0.1 + 0.7 * (1 - k / ph) : 0.3 + 0.6 * (k / ph); tag(P(x, y), 2, x - x0, k, id); } }
+    for (const sx of [x0 + 3, x1 - 8]) for (let x = sx; x < sx + 3; x++) for (let k = 0; k <= gap + 2; k++) { const y = up ? topY[x] - k : botY[x] + k; if (y >= 0 && y < h && !part[P(x, y)]) { part[P(x, y)] = 3; shade[P(x, y)] = 0.6; tag(P(x, y), 3, x - sx, k, id); } }
     bell(up ? topY[xm] - gap - (ph >> 1) - 1 : botY[xm] + gap + (ph >> 1) + 1, Math.max(2, (ph >> 1) - 2), x0); }
   for (const [t0, t1, ch, side] of sp.cont || []) { const up = side === "top"; let x = tx(t0); // cargo boxes lashed to the outside
     while (x < tx(t1) - 6) { const cw = (9 + ((rnd() * 5) | 0)) * k, col = 1 + ((rnd() * 5) | 0), tall = rnd() < 0.8 ? ch : ch - 3 * k;
-      for (let i = 0; i < cw; i++) for (let k = 1; k <= tall; k++) { const y = up ? topY[x + i] - k : botY[x + i] + k; if (y < 0 || y >= h || part[P(x + i, y)]) continue; part[P(x + i, y)] = 5; tint[P(x + i, y)] = col; shade[P(x + i, y)] = i === 0 || i === cw - 1 || k === 1 ? 0.9 : (i & 1) ? 0.3 : 0.55; if (k === tall) shade[P(x + i, y)] = up ? 0.05 : 0.9; }
+      atts.push({ cw, tall, up, num: 1 + ((hash(x, tall + (up ? 3 : 0), seed + 47) * 98) | 0), strap: hash(x, col, seed + 48) < 0.5 ? 0 : 1 }); const id = atts.length - 1; // each box its number and its lashing
+      for (let i = 0; i < cw; i++) for (let k = 1; k <= tall; k++) { const y = up ? topY[x + i] - k : botY[x + i] + k; if (y < 0 || y >= h || part[P(x + i, y)]) continue; part[P(x + i, y)] = 5; tag(P(x + i, y), 5, i, k, id); tint[P(x + i, y)] = col; shade[P(x + i, y)] = i === 0 || i === cw - 1 || k === 1 ? 0.9 : (i & 1) ? 0.3 : 0.55; if (k === tall) shade[P(x + i, y)] = up ? 0.05 : 0.9; }
       x += cw + k; } }
   if (sp.fin) for (let k = 0; k < sp.fin; k++) for (let x = BELL + 2 + k; x < BELL + 5 + sp.fin - (k >> 2); x++) { const y = topY[BELL + 8] - k; if (y >= 0 && !part[P(x, y)]) { part[P(x, y)] = 3; shade[P(x, y)] = 0.3; } }
   const skeg = sp.skeg ?? ((sp.pods || []).some((q) => q[4] === "bot") ? 0 : Math.round((sp.fin || 6) * 0.8)); // a fin under the stern, raked aft
@@ -291,8 +296,16 @@ export function buildShip(opt = {}) {
     // a wheel: its axle where the type says (a share of her height) or a third of a wheel under her sill; a dead one is flat: it has sunk on its rim and bulges at the road
     const cy = sp.axle ? Math.round(h * sp.axle) : by + Math.round(r * 0.35), low = Math.min(h - 1, cy + r) - (sp.dead ? k : 0); s.wheels.push({ x: cx, y: cy, r, pad: false }); s.foot = Math.max(s.foot || 0, Math.min(h - 1, low));
     for (let y = cy - r; y <= low; y++) for (let x = cx - r; x <= cx + r; x++) { let d = Math.hypot(x - cx, y - cy) / (r + 0.3); if (sp.dead && y > low - 2 * k && Math.abs(x - cx) <= r) d = Math.min(d, 0.95); if (d > 1 || x < 0 || x >= w || y < 0 || y >= h) continue; part[P(x, y)] = 6; shade[P(x, y)] = r0 < 3 && d <= 0.55 ? (Math.hypot(x - cx, y - cy) <= 0.75 * k ? 0.3 : 0.56) : d; } } // a small wheel's hub is a cap, not a dish
-  let mastTop = null;
-  if (sp.mast) { const x = tx(sp.mast); let y = 0; while (y < h && !part[P(x, y)]) y++; for (let j = 1; j <= 9 * k && y - j >= 0; j++) for (let i = 0; i < k; i++) { part[P(x + i, y - j)] = 3; shade[P(x + i, y - j)] = 0.5; } if (y - 6 * k >= 0) for (const dx of [-2, -1, 1]) for (let i = 0; i < k; i++) { part[P(x + dx * k + i, y - 6 * k)] = 3; shade[P(x + dx * k + i, y - 6 * k)] = 0.5; } mastTop = [x, Math.max(0, y - 9 * k)]; }
+  // her mast, one of four by her seed, each of cells k px square, no wider than two cells either side of its foot: a pole with two yards,
+  // a receiver cup on a pole, a pair of whips on a plate, a lattice under a pole. Each tip carries a lamp; a joint the outline leaves lit is a fitting.
+  const lamps = [];
+  if (sp.mast) { const x = tx(sp.mast); let y = 0; while (y < h && !part[P(x, y)]) y++; const kind = (hash(x, 31, seed) * 4) | 0;
+    const cell = (dx, j, fit) => { for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) { const xx = x + dx * k + a, yy = y - (j - 1) * k - 1 - b; if (xx < 0 || xx >= w || yy < 0 || part[P(xx, yy)]) continue; const p = P(xx, yy); part[p] = 3; shade[p] = 0.5; tag(p, 4, dx, j, 0); if (fit) keep[p] = 1; } };
+    const pole = (dx, j0, j1) => { for (let j = j0; j <= j1; j++) cell(dx, j, false); }, lamp = (dx, j, c) => { const yy = y - j * k; if (yy >= 0) for (let a = 0; a < k; a++) lamps.push([x + dx * k + a, yy, c]); };
+    if (kind === 0) { pole(0, 1, 9); for (const dx of [-2, -1, 1]) cell(dx, 6, dx !== -1); for (const dx of [-1, 1]) cell(dx, 3, true); lamp(0, 9, [255, 70, 50]); }
+    else if (kind === 1) { pole(0, 1, 9); for (const dx of [-2, -1, 1]) cell(dx, 7, false); cell(-2, 8, true); cell(1, 8, true); lamp(0, 9, [255, 70, 50]); }
+    else if (kind === 2) { for (const dx of [-2, -1, 0, 1]) cell(dx, 1, dx === 0); pole(-1, 2, 9); pole(1, 2, 6); lamp(-1, 9, [255, 70, 50]); lamp(1, 6, [255, 214, 120]); }
+    else { for (let j = 1; j <= 6; j++) { cell(-1, j, false); cell(1, j, false); if (j & 1) cell(0, j, true); } pole(0, 7, 9); lamp(0, 9, [255, 70, 50]); } }
   for (const f of sp.bells) { const a = topY[BELL + 1], b = botY[BELL + 1]; bell(Math.round(a + (b - a) * f), Math.max(2, Math.round(((b - a) / sp.bells.length) * 0.3)), BELL); }
   // ----- rooms: decks split the height, bulkheads the length -----
   const decks = sp.rows.length, deckY = []; for (let d = 0; d <= decks; d++) deckY.push(Math.round(yT + ((yB - yT) * d) / decks));
@@ -315,9 +328,20 @@ export function buildShip(opt = {}) {
     let lv = v < 0.07 ? 6 : 5.4 - v * 4.3 + (opt.dither ? (dith(x, y) - 0.5) * 0.9 : 0) + panel * 0.8; if (v > 0.93) lv += 0.9; // a little light bounced back under the belly
     lv = clamp(Math.round(lv), 1, 6); let c = H[lv], hp = sp.armor + Math.min(2, tier);
     if (pt === 6) { c = v >= 2 ? [150, 235, 255] : v >= 1.5 ? [30, 34, 42] : v > 0.55 ? (y > 0 && part[P(x, y - 1)] === 6 && v < 0.85 ? [34, 34, 40] : [18, 18, 22]) : v > 0.25 ? A[1] : A[2]; if (v >= 2) s.flag[p] = 2; put(s.pc, p, c); s.plate[p] = s.plate0[p] = 1; continue; } // a tyre and its hub, or a pad and its glow
-    if (pt === 4) { c = H[clamp(Math.round(4.2 - v * 3 + ((x & 1) ? 0.5 : 0)), 1, 5)]; if (x < 2 && Math.abs(v - 0.5) < 0.3) { c = [190, 245, 255]; s.flag[p] = 2; } hp = 2; }
-    else if (pt === 3) { c = A[1]; hp = 1; }
-    else if (pt === 5) { const C = CONT[tint[p] - 1]; c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1]; hp = 1; }
+    if (pt === 4) { // an engine bell: hooped, ribbed or petalled by her seed; a bolted collar where it meets her, a lip browned by heat, and at its mouth the hot throat (lit while she has power)
+      const B = atts[ai[p]], dx = ax[p], dy = ay[p], half = B.hh + Math.round(((BELL - dx) / BELL) * 2), mouth = half - 1 - Math.floor(dx / k), h1 = Math.round(BELL * 0.42), h2 = Math.round(BELL * 0.74); let lb = 4.2 - v * 3;
+      if (B.q === 1) lb += (x & 1) ? 0.5 : 0; else if (B.q === 0) lb += dx === h1 || dx === h2 ? -1.4 : dx === h1 + 1 || dx === h2 + 1 ? 0.7 : 0; else if (Math.abs(dy) === Math.max(1, half >> 1)) lb -= 1.2;
+      c = H[clamp(Math.round(lb), 1, 5)];
+      if (dx >= BELL - k && dx < BELL) c = (dy & 1) === 0 ? H[5] : H[2]; else if (dx >= k && dx < 3 * k) c = [c[0] * 0.8 + 14, c[1] * 0.7 + 8, c[2] * 0.66 + 6];
+      if (dx < 2 * k && Math.abs(dy) <= mouth) { const f = Math.abs(dy) / Math.max(1, mouth), deep = dx >= k ? 0.82 : 1; c = (f < 0.34 ? [255, 246, 214] : f < 0.75 ? [190, 245, 255] : [96, 176, 255]).map((q) => q * deep); s.flag[p] = 2; keep[p] = 1; }
+      hp = 2; }
+    else if (pt === 3) { c = A[1]; hp = 1; if (att[p] === 4 && keep[p]) c = A[2]; else if (att[p] === 3 && ax[p] === 1 && (ay[p] & 1)) { c = A[2]; keep[p] = 1; } } // a mast's fittings; the bolts up a pod's strut
+    else if (pt === 5) { const C = CONT[tint[p] - 1], B = atts[ai[p]]; c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1]; hp = 1;
+      if (B) { const i = ax[p], cw = B.cw, tc = B.tall, ry = B.up ? B.tall - ay[p] : ay[p] - 1; // a box: two straps with their buckles, its number stencilled small between them (one pixel fine at either scale), a casting at each corner
+        if (i === k || i === cw - 1 - k) c = ry >= k && ry < 2 * k ? STRAP[2] : STRAP[B.strap];
+        else if ((i === k + 1 || i === cw - 2 - k) && (ry === 1 || ry === tc - 2)) c = C[3];
+        else if (tc >= 7) { const nd = cw >= 11 ? 2 : 1, nw = nd * 4 - 1, gx = i - Math.floor((cw - nw) / 2), gy = ry - Math.floor((tc - 5) / 2);
+          if (gx >= -1 && gx <= nw && gy >= -1 && gy <= 5) { c = C[1]; if (gx >= 0 && gx < nw && gy >= 0 && gy < 5 && gx % 4 < 3 && DIGITS[nd === 2 && gx < 3 ? (B.num / 10) | 0 : B.num % 10][gy * 3 + (gx % 4)] === "1") c = C[3]; } } } }
     else {
       const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line = hull && (sp.car ? Math.abs(y - h * (sp.spear ?? 0.665) * (sp.gearF || 1)) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3); // a car's is one straight chrome spear, nose to tail
       if (band || line) c = A[clamp(lv - 3, 0, 2)]; else if (pt === 2 && hash(pid, 9, seed) > 0.8) c = A[clamp(lv - 3, 0, 2)];
@@ -325,8 +349,13 @@ export function buildShip(opt = {}) {
       if (seamX[x] && hull) c = H[Math.max(1, lv - 2)]; else if (hull && seamX[x - 1] && lv < 6 && (y & 3) === 1) c = H[lv + 1]; // seams and their rivets
       if (hull && deckY.includes(y) && y !== yT) c = H[Math.max(1, lv - 2)];
       if (!sp.car && hash(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1]; // grime
+      if (att[p] === 2) { const B = atts[ai[p]], dx = ax[p], j = ay[p], end = B.len - Math.round((B.up ? j - 1 : B.ph - j) * 0.8), mid = j > B.ph * 0.34 && j <= B.ph * 0.67 + 0.5, band = Math.round(B.len * 0.56); // an engine pod: an intake in a ring at its nose, louvres aft, rivets along its keel, and a band or pinstripes by her seed
+        if (mid && dx > end - 3 * k && dx <= end - k) c = H[1]; else if (dx > end - 4 * k && dx <= end - 3 * k) c = A[clamp(lv - 3, 0, 2)];
+        else if (mid && dx >= 3 * k && dx < 9 * k && Math.floor(dx / k) % 2 === 1) c = H[Math.max(1, lv - 2)];
+        else if (B.q === 0 && dx >= band && dx < band + 2 * k) c = A[clamp(lv - 3, 0, 2)]; else if (B.q === 1 && (dx === band || dx === band + 2 * k)) c = A[clamp(lv - 3, 0, 2)];
+        else if (j === (B.up ? 2 : B.ph - 1) && dx % (3 * k) === k && lv < 6) c = H[lv + 1]; }
     }
-    if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) c = H[0]; // the outline
+    if (keep[p]) { /* a fitting or a lit mouth: the outline leaves it */ } else if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) c = H[0]; // the outline
     else if (edge(x, y - 2) && pt !== 4 && !s.flag[p]) c = H[6];
     put(s.pc, p, c); s.plate[p] = s.plate0[p] = hp;
   }
@@ -341,7 +370,7 @@ export function buildShip(opt = {}) {
       for (let i = 0; i < port; i++) if (inPort(i, 0)) put(s.pc, P(x + i, y - 1), H[1]); } } // a lip over each, in shadow
   paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A); if (sp.car && !sp.ownTrim) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
   if (sp.art) sp.art(s, { part, P, gl, hatch, topY, botY, H, A, k, seed }); // a type's own art pass over her plating (the ground vehicles, src/vehicle.js)
-  if (mastTop) { const p = P(mastTop[0], mastTop[1]); put(s.pc, p, [255, 70, 50]); s.flag[p] = 3; }
+  for (const [lx, ly, lc] of lamps) { const p = P(lx, ly); if (part[p] !== 3) continue; put(s.pc, p, lc); s.flag[p] = 3; } // the lamps at her mast's tips
   // ----- the inside: frames and decks, then each room's machinery -----
   // her steel takes a little of her paint: primer in her own colours, so a stripped pirate is not a stripped corp ship
   const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb).map((c, i) => { const hc = H[Math.min(6, i + 1)]; return [Math.round(c[0] * 0.72 + hc[0] * 0.28), Math.round(c[1] * 0.72 + hc[1] * 0.28), Math.round(c[2] * 0.72 + hc[2] * 0.28)]; }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb), WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1.0, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
