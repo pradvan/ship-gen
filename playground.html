@@ -63,6 +63,7 @@
   .vwrap { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
   #cv { display: block; cursor: crosshair; touch-action: none; flex: none; }
   #cv.turned { cursor: default; }
+  #map { display: block; flex: none; align-self: center; height: 96px; width: auto; max-width: 100%; image-rendering: pixelated; border: 1px solid var(--line); border-radius: 6px; background: #0b0e14; cursor: pointer; touch-action: none; } #map[hidden] { display: none; }
   #cv:focus, #cv:focus-visible { outline: none; } /* she may run past the stage, so a ring round the canvas would be two stray lines */
   .dock { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
   .dockbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; background: rgba(15, 19, 27, 0.88); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; max-width: 100%; }
@@ -112,6 +113,7 @@
     <div class="mode">Show <span class="seg" id="peel" title="Look inside her: she is not hurt by it, and what you shoot off stays off (X)"><button data-v="0" title="As she is">Whole</button><button data-v="1" title="Her plating left out: her rooms and machinery">Plates off</button><button data-v="2" title="Her rooms left out too: her frame alone">Frame</button></span> &nbsp; Drawn at <span class="seg" id="scale" title="Scale 1 is 7.8 pixels a metre; 2 is twice that, with the detail still one pixel fine"><button data-v="1">1x</button><button data-v="2">2x</button></span></div>
   </div>
   <div class="status" id="status"></div>
+  <canvas id="map" hidden aria-label="All of her: click or drag to move the stage along her" title="All of her: click or drag to move along her"></canvas>
   <div class="vwrap" id="wrap"><canvas id="cv" tabindex="0" aria-label="The ship: click her to fire there"></canvas></div>
   <div class="dock">
     <div class="dockbar">
@@ -170,8 +172,9 @@ const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, 
 const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: "Ship types", name: G.TYPES[id].name, len: G.TYPES[id].len, role: G.ROLES[G.TYPES[id].role], opt: { type: id } })),
   ...Object.entries(G.COCKPITS).map(([id, c]) => ({ key: "cockpit:" + id, group: "Cockpit ships", name: c.name, len: c.len, role: cap(c.type), opt: { cockpit: id } })),
   { key: "cockpit:car", group: "And a car", name: G.HULLS.hardtop.name, len: G.HULLS.hardtop.len, role: "Space car", opt: { cockpit: "car" } },
-  ...Object.keys(G.GROUND).flatMap((id) => [1, 2].map((tech) => ({ key: "vehicle:" + id + ":" + tech, group: "On the ground", name: G.VEHICLES[id].name, len: G.VEHICLES[id].len, role: tech === 1 ? "On wheels" : "Hover pads", vehicle: id, opt: { tech } })))];
-const buildOf = (q, o) => q.vehicle ? G.buildVehicle(q.vehicle, o) : G.buildShip(o);
+  ...Object.keys(G.GROUND).flatMap((id) => [1, 2].map((tech) => ({ key: "vehicle:" + id + ":" + tech, group: "On the ground", name: G.VEHICLES[id].name, len: G.VEHICLES[id].len, role: tech === 1 ? "On wheels" : "Hover pads", vehicle: id, opt: { tech } }))),
+  ...Object.entries(G.CAPITALS).map(([id, c]) => ({ key: "capital:" + id, group: "And a carrier", name: c.name, len: c.len, role: c.type, capital: id, opt: {} }))];
+const buildOf = (q, o) => q.capital ? G.buildCapital(q.capital, o) : q.vehicle ? G.buildVehicle(q.vehicle, o) : G.buildShip(o);
 if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette";
 const shipOf = () => SHIPS.find((q) => q.key === st.ship), isType = () => st.ship.startsWith("type:");
 const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; return o; };
@@ -188,6 +191,7 @@ const side = () => +$("angle").value === 90;
 function build() {
   s = buildOf(shipOf(), optOf()); if (st.peel) G.peel(s, st.peel); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
   const k = s.scale; W = s.w + PADX * 2 * k; H = s.h + (PADT + PADB) * k; scene.width = W; scene.height = H; fx.clear(); fx.view(W, H, PADX * k, PADT * k);
+  cam.x = cam.y = -1; mapPic = null; turned = null;
   saveHash(); head(); blowChips(); status(); panes(); code(); $("last").innerHTML = "&nbsp;";
 }
 /** One round arrives at (x, y) in her pixels: the kit's land(), then the kit's picture of it. */
@@ -228,7 +232,7 @@ function head() {
   hint();
 }
 const seg = (id, v) => { for (const b of $(id).children) b.classList.toggle("on", b.dataset.v === String(v)); };
-function hint() { cv.classList.toggle("turned", !side()); $("hint").textContent = !side() ? "She is turned: bring her back to 90 to shoot her." : roundOf().kind === "beam" ? "Hold the beam on her and drag it to cut." : "Click her to fire, hold to keep firing."; }
+function hint() { cv.classList.toggle("turned", !side()); $("hint").textContent = (!side() ? "She is turned: bring her back to 90 to shoot her." : roundOf().kind === "beam" ? "Hold the beam on her and drag it to cut." : "Click her to fire, hold to keep firing.") + (cam.on ? " She is longer than the stage: scroll, use the arrow keys, drag with the right button or click her map to move along her." : ""); }
 const barOf = (v, dead) => { const b = el("span", "bar"), i = el("b", dead ? "gone" : v < 0.45 ? "fail" : v < 0.78 ? "low" : ""); i.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + "%"; b.append(i); return b; };
 function status() {
   const box = $("status"), left = G.hullLeft(s), lost = G.destroyed(s), guns = s.turrets.filter((t) => G.canFire(s, t)).length, key = [Math.round(left * 100), lost, guns, s.power, G.canMove(s), s.rooms.filter((r) => r && r.fire > 0).length].join();
@@ -248,7 +252,8 @@ function panes() {
   rows($("works"), [["Power", s.power ? 1 : 0, s.power ? "on" : "out", s.power ? 0 : 3, !s.power], ["Engines", G.canMove(s) ? 1 : 0, G.canMove(s) ? "running" : "stopped", G.canMove(s) ? 0 : 3, !G.canMove(s)], ["Bridge", G.anyWorks(s, "bridge") ? 1 : 0, G.anyWorks(s, "bridge") ? "manned" : "lost", G.anyWorks(s, "bridge") ? 0 : 3, !G.anyWorks(s, "bridge")]]);
 }
 function blowChips() { const box = $("blow"); box.textContent = ""; s.rooms.forEach((r, i) => { if (!r) return; const c = el("button", "chip", cap(r.label)); c.dataset.v = i; c.title = "Shoot her " + r.label.toLowerCase() + " out"; box.append(c); }); }
-function code() { const o = optOf(), parts = Object.entries(o).map(([k, v]) => k + ": " + (typeof v === "string" ? JSON.stringify(v) : v)); $("code").textContent = 'import { buildShip } from "./ship-gen.mjs";\n\nconst ship = buildShip({ ' + parts.join(", ") + " });"; }
+function code() { const q = shipOf(), o = optOf(); if (q.capital) { delete o.scale; delete o.gear; delete o.dither; } const parts = Object.entries(o).map(([k, v]) => k + ": " + (typeof v === "string" ? JSON.stringify(v) : v)), fn = q.capital ? "buildCapital" : q.vehicle ? "buildVehicle" : "buildShip", first = q.capital || q.vehicle ? JSON.stringify(q.capital || q.vehicle) + ", " : "";
+  $("code").textContent = "import { " + fn + ' } from "./ship-gen.mjs";\n\nconst ship = ' + fn + "(" + first + "{ " + parts.join(", ") + " });"; }
 let toastT = 0; function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1600); }
 const copy = (text, said) => navigator.clipboard ? navigator.clipboard.writeText(text).then(() => toast(said), () => toast("Could not copy: select it by hand.")) : toast("Could not copy: select it by hand.");
 function png(z) { const c = document.createElement("canvas"), t = new OffscreenCanvas(s.w, s.h); t.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(s.img), s.w, s.h), 0, 0); c.width = s.w * z; c.height = s.h * z; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, c.width, c.height);
@@ -260,23 +265,46 @@ function breachNow() { const r = G.roomsOf(s, "reactor")[0]; if (!r || s.breache
 function fireSalvo() { salvo = Array.from({ length: 12 }, (_, i) => [s.w * (0.08 + 0.84 * ((i * 7) % 12) / 11), s.h * (0.3 + 0.4 * rnd())]); }
 
 // ---------- the picture ----------
-let lastT = performance.now(), acc = 0, Z = 1;
+// A ship longer or taller than the stage (the carrier is 2,145 px) is seen through a camera: cam is the scene pixel at the
+// stage's top left. The wheel, the arrow keys, a drag with the right or middle button and her map all move it.
+let lastT = performance.now(), acc = 0, Z = 1, VW = 8, VH = 8, mapPic = null, mapKey = "", turned = null;
+const cam = { x: -1, y: -1, on: false }, mapCv = $("map"), mg = mapCv.getContext("2d");
+const clampCam = () => { cam.x = Math.max(0, Math.min(W - VW / Z, cam.x)); cam.y = Math.max(0, Math.min(H - VH / Z, cam.y)); };
+const pan = (dx, dy) => { if (!cam.on) return false; cam.x += dx; cam.y += dy; clampCam(); return true; };
+function drawMap() { // all of her, small, and a box round what the stage shows
+  const n = Math.max(2, Math.ceil(s.w / 560)), key = s.solid + ":" + (s.peel | 0) + ":" + (s.stripped | 0);
+  if (!mapPic || (key !== mapKey && (drawMap.t = (drawMap.t | 0) + 1) % 45 === 0)) { /* drawn again now and then while she is being shot apart */ const m = G.small(s, n), c = new OffscreenCanvas(m.w, m.h); c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(m.img), m.w, m.h), 0, 0); mapPic = { cv: c, n, w: m.w, h: m.h }; mapKey = key; mapCv.width = m.w; mapCv.height = m.h; }
+  const k = s.scale, q = 1 / mapPic.n; mg.clearRect(0, 0, mapCv.width, mapCv.height); mg.drawImage(mapPic.cv, 0, 0);
+  mg.strokeStyle = "#ffb23c"; mg.lineWidth = 1; mg.strokeRect(Math.round((cam.x - PADX * k) * q) + 0.5, Math.max(0, Math.round((cam.y - PADT * k) * q)) + 0.5, Math.round((VW / Z) * q) - 1, Math.min(mapCv.height - 1, Math.round((VH / Z) * q)) - 1);
+}
 function frame(now) {
   requestAnimationFrame(frame); if (!s) return; acc += Math.min(0.1, (now - lastT) / 1000); lastT = now;
   while (acc >= STEP) { step(); acc -= STEP; }
   // As big as she fits: the room round her for smoke and wreckage may run off the stage.
-  const wrap = $("wrap"); Z = Math.max(1, Math.min(6, Math.floor(Math.min(wrap.clientWidth / (s.w + 56 * s.scale), wrap.clientHeight / (s.h + 64 * s.scale))))); if (cv.width !== W * Z || cv.height !== H * Z) { cv.width = W * Z; cv.height = H * Z; }
+  const wrap = $("wrap"); Z = Math.max(1, Math.min(6, Math.floor(Math.min(wrap.clientWidth / (s.w + 56 * s.scale), wrap.clientHeight / (s.h + 64 * s.scale)))));
+  const big = s.w + 56 * s.scale > wrap.clientWidth || s.h + 64 * s.scale > wrap.clientHeight; // at 1:1 she does not fit: the stage is a window on her
+  if (big !== cam.on) { cam.on = big; mapCv.hidden = !big; hint(); if (big) return; } // the map takes its room first: measure the stage again next frame
+  VW = big ? Math.min(W * Z, wrap.clientWidth) : W * Z; VH = big ? Math.min(H * Z, wrap.clientHeight) : H * Z; if (cv.width !== VW || cv.height !== VH) { cv.width = VW; cv.height = VH; }
+  if (!big) cam.x = cam.y = 0; else { if (cam.x < 0) { cam.x = (W - VW / Z) / 2; cam.y = s.capital ? H - VH / Z : (H - VH / Z) / 2; } clampCam(); drawMap(); }
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
-  if (!side()) { const A = +$("angle").value, v = G.project(s, A), t = new OffscreenCanvas(v.W, v.h); t.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.data), v.W, v.h), 0, 0); g.drawImage(t, (PADX * s.scale + (s.w - v.W) / 2) * Z, PADT * s.scale * Z, v.W * Z, v.h * Z); return; }
-  sc.clearRect(0, 0, W, H); fx.draw(sc, s); g.drawImage(scene, 0, 0, W * Z, H * Z);
+  if (!side()) { const A = +$("angle").value, key = A + ":" + (s.peel | 0); // a big ship is turned once for an angle, not once a frame: what burns while she is turned shows when she is turned again
+    if (!big || !turned || turned.key !== key || turned.s !== s) { const v = G.project(s, A), t = new OffscreenCanvas(v.W, v.h); t.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.data), v.W, v.h), 0, 0); turned = { key, s, t, W: v.W, h: v.h }; }
+    g.drawImage(turned.t, big && turned.W * Z <= VW ? (VW - turned.W * Z) / 2 : (PADX * s.scale + (s.w - turned.W) / 2 - cam.x) * Z, (PADT * s.scale - cam.y) * Z, turned.W * Z, turned.h * Z); return; }
+  sc.clearRect(0, 0, W, H); if (big) { sc.save(); sc.beginPath(); sc.rect(Math.floor(cam.x), Math.floor(cam.y), Math.ceil(VW / Z) + 1, Math.ceil(VH / Z) + 1); sc.clip(); } fx.draw(sc, s); if (big) sc.restore();
+  g.drawImage(scene, Math.round(cam.x), Math.round(cam.y), VW / Z, VH / Z, 0, 0, VW, VH);
   g.font = "600 " + Math.max(10, Z * 3 + 2) + "px ui-monospace, Consolas, monospace"; g.textAlign = "center";
-  for (const c of fx.calls) { const a = Math.max(0, Math.min(1, (c.life - c.t) / 0.4, c.t / 0.1)), y = (c.y - Math.min(1, c.t / 0.25) * 4) * Z; g.globalAlpha = a; g.fillStyle = "#04050b"; g.fillText(c.text, c.x * Z + 1, y + 1); g.fillStyle = c.col; g.fillText(c.text, c.x * Z, y); }
+  for (const c of fx.calls) { const a = Math.max(0, Math.min(1, (c.life - c.t) / 0.4, c.t / 0.1)), y = (c.y - Math.min(1, c.t / 0.25) * 4) * Z; g.globalAlpha = a; g.fillStyle = "#04050b"; g.fillText(c.text, (c.x - Math.round(cam.x)) * Z + 1, y + 1 - Math.round(cam.y) * Z); g.fillStyle = c.col; g.fillText(c.text, (c.x - Math.round(cam.x)) * Z, y - Math.round(cam.y) * Z); }
   g.globalAlpha = 1;
 }
-const at = (e) => { const r = cv.getBoundingClientRect(), k = s.scale; return [((e.clientX - r.left) / r.width) * W - PADX * k, ((e.clientY - r.top) / r.height) * H - PADT * k]; };
-cv.addEventListener("pointerdown", (e) => { if (!side() || e.button > 0) return; aim = at(e); held = true; cut = null; cv.setPointerCapture(e.pointerId); e.preventDefault(); cv.focus({ preventScroll: true }); });
-cv.addEventListener("pointermove", (e) => { if (held) aim = at(e); });
-for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => { held = false; });
+const at = (e) => { const r = cv.getBoundingClientRect(), k = s.scale; return [((e.clientX - r.left) / r.width) * (VW / Z) + Math.round(cam.x) - PADX * k, ((e.clientY - r.top) / r.height) * (VH / Z) + Math.round(cam.y) - PADT * k]; };
+let grab = null; // a drag with the right or middle button moves the camera
+cv.addEventListener("pointerdown", (e) => { if (e.button > 0) { if (cam.on) { grab = [e.clientX, e.clientY, cam.x, cam.y]; cv.setPointerCapture(e.pointerId); e.preventDefault(); } return; } if (!side()) return; aim = at(e); held = true; cut = null; cv.setPointerCapture(e.pointerId); e.preventDefault(); cv.focus({ preventScroll: true }); });
+cv.addEventListener("pointermove", (e) => { if (grab) { cam.x = grab[2] - (e.clientX - grab[0]) / Z; cam.y = grab[3] - (e.clientY - grab[1]) / Z; clampCam(); } if (held) aim = at(e); });
+for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => { held = false; grab = null; });
+cv.addEventListener("contextmenu", (e) => { if (cam.on) e.preventDefault(); });
+cv.addEventListener("wheel", (e) => { const u = e.deltaMode ? 40 : 1; if (pan((e.deltaX + (e.shiftKey ? 0 : e.deltaY)) * u / Z, (e.shiftKey ? e.deltaY : 0) * u / Z)) e.preventDefault(); }, { passive: false }); // the wheel runs along her; with shift, up and down her
+{ let down = false; const go = (e) => { const r = mapCv.getBoundingClientRect(), n = mapPic ? mapPic.n : 1, k = s.scale; cam.x = ((e.clientX - r.left) / r.width) * mapCv.width * n + PADX * k - VW / Z / 2; cam.y = ((e.clientY - r.top) / r.height) * mapCv.height * n + PADT * k - VH / Z / 2; clampCam(); };
+  mapCv.addEventListener("pointerdown", (e) => { down = true; mapCv.setPointerCapture(e.pointerId); go(e); e.preventDefault(); }); mapCv.addEventListener("pointermove", (e) => { if (down) go(e); }); for (const ev of ["pointerup", "pointercancel"]) mapCv.addEventListener(ev, () => { down = false; }); }
 
 // ---------- the controls ----------
 const pick = (o) => { Object.assign(st, o); build(); };
@@ -288,7 +316,7 @@ $("roll").onclick = () => { const any = (a) => a[(Math.random() * a.length) | 0]
   const c = document.querySelector(".cardx.on"); if (c) c.scrollIntoView({ block: "nearest" }); };
 $("seed").onchange = () => pick({ seed: Math.max(1, +$("seed").value | 0) });
 $("repair").onclick = $("repair2").onclick = build;
-$("peel").onclick = (e) => { if (!e.target.dataset.v) return; G.peel(s, +e.target.dataset.v); soft({ peel: +e.target.dataset.v }); }; // a look, not a rebuild: her damage stays
+$("peel").onclick = (e) => { if (!e.target.dataset.v) return; G.peel(s, +e.target.dataset.v); mapPic = null; soft({ peel: +e.target.dataset.v }); }; // a look, not a rebuild: her damage stays
 $("scale").onclick = (e) => e.target.dataset.v && pick({ scale: +e.target.dataset.v });
 $("tough").onclick = (e) => e.target.dataset.v && pick({ tough: +e.target.dataset.v });
 $("weapon").onclick = (e) => e.target.dataset.v && soft({ weapon: e.target.dataset.v, hit: "" });
@@ -309,13 +337,14 @@ $("hits").onclick = (e) => e.target.dataset.v && soft({ hit: st.hit === e.target
 $("factions").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ faction: c.dataset.v, livery: "" }); };
 $("liveries").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ livery: c.dataset.v }); };
 addEventListener("keydown", (e) => { if (e.target.matches("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
-  if (k === "1" || k === "2" || k === "3") soft({ weapon: ["gun", "beam", "missile"][+k - 1], hit: "" }); else if (k === "m") soft({ mark: (st.mark + 1) % 3, hit: "" }); else if (k === "r") build(); else if (k === "n") $("roll").click(); else if (k === "b") breachNow(); else if (k === "f") lightFire(); else if (k === "x") { const v = (st.peel + 1) % 3; G.peel(s, v); soft({ peel: v }); } else return; e.preventDefault(); });
+  if (k === "1" || k === "2" || k === "3") soft({ weapon: ["gun", "beam", "missile"][+k - 1], hit: "" }); else if (k === "m") soft({ mark: (st.mark + 1) % 3, hit: "" }); else if (k === "r") build(); else if (k === "n") $("roll").click(); else if (k === "b") breachNow(); else if (k === "f") lightFire(); else if (k === "x") { const v = (st.peel + 1) % 3; G.peel(s, v); mapPic = null; soft({ peel: v }); }
+  else if (k.startsWith("arrow") && cam.on) { const d = (e.shiftKey ? 240 : 60) / Z; pan(k === "arrowleft" ? -d : k === "arrowright" ? d : 0, k === "arrowup" ? -d : k === "arrowdown" ? d : 0); } else return; e.preventDefault(); });
 
 // ---------- the hangar: a picture of every ship, drawn a few at a time so the page opens at once ----------
 { const box = $("cards"), todo = []; let group = "", grid = null;
   for (const q of SHIPS) { if (q.group !== group) { group = q.group; box.append(el("h3", "", group)); grid = el("div", "grid"); box.append(grid); }
     const c = el("button", "cardx"), ph = el("span", "ph"), tx = el("span", "tx"); c.dataset.key = q.key; tx.append(el("b", "", q.name), el("i", "", (Math.round(q.len * 10) / 10) + " m, " + q.role.toLowerCase())); c.append(ph, tx); c.onclick = () => pick({ ship: q.key }); grid.append(c); todo.push([q, c, ph]); }
-  const next = () => { const job = todo.shift(); if (!job) return; const [q, , ph] = job, t = buildOf(q, { ...q.opt, seed: 3 }), c = document.createElement("canvas"); c.width = t.w; c.height = t.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(t.img), t.w, t.h), 0, 0);
+  const next = () => { const job = todo.shift(); if (!job) return; const [q, , ph] = job, t0 = buildOf(q, { ...q.opt, seed: 3 }), t = t0.w > 600 ? G.small(t0, Math.ceil(t0.w / 300)) : t0, c = document.createElement("canvas"); c.width = t.w; c.height = t.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(t.img), t.w, t.h), 0, 0);
     const img = new Image(); img.alt = ""; img.src = c.toDataURL(); ph.replaceWith(img); setTimeout(next, 0); };
   setTimeout(next, 30); }
 build(); requestAnimationFrame(frame);

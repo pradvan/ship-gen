@@ -3,6 +3,34 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.8.0 (2026-12-23)
+
+- **A capital ship: `buildCapital("kestrel", { seed, address, tough })`.** HSC-07, the 275 m drop carrier of
+  Hardstep, is a hull of her own, drawn true size: 2,145 px long and 922 tall at scale 1 (the only scale she is built
+  at), starboard side on. A long slab hull with deck 1 run out to a pointed bow, the island with the bridge's glass
+  box and the stack on her roof, three twin turrets on her middle line, AA tubs, missile cells, three airlock mouths
+  in her square face, four drives aft, her number on her flank. A ship like any other: the same layers, `peel`,
+  `land`, `stepDamage`, `shed`, `project`, `small`.
+- **Her inside is the shared list's.** Four levels (bridge, crew deck, hangar deck, supply deck) and the 25 rooms of
+  `CAPITALS.kestrel`, each on its level and placed along her in the order you meet them aboard. A room carries
+  `key` (its id in the list), `kind` (its `BIG_ROOMS` kind), `level`, and `type`: the small-ship room it counts
+  as, which the damage rules go by (engineering is her reactor, the magazine works her guns). Her five lifts are
+  shafts through every deck they pass (`ship.lifts`), each with its car and a lit door at every stop.
+- **`src/inside.js` dresses a big ship's rooms.** A look for every `BIG_ROOMS` kind: a hangar of walkers in their
+  bays under a crane, a recovery well, a mess, a medbay, berths, quarters, heads, a market of stalls, a sim room of
+  drone pods, a lounge with its window on a planet, a war room round its table, a firing range, a workshop, a hold of
+  stacked boxes, corridors, airlocks, lift shafts. A room as tall as her decks is cut into floors, each dressed with
+  its own dice. A small ship's seven rooms are dressed exactly as before.
+- **`modelOf(carrier)`** is her model by the list's own ids: her levels, her rooms in metres, her doors as links,
+  her lifts with the levels they stop at, her fixtures and her mounts. It passes `checkModel`.
+- **What she costs.** She builds in about two seconds. A hit and a repaint cost what they do on any ship; `stepDamage`
+  looks for pieces cut loose from her twice a second, not on every step. A turned view (`project`) takes a third of
+  a second to a second for her, so it is drawn once for an angle, not once a frame.
+- **The lab** lists her under "And a carrier". A ship longer than the stage is seen through a camera: the wheel, the
+  arrow keys, a drag with the right button or a click on her map move it along her.
+- Also exported: `CAPITAL_HULLS` (where each room, shaft, drive and mount stands, in her own units). Every other
+  ship's picture is unchanged.
+
 ## 0.7.0 (2026-12-23)
 
 - **Ground vehicles.** `buildVehicle(id, { seed, tech, paint })` builds what the shared list calls a vehicle: a

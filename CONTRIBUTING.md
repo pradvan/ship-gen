@@ -15,6 +15,8 @@ npm run showcase     # redraw the README pictures in docs/
 
 - `src/ship.js` builds a ship (`buildShip`) and hits her (`punch`, `strip`, `blast`, `shed`, `tickRooms`). It holds
   the tables: `TYPES`, `HULLS`, `FACTIONS`, `GLASS`, `ROOMS`.
+- `src/capital.js` builds a capital ship (`buildCapital`): the carrier, laid out by hand in her own units, true size.
+  Her rooms, levels, lifts and mounts are the shared list's; a room's look is in `src/inside.js` under its kind.
 - `src/inside.js` dresses her rooms: what you see with her plating off. A new piece of furniture goes in `make`;
   roll its dice in `D` before anything is measured, so it comes out the same at both scales.
 - `src/damage.js` is the rule book on top of those: what a round does (`land`, `strike`), what a dying room does

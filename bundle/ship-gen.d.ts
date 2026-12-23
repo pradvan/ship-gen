@@ -217,6 +217,23 @@ export interface ShipModel { kind: "ship"; id: string; name: string; seed: numbe
 /** A built ship as a plain description with no pixels: decks, rooms in metres, links, a lift where she has decks. */
 export function modelOf(ship: Ship, address?: string): ShipModel;
 export function roomAs(kind: string): string;
+/** A capital ship's hull as the kit draws it: her box in her own units, her paint, where each room, shaft, drive and mount of the shared list stands. */
+export const CAPITAL_HULLS: Record<string, { box: { x: [number, number]; y: [number, number] }; unit: number; armor: number; style: Omit<Faction, "name">; decks: Record<number, [number, number]>; rooms: Record<string, number[][]>; tiers: Record<string, number>; shafts: Record<string, number[]>; links: [string, string][]; drives: number[][]; mounts: Record<string, { x: number; up?: number; dir?: number; near?: boolean }>; number: string }>;
+/** A room of a capital ship: key is its id in the shared list, kind its BIG_ROOMS kind (null for her drive room), level its deck, type the small-ship room it counts as. */
+export interface CapitalRoom extends Room { key: string; kind: string | null; level: number; lift?: boolean; stops?: number[] }
+export interface CapitalShip extends Omit<Ship, "rooms"> {
+  capital: string; rooms: (CapitalRoom | null)[];
+  levels: { id: number; name: string }[];
+  /** Each lift: the levels it stops at, its shaft's room and box in her pixels. */
+  lifts: { id: string; levels: number[]; room: number; x0: number; x1: number; y0: number; y1: number }[];
+  mounts: { id: string; cls: string; kind: string }[]; links: [string, string][]; fixtures: { id: string; kind: string; room: string }[];
+}
+/**
+ * Build a capital ship of the shared list ("kestrel": HSC-07, the 275 m drop carrier of Hardstep), true size: 2,145 px
+ * long at scale 1, starboard side on. A ship like any other (paint, peel, punch, land, stepDamage, shed, project), with
+ * her real rooms on their levels, dressed, and her lifts as shafts. modelOf(her) is her model by the list's own ids.
+ */
+export function buildCapital(id?: "kestrel", opt?: { seed?: number; address?: string; tough?: number }): CapitalShip;
 /** Her picture n times smaller, lit pixels kept. */
 export function small(ship: Ship, n?: number): { w: number; h: number; img: Uint8ClampedArray; n: number };
 export const VEHICLES: Record<string, { name: string; len: number; ground: boolean; drive: Record<number, string>; ship: string | null; paint: string }>;

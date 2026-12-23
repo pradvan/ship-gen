@@ -10,6 +10,7 @@ import { BIG_ROOMS } from "./universe.mjs";
  * decks and no lift gets one), fixtures [] }.
  */
 export function modelOf(s, address) {
+  if (s.capital) return capitalModel(s, address);
   const m = (s.w - s.bell) / s.len, rooms = s.rooms.filter(Boolean), tops = [...new Set(rooms.map((r) => r.y0))].sort((a, b) => a - b);
   const level = (r) => tops.indexOf(r.y0), fix = (v) => Math.round(v * 100) / 100;
   const out = rooms.map((r) => ({ id: "room-" + r.id, kind: r.type, level: level(r), x: fix(Math.max(0, r.x0 - s.bell) / m), y: 0, w: fix((r.x1 - Math.max(r.x0, s.bell) + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) }));
@@ -20,6 +21,19 @@ export function modelOf(s, address) {
     lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix(Math.max(0, mid.x0 - s.bell) / m) });
   }
   return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...(address ? { address } : null), size: { w: fix(s.len), h: fix(s.h / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1) })), rooms: out, links, lifts, fixtures: [] };
+}
+/**
+ * A capital ship's model (buildCapital): her levels, rooms, lifts, fixtures and mounts are the shared list's own, by
+ * their ids there; each room's x is metres from her stern, its y metres down from the highest room of its level, and
+ * links are her doors. A lift is not a room: it is in lifts, with the levels it stops at and where its shaft stands.
+ */
+function capitalModel(s, address) {
+  const m = s.w / s.len, fix = (v) => Math.round(v * 100) / 100, rooms = s.rooms.filter((r) => r && r.kind && !r.lift), top = {};
+  for (const r of rooms) top[r.level] = Math.min(top[r.level] ?? 1e9, r.y0);
+  return { kind: "ship", id: s.capital, name: s.name, seed: s.seed >>> 0, ...(address ? { address } : null), size: { w: fix(s.len), h: fix(s.h / m) }, levels: s.levels.map((l) => ({ ...l })),
+    rooms: rooms.map((r) => ({ id: r.key, kind: r.kind, level: r.level, x: fix(r.x0 / m), y: fix((r.y0 - top[r.level]) / m), w: fix((r.x1 - r.x0 + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) })),
+    links: s.links.map((l) => l.slice()), lifts: s.lifts.map((l) => ({ id: l.id, levels: l.levels.slice(), x: fix(l.x0 / m), w: fix((l.x1 - l.x0 + 1) / m) })),
+    fixtures: s.fixtures.map((f) => ({ ...f })), mounts: s.mounts.map((q) => ({ ...q })) };
 }
 /** The small-ship room a big ship's room counts as (the list's BIG_ROOMS), for a kit that dresses only the seven. */
 export const roomAs = (kind) => (BIG_ROOMS[kind] ? BIG_ROOMS[kind].as : kind);

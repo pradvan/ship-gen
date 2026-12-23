@@ -60,6 +60,28 @@ The PC-17 patrol craft, PG-27 patrol gunboat, DE-32 destroyer escort and FF-37 f
 
 ![The space car, at scale 1 and 2](docs/car.png)
 
+## A capital ship, true size
+
+HSC-07, the 275 m drop carrier you walk in Hardstep, is a hull of her own: 2,145 px long at the kit's 7.8 px a metre,
+starboard side on, so a game or the lab moves a camera along her. Her island, stack and bridge glass stand on her roof,
+her main battery on her middle line, three airlock mouths in her square face under the bow, four drives aft. With her
+plating off she is four levels (bridge, crew deck, hangar deck, supply deck) and the rooms of the shared list, each
+dressed as what it is: walkers in their bays in the hangar, a mess, a medbay, berths, a market, a magazine, a sim room
+with its drone pods, and her lifts as shafts that join the decks they stop at.
+
+![HSC-07, the drop carrier: all of her whole, with her plating off, and a stretch of her inside at true size](docs/carrier.png)
+
+```js
+import { buildCapital, modelOf } from "./ship-gen.mjs";
+
+const carrier = buildCapital("kestrel", { seed: 7 }); // a ship like any other: peel, land, stepDamage, shed, project
+const plan = modelOf(carrier);                         // her levels, rooms and lifts by the shared list's own ids
+```
+
+She builds in about two seconds and takes two million pixels, so build her once and keep her. A hit costs what it
+costs on any ship; a turned view of her (`project`) takes a third of a second to a second, so turn her once for an
+angle, not once a frame.
+
 ## Why this exists
 
 These ships started as the enemies in a side-on space fight I was building. The builder grew a hull model, rooms,
@@ -215,6 +237,7 @@ Nothing here is a sprite sheet. `src/ship.js` builds each ship from her type (si
 faction's style (lines, glass, door, paint) as three layers of pixels: plating over the walls and machinery of each
 room over the frame. A fixed palette per faction in flat steps of shade (`dither: true` for a stipple), light from the top left. `src/view.js` turns
 her in the flat plane from the same pixels you shoot; `src/cockpits.js` holds the four cockpit ships (the space car's hull is in `HULLS`, as `hardtop`).
+`src/capital.js` lays the carrier out by hand from her numbers, and `src/inside.js` dresses every room, hers and a small ship's.
 `src/universe.mjs` is a copy of the shared list and is not edited here.
 
 ## Roadmap

@@ -28,6 +28,7 @@ var ShipGen = (() => {
     BREACH_AFTER: () => BREACH_AFTER,
     BUILDINGS: () => BUILDINGS,
     CAPITALS: () => CAPITALS,
+    CAPITAL_HULLS: () => CAPITAL_HULLS,
     COCKPIT: () => COCKPIT,
     COCKPITS: () => COCKPITS2,
     COCKPIT_PAINT: () => COCKPIT_PAINT,
@@ -68,6 +69,7 @@ var ShipGen = (() => {
     blast: () => blast,
     blowRoom: () => blowRoom,
     breach: () => breach,
+    buildCapital: () => buildCapital,
     buildShip: () => buildShip,
     buildVehicle: () => buildVehicle,
     cabinPaint: () => cabinPaint,
@@ -425,8 +427,8 @@ var ShipGen = (() => {
   function cabinPaint(type, side) {
     const id = paintId(type, side);
     if (!id) return null;
-    const rgb2 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const mix = (a, b, t) => "#" + rgb2(a).map((v, i) => Math.round(v + (rgb2(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+    const rgb3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const mix = (a, b, t) => "#" + rgb3(a).map((v, i) => Math.round(v + (rgb3(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
     const p = SHIP_PAINT[id], tint = TYPE_COCKPITS[type].tint, walls = SHIP_PAINT[LIVERIES[id] ? LIVERIES[id].base : id].plating;
     const d = walls.map((c) => tint ? mix(c, mix(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
     return {
@@ -856,18 +858,47 @@ var ShipGen = (() => {
     weapons: { wall: ramp("#16170f", "#222418", "#303322"), floor: C("#4c4e38"), lamp: C("#ffe0a0") },
     fuel: { wall: ramp("#14160c", "#1e2212", "#2b301a"), floor: C("#4a4e2c"), lamp: C("#fff0b0") },
     cargo: { wall: ramp("#17130f", "#231d17", "#322920"), floor: C("#52463a"), lamp: C("#ffd9a0") },
-    crew: { wall: ramp("#1a1320", "#281d2e", "#382a3e"), floor: C("#55425a"), lamp: C("#ffdf9a") }
+    crew: { wall: ramp("#1a1320", "#281d2e", "#382a3e"), floor: C("#55425a"), lamp: C("#ffdf9a") },
+    // a big ship's rooms (the shared list's BIG_ROOMS)
+    hangar: { wall: ramp("#10141c", "#1a212c", "#26303e"), floor: C("#4a5466"), lamp: C("#e8f4ff") },
+    well: { wall: ramp("#10141c", "#1a212c", "#26303e"), floor: C("#4a5466"), lamp: C("#ffb030") },
+    mess: { wall: ramp("#1c1610", "#2a2118", "#3a2e22"), floor: C("#5c4c3a"), lamp: C("#ffe2a8") },
+    medbay: { wall: ramp("#12201f", "#1c302e", "#2a4442"), floor: C("#5a7a78"), lamp: C("#e0fff8") },
+    berths: { wall: ramp("#1a1320", "#281d2e", "#382a3e"), floor: C("#55425a"), lamp: C("#ffdf9a") },
+    quarters: { wall: ramp("#1c1418", "#2c1f24", "#3e2c32"), floor: C("#5c4650"), lamp: C("#ffd9a0") },
+    heads: { wall: ramp("#16202a", "#22303c", "#324452"), floor: C("#6a8494"), lamp: C("#f0fbff") },
+    market: { wall: ramp("#1a1410", "#281e16", "#382a1e"), floor: C("#5a4a36"), lamp: C("#ffd080") },
+    magazine: { wall: ramp("#16170f", "#222418", "#303322"), floor: C("#4c4e38"), lamp: C("#ffe0a0") },
+    sim: { wall: ramp("#120f20", "#1b1730", "#272144"), floor: C("#3e3a66"), lamp: C("#b0a0ff") },
+    lounge: { wall: ramp("#1e1216", "#2e1a20", "#40262c"), floor: C("#5e3c40"), lamp: C("#ffd0a0") },
+    warroom: { wall: ramp("#0c1220", "#131c30", "#1c2842"), floor: C("#34425e"), lamp: C("#9fd8ff") },
+    corridor: { wall: ramp("#141820", "#1e2430", "#2a3242"), floor: C("#4a5468"), lamp: C("#dfeaff") },
+    airlock: { wall: ramp("#16130c", "#221c12", "#30281a"), floor: C("#4e4430"), lamp: C("#ffb030") },
+    lift: { wall: ramp("#0b0d14", "#12151e", "#1a1e2a"), floor: C("#3a4252"), lamp: C("#ffdf9a") },
+    workshop: { wall: ramp("#17140f", "#231f17", "#322c20"), floor: C("#52493a"), lamp: C("#fff0c0") },
+    range: { wall: ramp("#12160f", "#1b2117", "#262e20"), floor: C("#444e38"), lamp: C("#e8ffd0") },
+    engineering: { wall: ramp("#1a1310", "#281c16", "#38261c"), floor: C("#584434"), lamp: C("#ffc080") },
+    ready: { wall: ramp("#141a20", "#1e2832", "#2a3846"), floor: C("#4a5c6c"), lamp: C("#e8f4ff") },
+    hold: { wall: ramp("#17130f", "#231d17", "#322920"), floor: C("#52463a"), lamp: C("#ffd9a0") },
+    empty: { wall: ramp("#13151a", "#1b1e26", "#252933"), floor: C("#3c4250"), lamp: C("#8a96aa") }
   };
   var STEEL = ramp("#0c0e14", "#262b38", "#414a5e", "#66728c", "#98a6c0");
   var LIGHTS = ramp("#5fe08a", "#ffb030", "#ff5a48", "#7fe0ff", "#fff2a8");
   var CRATES = [ramp("#1c1309", "#6e5026", "#a47a40", "#d6ad6a"), ramp("#0a201f", "#2a726c", "#3c9488", "#86dcc8"), ramp("#1f0d0a", "#8a3c28", "#b05438", "#e89468"), ramp("#10131c", "#3c465c", "#56627e", "#8e9cba"), ramp("#1a1a0a", "#77782a", "#a0a23c", "#d8da74")];
   var TANKS = [ramp("#1a1c08", "#565e22", "#869238", "#b4c050", "#dfe88a"), ramp("#221004", "#8a4416", "#c0682a", "#e89848", "#ffd08a"), ramp("#14171c", "#5a6474", "#8894a6", "#b8c4d4", "#eef4fa"), ramp("#081820", "#1e5a78", "#3a8aa8", "#7fc8e0", "#d0f4ff")];
+  var WALKERS = [ramp("#0c0f0a", "#2c3a24", "#4a6038", "#8aa468"), ramp("#0a0c12", "#2a3446", "#46587a", "#8ea2c8"), ramp("#120e08", "#4a3c22", "#7a6438", "#c4a868"), ramp("#120a08", "#4a2418", "#7c3c26", "#c47a50")];
+  var AWNINGS = [ramp("#c8382a", "#f0e6d0"), ramp("#2a8a84", "#f0e6d0"), ramp("#e0b030", "#3a2a16"), ramp("#7a4aa8", "#e8dcf0"), ramp("#3a6ac0", "#f0f0f0")];
   var BLANKETS = ramp("#8a3c4c", "#3c6a8a", "#4a8a5a", "#a07a30", "#6a4a8a", "#8a8a96");
   function dress(s, o) {
-    for (const r of s.rooms) if (r) room(s, r, o);
+    for (const r of s.rooms) if (r) {
+      if (r.cells) r.cells.forEach((c, i) => room(s, { ...r, ...c, salt: i + 1 }, o));
+      else room(s, r, o);
+    }
   }
+  var LOOKS = /* @__PURE__ */ new Set(["bridge", "reactor", "engine", "weapons", "fuel", "cargo", "crew", "hangar", "well", "mess", "medbay", "berths", "quarters", "heads", "market", "magazine", "sim", "lounge", "warroom", "corridor", "airlock", "lift", "workshop", "range", "engineering", "ready", "empty", "hold"]);
   function room(s, r, { part, k: U, seed, skin, bell, guns = [] }) {
-    const w = s.w, T = THEME[r.type] || THEME.cargo, rnd = mulberry(Math.imul(seed | 0, 7919) + Math.imul(r.id, 104729) + 17 | 0), pick = (n) => rnd() * n | 0, any = (a) => a[pick(a.length)];
+    const look = LOOKS.has(r.look) ? r.look : r.type;
+    const w = s.w, T2 = THEME[look] || THEME[r.type] || THEME.cargo, rnd = mulberry(Math.imul(seed | 0, 7919) + Math.imul(r.id, 104729) + Math.imul(r.salt | 0, 15485863) + 17 | 0), pick = (n) => rnd() * n | 0, any = (a) => a[pick(a.length)];
     const D = { seam: 6 + pick(4), off: pick(6), lampAt: rnd(), kind: pick(3), kind2: pick(3), tint: pick(4), order: rnd(), a: rnd(), b: rnd(), c: rnd(), lights: Array.from({ length: 24 }, () => pick(5)), blankets: Array.from({ length: 12 }, () => pick(BLANKETS.length)), crates: [pick(5), pick(5), pick(5)], piles: Array.from({ length: 40 }, () => rnd()), dots: Array.from({ length: 40 }, () => rnd()) };
     const X0 = Math.max(r.x0, bell + 1), X1 = r.x1, own2 = (x, y) => x >= X0 && x <= X1 && y >= r.y0 && y <= r.y1 && s.room[y * w + x] === r.id && !skin[y * w + x] && part[y * w + x] !== 3;
     const fl = new Int16Array(X1 - X0 + 1).fill(-1), ce = new Int16Array(X1 - X0 + 1).fill(-1);
@@ -920,19 +951,19 @@ var ShipGen = (() => {
       for (let y = c0; y <= f; y++) {
         if (!own2(x, y)) continue;
         const q = (x - xa + D.off * U) % SEAM;
-        let c = y > dadoY ? T.wall[0] : T.wall[1];
+        let c = y > dadoY ? T2.wall[0] : T2.wall[1];
         if (q === 0) c = STEEL[0];
-        else if (q === 1 && y <= dadoY) c = T.wall[2];
-        if (y === dadoY) c = T.wall[2];
+        else if (q === 1 && y <= dadoY) c = T2.wall[2];
+        if (y === dadoY) c = T2.wall[2];
         else if (y === dadoY + 1) c = STEEL[0];
         if (y - c0 < U) c = STEEL[1];
         else if (y - c0 === U) c = STEEL[0];
-        if (y === f) c = (x - xa) % (4 * U) === 0 ? STEEL[1] : T.floor;
+        if (y === f) c = (x - xa) % (4 * U) === 0 ? STEEL[1] : T2.floor;
         else if (y === f - 1 && rh > 6 * U) c = STEEL[0];
         const edge = x === xa && xa === r.x0 || x === xb && xb === r.x1;
         if (edge) {
           const open = (x === xa ? doorL : doorR) && y < f && y >= f - door;
-          c = open ? y === f - door ? STEEL[4] : T.wall[0] : x === xa ? STEEL[2] : STEEL[3];
+          c = open ? y === f - door ? STEEL[4] : T2.wall[0] : x === xa ? STEEL[2] : STEEL[3];
         }
         put(x, y, c, 2);
       }
@@ -951,13 +982,13 @@ var ShipGen = (() => {
           if (a > best) best = a;
         }
         const corner = Math.min(x - xa, xb - x) < 2 * U ? 0.8 : 1;
-        tone(x, y, corner * (0.82 + best), T.lamp, best * 0.16);
+        tone(x, y, corner * (0.82 + best), T2.lamp, best * 0.16);
       }
     }
     for (const lx of lamps) {
       const sp = span(lx - U, lx + U);
       if (!sp) continue;
-      for (let i = -U; i <= U; i++) put(lx + i, sp.c + U, i === 0 || U > 1 ? [255, 255, 255] : T.lamp, 2);
+      for (let i = -U; i <= U; i++) put(lx + i, sp.c + U, i === 0 || U > 1 ? [255, 255, 255] : T2.lamp, 2);
       for (let i = -U - 1; i <= U + 1; i++) put(lx + i, sp.c + U - 1, STEEL[2], 2);
     }
     const box = (x, y, bw, bh, R, hp = 3) => {
@@ -1017,7 +1048,219 @@ var ShipGen = (() => {
       }
       glow(x + bw / 2, y + bh / 2, Math.max(bw, bh) * 0.9, col, 0.5);
     };
+    const walker = (cx2, fy, WH, R, n) => {
+      const q = WH / 80, g = (v) => Math.round(v * q), GL = D.lights[(n + 3) % 24] % 2 ? C("#7fe0ff") : C("#ffb030");
+      const limb = (xA, yA, xB, yB, t, Rl) => {
+        const nn = Math.max(Math.abs(xB - xA), Math.abs(yB - yA), 1);
+        for (let i = 0; i <= nn; i++) {
+          const px = Math.round(xA + (xB - xA) * i / nn), py = Math.round(yA + (yB - yA) * i / nn);
+          for (let a = -t; a <= t; a++) put(px + a, py, Math.abs(a) === t ? Rl[0] : a < 0 ? Rl[3] : Rl[1]);
+        }
+      };
+      for (const [o, far] of [[-g(8), 1], [g(7), 0]]) {
+        const fx = cx2 + o, Rl = far ? [R[0], R[0], R[1], R[2]] : R;
+        box(fx - g(6), fy - g(5), g(14), g(5) + 1, Rl);
+        limb(fx, fy - g(5), fx - g(6), fy - g(24), Math.max(1, g(2.6)), Rl);
+        limb(fx - g(6), fy - g(24), fx + g(1), fy - g(42), Math.max(2, g(3.4)), Rl);
+        disc(fx - g(6) + 0.5, fy - g(24), Math.max(2, g(4)), (d) => d > 0.72 ? Rl[0] : Rl[3]);
+      }
+      box(cx2 - g(12), fy - g(48), g(24), g(9), R);
+      box(cx2 - g(16), fy - g(72), g(32), g(25), R);
+      for (let j = 0; j < g(9); j++) for (let i = 0; i < g(11); i++) put(cx2 + g(4) + i, fy - g(68) + j, i === 0 || j === 0 || j === g(9) - 1 ? R[0] : j < g(3) ? [255, 255, 255] : GL);
+      for (let i = 0; i < g(26); i++) put(cx2 - g(13) + i, fy - g(54), C("#f0cc30"));
+      box(cx2 - g(19), fy - g(82), g(17), g(11), R);
+      for (let j = 2; j < g(11) - 2; j += 3) put(cx2 - g(3), fy - g(82) + j, C("#e04a30"));
+      box(cx2 + g(6), fy - g(58), g(22), g(6), [R[0], STEEL[1], STEEL[2], STEEL[4]]);
+      put(cx2 + g(28), fy - g(55), C("#06070c"));
+      glow(cx2 + g(9), fy - g(64), g(12), GL, 0.5);
+    };
     const make = {
+      // ----- a big ship's rooms -----
+      gantry: (x, sp, n) => {
+        const bw = 44 * U, Hh = Math.min(sp.h - 10 * U, 96 * U);
+        if (Hh < 44 * U || sp.wide < bw) return 0;
+        const y0 = sp.f - 1, cat = y0 - Math.round(Hh * 0.62);
+        for (const px of [x, x + bw - 2]) for (let j = 0; j < Hh; j++) {
+          put(px, y0 - j, STEEL[3], 2);
+          put(px + 1, y0 - j, STEEL[1], 2);
+          if (j % (6 * U) === 0) put(px + (px === x ? 2 : -1), y0 - j, STEEL[2], 2);
+        }
+        for (let i = 0; i < bw; i++) {
+          put(x + i, y0 - Hh, STEEL[3], 2);
+          put(x + i, y0 - Hh + 1, STEEL[0], 2);
+        }
+        for (const [a, b] of [[x + 2, x + 8 * U], [x + bw - 8 * U, x + bw - 2]]) for (let i = a; i < b; i++) {
+          put(i, cat, STEEL[4], 2);
+          put(i, cat + 1, STEEL[0], 2);
+          put(i, cat - 3 * U, STEEL[2], 2);
+          if ((i - a) % (3 * U) === 0) for (let j = 1; j < 3 * U; j++) put(i, cat - j, STEEL[2], 2);
+        }
+        stripes(x + 2, y0 - Hh + 2, bw - 4, U, 2);
+        lit(x + 3, y0 - Hh + 2 + U, n);
+        lit(x + bw - 4, y0 - Hh + 2 + U, n + 1);
+        if (D.dots[(n * 7 + 3) % 40] < 0.2) return bw + 5 * U;
+        walker(x + (bw >> 1) - 2 * U, y0, Math.min(Hh * 0.86, 84 * U), WALKERS[D.lights[(n * 5 + 1) % 24] % WALKERS.length], n);
+        return bw + 5 * U;
+      },
+      container: (x, sp, n) => {
+        const bw = 30 * U, bh = 11 * U;
+        if (sp.h < 14 * U || sp.wide < bw) return 0;
+        const rows = Math.max(1, Math.min((sp.h - 8 * U) / bh | 0, 1 + Math.round(D.piles[(n * 3 + 1) % 40] * 5)));
+        for (let i = 0; i < rows; i++) {
+          const R = CRATES[(D.crates[n % 3] + i * 2 + n) % 5], y = sp.f - (i + 1) * bh, sh = i && D.piles[(n + i * 7) % 40] < 0.25 ? 4 * U : 0;
+          box(x + sh, y, bw - sh, bh, R);
+          for (let q = 3 * U; q < bw - sh - 2; q += 3 * U) for (let j = 2; j < bh - 2; j++) put(x + sh + q, y + j, R[1]);
+          for (let j = 0; j < bh; j++) for (let q = 0; q < bw - sh; q++) if (own2(x + sh + q, y + j)) s.flag[(y + j) * w + x + sh + q] |= 8;
+          lit(x + sh + 2, y + 2, n + i);
+        }
+        return bw + 2 * U;
+      },
+      counter: (x, sp, n) => {
+        const bw = 12 * U;
+        if (sp.h < 7 * U || sp.wide < bw) return 0;
+        box(x, sp.f - 4 * U, bw, 4 * U, [STEEL[0], C("#5a6270"), C("#8a94a4"), C("#dfe6ee")]);
+        for (let i = 2 * U; i < bw - U; i += 3 * U) {
+          put(x + i, sp.f - 4 * U - 1, C("#c8ccd4"));
+          put(x + i + 1, sp.f - 4 * U - 1, C("#8a8e98"));
+          put(x + i, sp.f - 4 * U - 2, D.dots[(n + i) % 40] < 0.5 ? C("#e04a30") : C("#58c070"));
+        }
+        for (let i = U; i < bw - U; i++) put(x + i, sp.c + 3 * U, i % 2 ? STEEL[2] : STEEL[3]);
+        put(x + (bw >> 1), sp.c + 3 * U + 1, LIGHTS[4]);
+        return bw + U;
+      },
+      bed: (x, sp, n) => {
+        const bw = 12 * U;
+        if (sp.h < 9 * U || sp.wide < bw) return 0;
+        const y = sp.f - 3 * U, used = D.dots[(n * 3 + 1) % 40] < 0.6;
+        for (let i = 0; i < bw; i++) {
+          put(x + i, y, C("#aab4bc"));
+          put(x + i, y - 1, i < 3 * U ? [255, 255, 255] : used ? C("#7fc8c0") : C("#e6eef0"));
+          if (i >= 3 * U && used) put(x + i, y - 2, C("#a8e0d8"));
+        }
+        for (let j = 1; j < 3 * U; j++) {
+          put(x + 1, y + j, STEEL[1]);
+          put(x + bw - 2, y + j, STEEL[1]);
+        }
+        box(x + 3 * U, y - 9 * U, 6 * U, 4 * U, [STEEL[0], C("#0a1a12"), C("#0c2218"), C("#143424")]);
+        for (let i = 1; i < 6 * U - 1; i++) put(x + 3 * U + i, y - 7 * U - (i % 5 === 2 ? 1 : i % 5 === 3 ? -1 : 0), used ? LIGHTS[0] : C("#1e5a30"));
+        for (let j = 0; j < 7 * U; j++) put(x + bw, y + 2 * U - j, STEEL[3]);
+        put(x + bw - 1, y - 5 * U + 1, C("#bfe8ff"));
+        put(x + bw - 1, y - 5 * U + 2, C("#7fc8e0"));
+        return bw + 3 * U;
+      },
+      cabinet: (x, sp) => {
+        const bw = 6 * U, bh = Math.min(sp.h - 2 * U, 9 * U);
+        if (bh < 5 * U) return 0;
+        box(x, sp.f - bh, bw, bh, [STEEL[0], C("#8a96a0"), C("#c4ced6"), C("#f4f8fa")]);
+        const mx = x + (bw >> 1), my = sp.f - bh + 3 * U;
+        for (let i = -U; i <= U; i++) {
+          put(mx + i, my, C("#e03a30"));
+          put(mx, my + i, C("#e03a30"));
+        }
+        return bw + U;
+      },
+      stall: (x, sp) => {
+        const bw = 6 * U, bh = Math.min(sp.h - 3 * U, 9 * U);
+        if (bh < 5 * U) return 0;
+        box(x, sp.f - bh, bw, bh - U, [STEEL[0], C("#7c8c94"), C("#b4c4cc"), C("#e8f0f4")]);
+        for (let j = 2; j < bh - U - 1; j++) put(x + bw - 2, sp.f - bh + j, C("#5c6c74"));
+        put(x + 2, sp.f - (bh >> 1), STEEL[4]);
+        return bw;
+      },
+      sink: (x, sp) => {
+        if (sp.h < 8 * U) return 0;
+        const bw = 5 * U;
+        for (let i = 0; i < bw; i++) {
+          put(x + i, sp.f - 3 * U, C("#f4f8fa"));
+          put(x + i, sp.f - 3 * U + 1, C("#8a96a0"));
+        }
+        for (let j = 2; j < 3 * U; j++) put(x + (bw >> 1), sp.f - 3 * U + j, STEEL[2]);
+        box(x, sp.f - 8 * U, bw, 4 * U, [STEEL[0], C("#3a6a88"), C("#7fc8e0"), C("#e0f8ff")]);
+        return bw + U;
+      },
+      shower: (x, sp, n) => {
+        if (sp.h < 8 * U) return 0;
+        const bw = 5 * U, hy = sp.c + 3 * U;
+        for (let j = sp.c + U + 1; j <= hy; j++) put(x + 1, j, STEEL[3]);
+        for (let i = 1; i < 4 * U; i++) put(x + i, hy, STEEL[4]);
+        for (let j = hy + 2; j < sp.f - 1; j += 2) for (let i = 2; i < 4 * U; i += 2) if (D.dots[(i + j + n) % 40] < 0.6) put(x + i, j, C("#7fc8e0"));
+        for (let i = 0; i < bw; i++) put(x + i, sp.f - 1, C("#5c8ca0"));
+        return bw + U;
+      },
+      booth: (x, sp, n) => {
+        const bw = 13 * U;
+        if (sp.h < 10 * U || sp.wide < bw) return 0;
+        const aw = AWNINGS[D.blankets[(n * 5 + 2) % 12] % AWNINGS.length], ay = sp.f - 9 * U;
+        for (const px of [x, x + bw - 1]) for (let j = 0; j < 9 * U; j++) put(px, sp.f - 1 - j, STEEL[2]);
+        for (let i = -U; i < bw + U; i++) for (let j = 0; j < 2 * U; j++) put(x + i, ay + j, ((i + U) / (2 * U) | 0) % 2 ? aw[0] : aw[1]);
+        for (let i = -U; i < bw + U; i += 2 * U) put(x + i, ay + 2 * U, aw[0]);
+        box(x + 1, sp.f - 4 * U, bw - 2, 4 * U, CRATES[D.crates[n % 3]]);
+        for (let i = 2; i < bw - 2; i += 2) put(x + i, sp.f - 4 * U - 1, LIGHTS[D.lights[(n * 3 + i) % 24]]);
+        put(x + (bw >> 1), ay + 2 * U + 1, LIGHTS[4]);
+        glow(x + bw / 2, ay + 3 * U, 5 * U, LIGHTS[4], 0.5);
+        return bw + 3 * U;
+      },
+      pod: (x, sp, n) => {
+        const bw = 14 * U;
+        if (sp.h < 9 * U || sp.wide < bw) return 0;
+        const col = D.lights[n * 3 % 24] % 2 ? C("#7fe0ff") : C("#c080ff"), y = sp.f - 1;
+        box(x, y - 2 * U, bw, 2 * U + 1, STEEL);
+        for (let i = 1; i < bw - 1; i++) {
+          const t = i / bw, hgt = Math.round((1.5 + 3.5 * Math.sin(Math.min(1, t * 1.25) * 3.14) ** 0.6) * U);
+          for (let j = 0; j < hgt; j++) put(x + i, y - 2 * U - 1 - j, j === hgt - 1 ? STEEL[0] : i < 3 * U ? STEEL[2] : j > hgt * 0.45 ? dith(x + i, j) < 0.7 ? col : [255, 255, 255] : C("#101826"));
+        }
+        for (let i = 5 * U; i < 10 * U; i++) put(x + i, y - 3 * U - 1, C("#d8b090"));
+        for (let j = sp.c + U + 1; j < y - 6 * U; j++) put(x + 2 * U, j, j & 3 ? STEEL[1] : STEEL[3]);
+        glow(x + bw / 2, y - 4 * U, 7 * U, col, 0.6);
+        lit(x + bw - 2, y - U, n);
+        return bw + 2 * U;
+      },
+      sofa: (x, sp, n) => {
+        const bw = 10 * U;
+        if (sp.h < 6 * U) return 0;
+        const col = BLANKETS[D.blankets[(n * 7 + 1) % 12]], hi = [Math.min(255, col[0] * 1.35), Math.min(255, col[1] * 1.35), Math.min(255, col[2] * 1.35)];
+        for (let i = 0; i < bw; i++) for (let j = 0; j < 2 * U; j++) put(x + i, sp.f - 1 - U - j, j === 2 * U - 1 ? hi : col);
+        for (let j = 0; j < 4 * U; j++) {
+          put(x, sp.f - 1 - U - j, j === 4 * U - 1 ? hi : col);
+          put(x + 1, sp.f - 1 - U - j, col);
+        }
+        for (const i of [1, bw - 2]) put(x + i, sp.f - 1, STEEL[1]);
+        return bw + 2 * U;
+      },
+      suit: (x, sp, n) => {
+        if (sp.h < 10 * U) return 0;
+        const col = D.lights[n * 5 % 24] % 2 ? C("#e8e4d8") : C("#e08a3c"), y = sp.f - 2 * U;
+        disc(x + 2.5 * U, y - 6.4 * U, 1.7 * U, (d) => d > 0.7 ? STEEL[0] : C("#7fc8e0"), 2);
+        for (let j = 0; j < 5 * U; j++) for (let i = 0; i < 5 * U; i++) if (!(j > 3 * U && i === 2 * U)) put(x + i, y - 5 * U + j, i === 0 || i === 5 * U - 1 ? STEEL[0] : j === 0 ? [255, 255, 255] : col, 2);
+        return 7 * U;
+      },
+      bench: (x, sp, n) => {
+        const bw = 12 * U;
+        if (sp.h < 8 * U || sp.wide < bw) return 0;
+        const y = sp.f - 4 * U;
+        for (let i = 0; i < bw; i++) {
+          put(x + i, y, C("#c8a070"));
+          put(x + i, y + 1, C("#5a4028"));
+        }
+        for (const i of [1, bw - 2]) for (let j = 2; j < 4 * U; j++) put(x + i, y + j, STEEL[2]);
+        box(x + U, y - 2 * U, 2 * U + 1, 2 * U, STEEL);
+        box(x + 5 * U, y - 3 * U, 5 * U, 3 * U, [STEEL[0], C("#3a4458"), C("#66728c"), C("#a4b0c8")]);
+        if (D.dots[(n * 3 + 5) % 40] < 0.6) {
+          put(x + 5 * U, y - 3 * U - 1, [255, 255, 255]);
+          glow(x + 5 * U, y - 3 * U - 1, 4 * U, C("#9fe6ff"), 0.9);
+        }
+        for (let i = U; i < bw; i += 2 * U) {
+          put(x + i, sp.c + 3 * U + i % 3, STEEL[3]);
+          put(x + i, sp.c + 3 * U + 1 + i % 3, LIGHTS[D.lights[(n + i) % 24] % 3 + 1]);
+        }
+        return bw + 2 * U;
+      },
+      mirror: (x, sp) => {
+        if (sp.h < 9 * U) return 0;
+        box(x, sp.f - 9 * U, 4 * U, 6 * U, [C("#c8a050"), C("#5a90a8"), C("#9fd4e8"), C("#f0fcff")]);
+        for (let i = 0; i < 4 * U; i++) put(x + i, sp.f - 2 * U, C("#8a6a48"));
+        return 5 * U;
+      },
       // ----- crew: bunks with their blankets, lockers, a mess table, something green -----
       bunk: (x, sp, n) => {
         const bw = 9 * U;
@@ -1216,21 +1459,21 @@ var ShipGen = (() => {
       }
     };
     const mid = span(Math.round((xa + xb) / 2) - U, Math.round((xa + xb) / 2) + U) || { f: bot, c: top, h: rh }, cx = (xa + xb) / 2, cy = (mid.f + mid.c) / 2, small2 = rw < 8 * U || rh < 6 * U;
-    if (r.type === "crew") {
+    if (look === "crew") {
       if (!small2 && rh > 9 * U && rw > 16 * U) screen(Math.round(xa + rw * (0.25 + 0.5 * D.a)) - 3 * U, top + 2 * U + 1, 6 * U, 3 * U + 1, LIGHTS[3], 2);
       furnish([["bunk", "bunk", "locker", "locker", "plant"], ["table", "locker", "bunk", "plant", "bunk"], ["locker", "bunk", "table", "bunk", "locker"]][D.kind]);
-    } else if (r.type === "bridge") {
+    } else if (look === "bridge") {
       if (!small2 && rh > 9 * U) {
         const bw = Math.min(Math.round(rw * 0.5), 22 * U), bh = Math.min(7 * U, Math.round(rh * 0.38));
         screen(Math.round(cx - bw / 2 + (D.a - 0.5) * rw * 0.2), top + 2 * U + 1, bw, bh, LIGHTS[3], D.kind);
       }
       furnish([["rack", "station", "station", "chair", "station"], ["station", "chair", "station", "station", "rack"], ["rack", "rack", "station", "station", "station"]][D.kind2]);
-    } else if (r.type === "cargo") {
+    } else if (look === "cargo") {
       furnish(D.order < 0.5 ? ["crates", "crates", "drums", "crates"] : ["drums", "crates", "crates", "crates"], xa + U, xb - U);
-    } else if (r.type === "weapons") {
+    } else if (look === "weapons" || look === "magazine") {
       const has = (kind) => guns.includes(kind), main = has("missile") && has("cannon") ? D.order < 0.5 ? "missiles" : "shells" : has("missile") ? "missiles" : has("beam") && !has("cannon") ? "cells" : "shells", side = has("beam") && main !== "cells" ? "cells" : main === "shells" ? "ammo" : "hoist";
       furnish(D.kind === 0 ? [main, "hoist", side, "console", side] : D.kind === 1 ? ["console", side, "hoist", main, main] : [side, main, "console", "hoist", main]);
-    } else if (r.type === "fuel") {
+    } else if (look === "fuel") {
       const R = TANKS[D.tint], kind = small2 ? 0 : D.kind;
       if (kind === 1 && rh >= 12 * U) {
         const rows = Math.max(1, Math.min(3, rh / (8 * U) | 0)), th = Math.min(7 * U, ((rh - 2 * U) / rows | 0) - U);
@@ -1266,7 +1509,7 @@ var ShipGen = (() => {
           put(x + 1, sp.f - 2, C("#e04a30"), 2);
         }
       }
-    } else if (r.type === "reactor") {
+    } else if (look === "reactor") {
       const kind = small2 ? 0 : D.kind, hot = kind === 1 ? ramp("#1e5a78", "#3aa0d0", "#9fe6ff", "#f0fcff") : ramp("#8a2a14", "#f0701e", "#ffd24a", "#fffbe0");
       const core = (sx, sy, R) => {
         glow(sx, sy, R * 2.6, hot[1], 1);
@@ -1307,7 +1550,7 @@ var ShipGen = (() => {
         const at = D.order < 0.5 ? xa + 2 * U : xb - 6 * U, sp = span(at, at + 3 * U);
         if (sp && rw > 22 * U) make.console(at, sp, 3);
       }
-    } else if (r.type === "engine") {
+    } else if (look === "engine") {
       const rows = Math.max(1, rh / (9 * U) | 0), th = Math.max(3, Math.min(6 * U, ((rh - U) / rows | 0) - 2 * U)), R = [STEEL[0], C("#2a3244"), C("#434e66"), C("#6c7a96"), C("#a0aec8")], x1 = small2 ? xb - U : xb - 6 * U, block = !small2 && D.kind === 2 && rows > 1;
       if (block) {
         const y0 = top + 3 * U, bh = mid.f - y0 - U;
@@ -1331,6 +1574,160 @@ var ShipGen = (() => {
       if (!small2) {
         box(x1 + U, top + 3 * U, 3 * U, Math.max(4 * U, mid.f - top - 5 * U), STEEL, 3);
         for (let j = 0; j < 6; j++) lit(x1 + U + 1 + j % Math.max(1, 3 * U - 2), top + 3 * U + 2 + j * 2, j);
+      }
+    } else if (look === "hangar") {
+      for (let x = xa + 1; x < xb; x++) {
+        put(x, top + 5 * U, STEEL[3], 2);
+        put(x, top + 5 * U + 1, STEEL[0], 2);
+        if ((x - xa) % (4 * U) === 0) put(x, top + 5 * U - 1, STEEL[1], 2);
+      }
+      for (let i = 0, x = xa + 30 * U; x < xb - 20 * U; x += (70 + Math.round(D.piles[i % 40] * 60)) * U, i++) {
+        const drop = (6 + Math.round(D.dots[i % 40] * 14)) * U, y = top + 5 * U + 2;
+        box(x - 3 * U, y, 7 * U, 3 * U, [STEEL[0], C("#6a5a1c"), C("#b0942c"), C("#f0cc50")], 2);
+        for (let j = 0; j < drop; j++) put(x, y + 3 * U + j, STEEL[3], 2);
+        put(x - 1, y + 3 * U + drop, STEEL[4], 2);
+        put(x + 1, y + 3 * U + drop, STEEL[4], 2);
+        put(x, y + 3 * U + drop + 1, STEEL[4], 2);
+      }
+      furnish(D.order < 0.5 ? ["gantry", "gantry", "crates", "gantry", "gantry", "drums", "gantry"] : ["gantry", "crates", "gantry", "gantry", "gantry", "ammo", "gantry"], xa + 6 * U, xb - 6 * U);
+      for (let x = xa + 1; x < xb; x++) if (own2(x, fl[x - X0])) put(x, fl[x - X0], ((x - xa) / (3 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
+    } else if (look === "well") {
+      for (let y = top; y <= bot; y++) for (let x = xa; x <= xb; x++) {
+        const e = Math.min(x - xa, xb - x);
+        put(x, y, e < 2 * U ? ((y - top) / (2 * U) | 0) % 2 ? C("#d6a828") : C("#221e18") : (x - xa) % (8 * U) === 0 ? STEEL[0] : (y - top) % (10 * U) === 0 ? STEEL[2] : C("#161a24"), 2);
+      }
+      stripes(xa + 3 * U, bot - 2 * U, rw - 6 * U, 2 * U, 2);
+      for (const lx of [xa + 4 * U, xb - 4 * U]) for (let y = top + 3 * U; y < bot - U; y += 8 * U) {
+        put(lx, y, LIGHTS[1]);
+        glow(lx, y, 5 * U, LIGHTS[1], 0.5);
+      }
+      if (rw > 60 * U && rh > 50 * U) walker(Math.round(cx), bot - 2 * U, Math.min(rh - 12 * U, 80 * U), WALKERS[D.tint], 2);
+    } else if (look === "hold") {
+      for (let x = xa + 1; x < xb; x++) {
+        put(x, top + 4 * U, STEEL[3], 2);
+        put(x, top + 4 * U + 1, STEEL[0], 2);
+      }
+      furnish(D.order < 0.5 ? ["container", "container", "crates", "container", "drums", "container"] : ["container", "drums", "container", "container", "crates", "container"], xa + 3 * U, xb - 3 * U);
+    } else if (look === "mess") {
+      if (!small2 && rh > 9 * U && rw > 24 * U) screen(Math.round(xa + rw * (0.2 + 0.6 * D.a)) - 4 * U, top + 2 * U + 1, 8 * U, 4 * U, LIGHTS[3], 1);
+      furnish([["table", "table", "counter", "table", "plant"], ["counter", "table", "table", "plant", "table"], ["table", "plant", "table", "table", "counter"]][D.kind]);
+    } else if (look === "medbay") {
+      furnish(D.order < 0.5 ? ["bed", "bed", "cabinet", "bed", "console"] : ["cabinet", "bed", "bed", "console", "bed"]);
+    } else if (look === "berths") {
+      furnish(D.order < 0.5 ? ["bunk", "bunk", "locker", "bunk", "bunk", "locker", "locker"] : ["locker", "bunk", "bunk", "bunk", "locker", "bunk"]);
+    } else if (look === "quarters") {
+      if (!small2 && rh > 9 * U && rw > 30 * U) screen(Math.round(xa + rw * (0.5 + 0.3 * D.a)) - 3 * U, top + 2 * U + 1, 6 * U, 3 * U + 1, LIGHTS[3], 2);
+      furnish([["bunk", "locker", "mirror", "table", "plant", "sofa"], ["sofa", "table", "mirror", "locker", "bunk", "plant"], ["mirror", "bunk", "locker", "plant", "sofa", "table"]][D.kind]);
+    } else if (look === "heads") {
+      furnish(D.order < 0.5 ? ["stall", "stall", "sink", "shower", "shower"] : ["shower", "shower", "sink", "stall", "stall"]);
+    } else if (look === "market") {
+      furnish(D.order < 0.5 ? ["booth", "booth", "crates", "booth"] : ["booth", "crates", "booth", "booth", "drums"]);
+    } else if (look === "sim") {
+      furnish(D.order < 0.5 ? ["pod", "pod", "console", "pod", "rack"] : ["rack", "pod", "pod", "console", "pod"]);
+    } else if (look === "lounge") {
+      if (rh > 14 * U && rw > 30 * U) {
+        const wx = xa + 5 * U, ww = rw - 10 * U, wy = top + 3 * U, wh = Math.min(rh - 12 * U, 30 * U);
+        for (let j = 0; j < wh; j++) for (let i = 0; i < ww; i++) {
+          const fr = i === 0 || j === 0 || i === ww - 1 || j === wh - 1 || i % (14 * U) === 0, d = Math.hypot(i - ww * (0.3 + 0.4 * D.a), j - wh * 2.3) / (wh * 1.9);
+          put(wx + i, wy + j, fr ? STEEL[3] : d < 1 ? d > 0.965 ? C("#bfe8ff") : dith(i + (j * 3 >> 2), j) < 0.3 + D.b * 0.3 ? C("#2e7a84") : C("#1e4a78") : (i * 7 + j * 13 + (D.c * 50 | 0)) % 61 === 0 ? [255, 255, 255] : C("#04060c"), 2);
+        }
+      }
+      furnish([["sofa", "plant", "table", "sofa", "plant"], ["table", "sofa", "sofa", "plant", "table"], ["plant", "sofa", "table", "plant", "sofa"]][D.kind]);
+    } else if (look === "warroom") {
+      const R = Math.round(Math.min(rh * 0.3, 26 * U)), hx = Math.round(cx), ty = mid.f - 4 * U, wy = ty - Math.round(R * 1.3);
+      if (rw > 60 * U && rh > 20 * U) {
+        const sw = Math.min(30 * U, Math.round(rw * 0.2)), sh = Math.min(12 * U, Math.round(rh * 0.3));
+        screen(xa + 6 * U, top + 3 * U, sw, sh, LIGHTS[3], 0);
+        screen(xb - 6 * U - sw, top + 3 * U, sw, sh, LIGHTS[0], 1);
+      }
+      furnish(["station", "rack", "station", "station"], xa + 3 * U, hx - Math.round(R * 1.5));
+      furnish(["station", "station", "rack", "chair"], hx + Math.round(R * 1.5), xb - 3 * U);
+      box(hx - Math.round(R * 1.2), ty, Math.round(R * 2.4), 4 * U, STEEL, 4);
+      for (let i = -R; i <= R; i += 2) put(hx + i, ty, LIGHTS[3]);
+      for (let j = 1; j < R * 2.3; j++) for (let i = -R; i <= R; i++) if (dith(hx + i, ty - j) < 0.2 * (1 - j / (R * 2.3))) tone(hx + i, ty - j, 1.3, LIGHTS[3], 0.3);
+      disc(hx, wy, R * 0.85, (d, px, py) => d > 0.9 ? LIGHTS[3] : (px + py) % 5 === 0 || Math.abs(py + 0.5 - wy) < 0.6 || Math.abs(px + 0.5 - hx) < 0.6 ? C("#3aa0d0") : dith(px, py) < 0.3 ? C("#1e5a78") : null, 2);
+      glow(hx, wy, R * 1.9, LIGHTS[3], 0.7);
+    } else if (look === "corridor") {
+      const P1 = C("#96642c"), P2 = C("#4a3010");
+      for (let x = xa + 1; x < xb; x++) {
+        const f = fl[x - X0];
+        if (f < 0) continue;
+        put(x, top + 2 * U + 1, (x - xa) % (13 * U) === 0 ? STEEL[4] : P1, 2);
+        put(x, top + 2 * U + 2, P2, 2);
+        if ((x - xa) % (8 * U) === 4 * U && rh > 6 * U) put(x, f - 1, T2.lamp, 2);
+      }
+      if (rh >= 12 * U) for (let i = 0, x = xa + (8 + Math.round(D.a * 14)) * U; x < xb - 10 * U; x += (26 + Math.round(D.piles[i % 40] * 22)) * U, i++) {
+        const sp = span(x, x + 7 * U);
+        if (!sp) continue;
+        const dh = Math.min(sp.h - 5 * U, 9 * U);
+        box(x, sp.f - dh, 7 * U, dh, [STEEL[0], T2.wall[0], T2.wall[1], STEEL[3]], 2);
+        for (let j = 2; j < dh - 1; j++) put(x + 3 * U, sp.f - dh + j, STEEL[0], 2);
+        put(x + 8 * U, sp.f - (dh >> 1) - 1, LIGHTS[D.lights[i % 24] % 3]);
+      }
+    } else if (look === "airlock") {
+      const dh = Math.max(6 * U, Math.min(rh - 6 * U, 30 * U)), dw = 9 * U;
+      box(xa + 3 * U, mid.f - dh, dw, dh, [C("#ffb030"), C("#0c0e14"), C("#141822"), C("#1c2230")], 4);
+      for (let j = 2; j < dh - 1; j++) put(xa + 3 * U + (dw >> 1), mid.f - dh + j, STEEL[0], 4);
+      furnish(["suit", "suit", "locker", "console"], xa + 15 * U, xb - 12 * U);
+      for (let x = xa + 1; x <= xb; x++) if (x > xb - 16 * U && own2(x, fl[x - X0])) put(x, fl[x - X0], ((x - xa) / (2 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
+      glow(xb - 6 * U, cy, rh * 0.7, LIGHTS[1], 0.6);
+    } else if (look === "lift") {
+      for (let y = top; y <= bot; y++) for (let x = xa; x <= xb; x++) put(x, y, x === xa || x === xb ? STEEL[2] : (y - top) % (10 * U) === 0 ? STEEL[1] : C("#0b0d14"), 2);
+      const r1 = xa + Math.round(rw * 0.2), r2 = xb - Math.round(rw * 0.2), mx = Math.round(cx);
+      for (let y = top + 1; y < bot; y++) {
+        put(r1, y, STEEL[3]);
+        put(r2, y, STEEL[3]);
+        if ((y - top) % (5 * U) === 0) {
+          put(r1 + 1, y, STEEL[4]);
+          put(r2 - 1, y, STEEL[4]);
+        }
+      }
+      for (const sy of r.stopsY || []) {
+        for (let j = 0; j < 9 * U; j++) {
+          put(xa, sy - j, C("#ffb030"));
+          put(xb, sy - j, C("#ffb030"));
+        }
+        for (let x = xa; x <= xb; x++) put(x, sy + 1, STEEL[4]);
+        put(xa + 1, sy - 10 * U, LIGHTS[0]);
+        put(xb - 1, sy - 10 * U, LIGHTS[0]);
+      }
+      const ch = Math.min(22 * U, rh >> 1), cw = r2 - r1 - 3, stops = r.stopsY || [], at = stops.length ? stops[D.a * stops.length | 0] - ch : top + 4 * U + Math.round(D.a * (rh - ch - 8 * U)), cyT = Math.max(top + 2 * U, at);
+      for (let y = top + 1; y < cyT; y++) put(mx, y, y & 1 ? STEEL[1] : STEEL[3]);
+      box(r1 + 2, cyT, cw, ch, [STEEL[0], C("#56627e"), C("#7482a0"), C("#c4d0e8")], 4);
+      box(r1 + 4, cyT + 3 * U, cw - 4, Math.max(3, Math.min(9 * U, ch - 8 * U)), [STEEL[0], C("#806a30"), C("#ffdf9a"), C("#fff6d0")], 3);
+      stripes(r1 + 3, cyT + ch - 2 * U - 1, cw - 2, U);
+      lit(mx, cyT + 1, 1);
+      glow(mx, cyT + ch / 2, ch, T2.lamp, 0.5);
+    } else if (look === "workshop") {
+      furnish(D.order < 0.5 ? ["bench", "rack", "bench", "drums", "crates"] : ["drums", "bench", "bench", "rack", "crates"]);
+    } else if (look === "range") {
+      if (rw > 30 * U && rh > 8 * U) {
+        box(xa + 3 * U, mid.f - 4 * U, 8 * U, 4 * U, STEEL);
+        make.ammo(xa + 12 * U, mid);
+        for (let i = 0; i < 3; i++) {
+          const tx = xb - (6 + i * 9) * U, tyc = mid.f - 6 * U;
+          if (tx < xa + 30 * U) break;
+          for (let j = 0; j < 4 * U; j++) put(tx, mid.f - 1 - j, STEEL[2]);
+          disc(tx + 0.5, tyc, 2.6 * U, (d) => d > 0.8 ? STEEL[0] : d > 0.55 ? [240, 240, 232] : d > 0.3 ? C("#e04a30") : [255, 255, 255], 2);
+        }
+        for (let x = xa + 19 * U; x < xb - 10 * U; x += 3) put(x, mid.f - 6 * U, x % 9 ? C("#5a4a1c") : C("#ffd24a"));
+      }
+    } else if (look === "engineering") {
+      for (let x = xa + 1; x < xb; x++) {
+        put(x, top + 2 * U + 1, (x & 3) === 0 ? C("#d0f8ff") : C("#7fe0ff"), 2);
+        put(x, top + 2 * U + 2, C("#1c3c4a"), 2);
+      }
+      furnish(D.order < 0.5 ? ["console", "rack", "console", "cells", "rack"] : ["rack", "cells", "console", "console", "rack"]);
+    } else if (look === "ready") {
+      if (!small2 && rh > 9 * U && rw > 30 * U) screen(Math.round(xa + rw * 0.5) - 6 * U, top + 2 * U + 1, 12 * U, 5 * U, LIGHTS[3], 0);
+      furnish(D.order < 0.5 ? ["locker", "locker", "suit", "table", "locker", "suit"] : ["suit", "locker", "table", "suit", "locker", "locker"]);
+    }
+    if (r.ladder && rh >= 8 * U && rw > 16 * U) {
+      const lx = D.b < 0.5 ? xa + 3 * U : xb - 5 * U;
+      for (let y = top; y < bot; y++) {
+        put(lx, y, STEEL[3], 2);
+        put(lx + 2 * U, y, STEEL[1], 2);
+        if ((y - top) % (3 * U) === U) for (let i = 1; i < 2 * U; i++) put(lx + i, y, STEEL[4], 2);
       }
     }
   }
@@ -3054,7 +3451,10 @@ var ShipGen = (() => {
         ev.push({ what: "boom", x: b.x, y: b.y, R: BOOM.R * k });
       }
     }
-    if (s.changed) for (const piece of shed(s)) ev.push({ what: "piece", piece });
+    if (s.changed && (!s.capital || (s.shedIn = (s.shedIn | 0) - 1) < 0)) {
+      s.shedIn = 4;
+      for (const piece of shed(s)) ev.push({ what: "piece", piece });
+    }
     for (const t of s.turrets) if (t.stun > 0) t.stun = Math.max(0, t.stun - dt);
     if (!s.lost && destroyed(s)) {
       s.lost = true;
@@ -4290,6 +4690,7 @@ var ShipGen = (() => {
 
   // src/model.js
   function modelOf(s, address) {
+    if (s.capital) return capitalModel(s, address);
     const m = (s.w - s.bell) / s.len, rooms = s.rooms.filter(Boolean), tops = [...new Set(rooms.map((r) => r.y0))].sort((a, b) => a - b);
     const level = (r) => tops.indexOf(r.y0), fix = (v) => Math.round(v * 100) / 100;
     const out = rooms.map((r) => ({ id: "room-" + r.id, kind: r.type, level: level(r), x: fix(Math.max(0, r.x0 - s.bell) / m), y: 0, w: fix((r.x1 - Math.max(r.x0, s.bell) + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) }));
@@ -4300,6 +4701,24 @@ var ShipGen = (() => {
       lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix(Math.max(0, mid.x0 - s.bell) / m) });
     }
     return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...address ? { address } : null, size: { w: fix(s.len), h: fix(s.h / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1) })), rooms: out, links, lifts, fixtures: [] };
+  }
+  function capitalModel(s, address) {
+    const m = s.w / s.len, fix = (v) => Math.round(v * 100) / 100, rooms = s.rooms.filter((r) => r && r.kind && !r.lift), top = {};
+    for (const r of rooms) top[r.level] = Math.min(top[r.level] ?? 1e9, r.y0);
+    return {
+      kind: "ship",
+      id: s.capital,
+      name: s.name,
+      seed: s.seed >>> 0,
+      ...address ? { address } : null,
+      size: { w: fix(s.len), h: fix(s.h / m) },
+      levels: s.levels.map((l) => ({ ...l })),
+      rooms: rooms.map((r) => ({ id: r.key, kind: r.kind, level: r.level, x: fix(r.x0 / m), y: fix((r.y0 - top[r.level]) / m), w: fix((r.x1 - r.x0 + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) })),
+      links: s.links.map((l) => l.slice()),
+      lifts: s.lifts.map((l) => ({ id: l.id, levels: l.levels.slice(), x: fix(l.x0 / m), w: fix((l.x1 - l.x0 + 1) / m) })),
+      fixtures: s.fixtures.map((f) => ({ ...f })),
+      mounts: s.mounts.map((q) => ({ ...q }))
+    };
   }
   var roomAs = (kind) => BIG_ROOMS[kind] ? BIG_ROOMS[kind].as : kind;
   function small(s, n = 3) {
@@ -4330,6 +4749,555 @@ var ShipGen = (() => {
       img[o + 3] = 255;
     }
     return { w: W, h: H, img, n };
+  }
+
+  // src/capital.js
+  var rgb2 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  var hash2 = (x, y, s = 0) => {
+    let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177);
+    h ^= h >>> 13;
+    h = Math.imul(h, 1103515245);
+    return ((h ^ h >>> 16) >>> 0) / 4294967296;
+  };
+  var clamp2 = (v, a, b) => v < a ? a : v > b ? b : v;
+  var GLYPH = { H: ["101", "101", "111", "101", "101"], S: ["111", "100", "111", "001", "111"], C: ["111", "100", "100", "100", "111"], 0: ["111", "101", "101", "101", "111"], 7: ["111", "001", "001", "010", "010"], 1: ["010", "110", "010", "010", "111"], 2: ["111", "001", "111", "100", "111"], 3: ["111", "001", "011", "001", "111"] };
+  var CAPITAL_HULLS = {
+    kestrel: {
+      box: { x: [-94, 78], y: [-2, 72] },
+      unit: 1.6,
+      armor: 3,
+      style: { hull: ["#0a0c12", "#1c2029", "#3a4050", "#4c5468", "#5c6478", "#80869a", "#c2c8d4"], accent: ["#4a3010", "#96642c", "#d8a050"], win: "#ffd28c", family: "straight", glass: "plain", door: "blast" },
+      decks: { 0: [50, 56], 1: [18, 30], 2: [8, 18], 3: [-2, 8] },
+      rooms: {
+        bridge: [[-2, 20, 50, 56]],
+        war: [[46, 78, 18, 30]],
+        corridor: [[-58, 46, 18, 20.4]],
+        "empty-1a": [[34, 46, 20.4, 30]],
+        quarters: [[18, 28, 20.4, 30]],
+        sim: [[2, 15, 20.4, 30]],
+        medbay: [[-12, 2, 20.4, 30]],
+        lounge: [[-24, -12, 20.4, 30]],
+        heads: [[-30, -24, 20.4, 30]],
+        berths: [[-44, -30, 20.4, 30]],
+        mess: [[-58, -44, 20.4, 30]],
+        hangar: [[-58, 20, 8, 18], [-57, -41, -2, 5.6]],
+        ready: [[20, 28, 13, 18]],
+        passage: [[20, 28, 8, 13]],
+        engineering: [[-74, -61, -2, 30]],
+        "airlock-1": [[34, 40, 10.6, 16]],
+        "airlock-2": [[34, 40, 4.6, 10]],
+        "airlock-3": [[34, 40, -1.4, 4]],
+        spine3: [[-58, 28, 5.6, 8]],
+        range: [[20, 28, -2, 5.6]],
+        market: [[6, 20, -2, 5.6]],
+        magazine: [[-4, 6, -2, 5.6]],
+        "empty-3a": [[-10, -4, -2, 5.6]],
+        workshop: [[-20, -10, -2, 5.6]],
+        cargo: [[-41, -23, -2, 5.6]]
+      },
+      tiers: { bridge: 2, "empty-1a": 4, quarters: 4, sim: 4, medbay: 4, lounge: 2, heads: 4, berths: 4, mess: 4, ready: 2, passage: 2, range: 3, market: 3, magazine: 2, workshop: 2 },
+      shafts: { fore1: [31, 34, -2, 30], fore2: [28, 31, -2, 30], freight: [-23, -20, -2, 10.5], island: [15, 18, 18, 54], aft: [-61, -58, -2, 30] },
+      links: [
+        ["corridor", "war"],
+        ["corridor", "quarters"],
+        ["corridor", "sim"],
+        ["corridor", "mess"],
+        ["corridor", "berths"],
+        ["corridor", "heads"],
+        ["corridor", "medbay"],
+        ["corridor", "lounge"],
+        ["corridor", "empty-1a"],
+        ["passage", "ready"],
+        ["passage", "hangar"],
+        ["ready", "hangar"],
+        ["passage", "airlock-1"],
+        ["passage", "airlock-2"],
+        ["passage", "airlock-3"],
+        ["spine3", "market"],
+        ["spine3", "range"],
+        ["spine3", "cargo"],
+        ["spine3", "workshop"],
+        ["cargo", "workshop"],
+        ["spine3", "empty-3a"],
+        ["spine3", "magazine"],
+        ["market", "magazine"]
+      ],
+      drives: [[6, -94, 4, -86], [11, -87, 7.6, -78], [5.5, -84, 3.6, -78], [15.5, -84, 3.6, -78]],
+      mounts: { "mount-a": { x: 37, up: 1.2, dir: 1 }, "mount-b": { x: 27, up: 4.8, dir: 1 }, "mount-x": { x: -56, up: 1.2, dir: -1 }, "mount-aa1": { x: 38, near: true }, "mount-aa2": { x: 38 }, "mount-aa3": { x: -62, near: true }, "mount-aa4": { x: -62 }, cells: { x: -25 } },
+      number: "HSC 07"
+    }
+  };
+  var T = { HULL: 0, DARK: 1, ISLE: 2, POD: 3, HOUSE: 4, GUN: 5, BARB: 6, TUB: 7, SPON: 8, STRAKE: 9, CELL: 10, VENT: 11, FAR: 12, BARREL: 13, MAST: 14, STACK: 15, MOUTH: 16 };
+  var BASE = { [T.DARK]: 2.6, [T.ISLE]: 4.2, [T.HOUSE]: 4.8, [T.GUN]: 4.2, [T.BARB]: 2.8, [T.TUB]: 2.8, [T.SPON]: 4.4, [T.STRAKE]: 3, [T.CELL]: 2.6, [T.VENT]: 3, [T.FAR]: 2.2, [T.BARREL]: 3.6, [T.MAST]: 3.4, [T.STACK]: 2.6 };
+  var GLS2 = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]];
+  var COWL2 = [3, 4, 8];
+  function buildCapital(id = "kestrel", opt = {}) {
+    const rec = CAPITALS[id], sp = CAPITAL_HULLS[id];
+    if (!rec || !sp) throw new Error("ship-gen: no capital " + id);
+    const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tier = opt.tough || 0, rnd = mulberry2(seed);
+    const [BX0, BX1] = sp.box.x, [BY0, BY1] = sp.box.y, w = Math.round(rec.len * PX_PER_M), Q = (w - 1) / (BX1 - BX0), h = Math.round((BY1 - BY0) * Q), n = w * h;
+    const X = (v) => Math.round((v - BX0) * Q), Y = (v) => Math.round((BY1 - v) * Q), P = (x, y) => y * w + x;
+    const fac = { name: rec.name.toLowerCase(), ...sp.style };
+    const type = { id, name: rec.name, kind: rec.type, capital: true, len: rec.len, w, h, armor: sp.armor, role: rec.role, maker: rec.maker, guns: rec.mounts.map((m2) => m2[2]), style: sp.style };
+    const s = {
+      type,
+      typeId: id,
+      capital: id,
+      cockpit: null,
+      name: rec.name,
+      faction: null,
+      livery: null,
+      w,
+      h,
+      fac,
+      scale: 1,
+      bell: 0,
+      len: rec.len,
+      tough: tier,
+      seed,
+      plate: new Uint8Array(n),
+      plate0: new Uint8Array(n),
+      inner: new Uint8Array(n),
+      frame: new Uint8Array(n),
+      fc: new Uint8Array(n * 3),
+      pc: new Uint8Array(n * 3),
+      ic: new Uint8Array(n * 3),
+      room: new Uint8Array(n),
+      sc: new Uint8Array(n),
+      hot: new Uint8Array(n),
+      hotList: [],
+      flag: new Uint8Array(n),
+      img: new Uint8ClampedArray(n * 4),
+      rooms: [null],
+      turrets: [],
+      bells: [],
+      solid: 0,
+      solid0: 0,
+      power: true,
+      changed: false,
+      dirty: [0, 0, w, h],
+      glass: null,
+      hatch: null
+    };
+    const part = new Uint8Array(n), tag = new Uint8Array(n), shade = new Float32Array(n);
+    const fill = (pt, tg, x0, x1, y0, y1, test, over = true) => {
+      const ya = Math.max(0, Y(y1)), yb = Math.min(h, Y(y0)), xa = Math.max(0, X(x0)), xb = Math.min(w, X(x1));
+      for (let y = ya; y < yb; y++) for (let x = xa; x < xb; x++) {
+        const p = P(x, y);
+        if (!over && part[p]) continue;
+        if (test && !test(x / Q + BX0, BY1 - y / Q)) continue;
+        part[p] = pt;
+        tag[p] = tg;
+        shade[p] = (y - ya) / Math.max(1, yb - ya - 1);
+      }
+    };
+    const m = sp.mounts, drv = sp.drives;
+    fill(2, T.FAR, -86, -78, 0, 12, (x, y) => y >= (-80 - x) * 0.25 - 1);
+    const bell = (i) => {
+      const [cy, face, r, root] = drv[i], len = root - face;
+      s.bells.push({ x: X(face), y: Y(cy), r: Math.round(r * Q * 0.8) });
+      fill(4, 1 + i, face, root, cy - r, cy + r, (x, y) => Math.abs(y - cy) < r * (0.84 + 0.16 * Math.min(1, (root - x) / len)));
+    };
+    bell(0);
+    fill(1, T.HULL, -74, 40, -2, 18, (x, y) => y >= -2 + Math.max(0, x - 39.3) && y >= -2 + Math.max(0, -73.3 - x));
+    fill(1, T.HULL, -74, 78, 16, 30, (x, y) => y <= 30 - Math.max(0, x - 70) * 0.3 && (x < 40 ? y >= 18 : y >= 16 + Math.max(0, x - 60) * (6.5 / 18)), false);
+    fill(1, T.DARK, -78, -74, 0, 24);
+    bell(1);
+    bell(2);
+    bell(3);
+    const taken = (x, bw) => x + bw > 50 || x + bw > -20 && x < 22 || x + bw > -38 && x < -12 || ["mount-a", "mount-b", "mount-x"].some((k) => x + bw > m[k].x - 8 && x < m[k].x + 8);
+    for (let i = 0; i < 60; i++) {
+      const x = -70 + rnd() * 116, bw = 2 + rnd() * 4, bh = 0.5 + rnd() * 1.2, vent = rnd() < 0.4;
+      if (!taken(x, bw)) fill(2, vent ? T.VENT : T.DARK, x, x + bw, 30, 30 + bh);
+    }
+    fill(2, T.CELL, -36, -14, 30, 30.7);
+    for (const k of ["mount-x", "mount-b", "mount-a"]) {
+      const { x: mx, up, dir } = m[k], by = 30 + up;
+      fill(2, T.BARB, mx - 5.2, mx + 5.2, 30, by, (x, y) => Math.abs(x - mx) < 5.2 - (y - 30) * 0.12);
+      fill(2, T.GUN, mx - 6, mx + 6, by, by + 3.6, (x, y) => (x - mx) * dir <= 5.4 - Math.max(0, y - by - 1.6) * 1.1 && (x - mx) * dir >= -5.8 + Math.max(0, y - by - 2.6) * 0.8);
+      const b0 = Math.min(mx + 4 * dir, mx + 18.2 * dir), b1 = Math.max(mx + 4 * dir, mx + 18.2 * dir);
+      fill(3, T.BARREL, b0, b1, by + 1.5, by + 2.7, (x, y) => {
+        const d = (x - mx) * dir, half = d < 8 ? 0.6 : d > 17 ? 0.5 : 0.32;
+        return Math.abs(y - by - 2.1) < half;
+      }, false);
+    }
+    fill(2, T.STACK, -18, -6, 30, 45, (x, y) => x >= -18 + (y - 30) * (2 / 15) && x <= -6 - (y - 30) / 15);
+    fill(2, T.ISLE, -6, 20, 30, 40);
+    fill(2, T.ISLE, -1, 18, 40, 50);
+    fill(2, T.DARK, -6.5, 20.5, 39.5, 40);
+    fill(2, T.DARK, -1.5, 18.5, 44, 45);
+    fill(2, T.DARK, -2.5, 20.5, 49.5, 50);
+    for (const x of [-1, 5, 11, 17]) fill(2, T.DARK, x, x + 1, 45, 49.5);
+    fill(2, T.POD, -2, 20, 50, 56);
+    fill(2, T.DARK, -3, 21, 56, 57);
+    fill(2, T.HOUSE, 3, 15, 57, 61);
+    fill(3, T.MAST, 8.5, 9.5, 61, 70);
+    fill(3, T.MAST, 6.5, 11.5, 66, 66.5);
+    fill(3, T.MAST, 7, 11, 69.6, 71.4, (x, y) => Math.abs(y - 69.8 - (x - 9) * (x - 9) * 0.35) < 0.35);
+    const locks = ["airlock-1", "airlock-2", "airlock-3"].map((k) => sp.rooms[k][0]);
+    for (const [, , y0, y1] of locks) for (let y = Y(y1 - 0.5); y < Y(y0 + 0.5); y++) for (let x = X(38.2); x < X(40); x++) {
+      part[P(x, y)] = 0;
+      tag[P(x, y)] = 0;
+    }
+    const topY = new Int16Array(w).fill(-1), botY = new Int16Array(w).fill(-1);
+    for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if (part[P(x, y)] === 1) {
+      if (topY[x] < 0) topY[x] = y;
+      botY[x] = y;
+    }
+    const lifts = [], deckOf = (k) => rec.rooms.find((r) => r[0] === k)[2];
+    const mk = (key, kind, level, boxes, ty) => {
+      const r = {
+        id: s.rooms.length,
+        key,
+        kind,
+        level,
+        type: ty || BIG_ROOMS[kind].as,
+        label: (kind ? BIG_ROOMS[kind].name : "Drives").toUpperCase(),
+        crewed: kind ? BIG_ROOMS[kind].crewed : false,
+        x0: w,
+        x1: -1,
+        y0: h,
+        y1: -1,
+        boxes: boxes.map(([a, b, c, d]) => [X(a), X(b) - 1, Y(d), Y(c) - 1]),
+        total: 0,
+        left: 0,
+        air: 1,
+        fire: 0,
+        open: 0,
+        dead: false,
+        hurt: false,
+        airless: false
+      };
+      s.rooms.push(r);
+      return r;
+    };
+    for (const [key, kind, level] of rec.rooms) mk(key, kind, level, sp.rooms[key]);
+    for (const key in rec.lifts) {
+      const r = mk(key, "lift", Math.min(...rec.lifts[key]), [sp.shafts[key]]);
+      r.lift = true;
+      r.stops = rec.lifts[key].slice();
+      lifts.push(r);
+    }
+    mk("drives", null, 2, [[-78, -74, 0, 24]], "engine");
+    const claim = (r) => {
+      for (const [x0, x1, y0, y1] of r.boxes) for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) {
+        const p = P(x, y);
+        if (part[p] !== 1 && part[p] !== 2 || s.room[p]) continue;
+        s.room[p] = r.id;
+        if (x < r.x0) r.x0 = x;
+        if (x > r.x1) r.x1 = x;
+        if (y < r.y0) r.y0 = y;
+        if (y > r.y1) r.y1 = y;
+      }
+    };
+    for (const r of lifts) claim(r);
+    for (const r of s.rooms) if (r && !r.lift) claim(r);
+    const H = fac.hull.map(rgb2), A = fac.accent.map(rgb2), WIN = rgb2(fac.win), put = (arr, p, c) => {
+      arr[p * 3] = c[0];
+      arr[p * 3 + 1] = c[1];
+      arr[p * 3 + 2] = c[2];
+    };
+    const edge = (x, y) => x < 0 || y < 0 || x >= w || y >= h || !part[P(x, y)];
+    const PW = Math.round(6 * Q), PH = Math.round(3 * Q), yRoof = Y(30);
+    const num = sp.number, NP = 1.6, NX = -12, NY = 20.6, numAt = (x, y) => {
+      const u = x - NX, wd = num.length * 4 * NP - NP;
+      if (u < 0 || u >= wd || y < NY || y >= NY + 5 * NP) return false;
+      const c = Math.floor(u / NP), g = GLYPH[num[Math.floor(c / 4)]];
+      return !!g && c % 4 !== 3 && g[4 - Math.floor((y - NY) / NP)][c % 4] === "1";
+    };
+    const lockNo = (x, y) => {
+      for (let i = 0; i < 3; i++) {
+        const u = Math.floor((x - 35.4) / 0.45), v = Math.floor((locks[i][3] - 0.9 - y) / 0.45);
+        if (u >= 0 && u < 3 && v >= 0 && v < 5 && GLYPH[i + 1][v][u] === "1") return true;
+      }
+      return false;
+    };
+    const strake = (x, y) => {
+      for (let i = 0; i < 5; i++) {
+        const x0 = 44 + 5.5 * i, yy = 19.2 + 0.15 * i;
+        if (x >= x0 && x < x0 + 9 && Math.abs(y - yy) < 0.6) return true;
+      }
+      return false;
+    };
+    const tub = (x, y) => (Math.abs(x - 38) < 5 || Math.abs(x + 62) < 5) && y >= 26 && y < 28.5;
+    let panes = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = P(x, y), pt = part[p];
+      if (!pt) continue;
+      const ux = x / Q + BX0, uy = BY1 - y / Q, tg = tag[p], v = shade[p];
+      let c, hp = sp.armor + Math.min(2, tier), lit = 0;
+      const out = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1);
+      if (pt === 4) {
+        const [cy, face, r] = drv[tg - 1], t = (uy - cy) / r;
+        c = H[clamp2(Math.round(4.7 - (t + 1) * 1.6 - (tg === 1 ? 1 : 0)), 1, 5)];
+        if ((ux - BX0) % 1.5 < 0.17) c = H[1];
+        hp = 2;
+        if (ux < face + 0.5 && Math.abs(t) < 0.74) {
+          c = Math.abs(t) < 0.45 ? [214, 248, 255] : [150, 220, 250];
+          lit = 2;
+        }
+      } else if (tg === T.POD) {
+        const fx = (ux + 2) % 2.5, fr = fx < 0.28 || uy > 55.6 || uy < 50.4 || Math.abs(uy - 53.6) < 0.14 || ux > 19.7 || ux < -1.7;
+        if (fr) c = H[uy > 55.6 || fx < 0.14 ? 5 : 3];
+        else {
+          c = GLS2[clamp2(Math.floor((uy - 50.4) / 5.2 * 4), 0, 3)];
+          hp = 1;
+          lit = 4;
+          panes++;
+          if (uy < 51.9) {
+            const cw = (ux + 2) % 5;
+            if (cw > 1.2 && cw < 4.4) {
+              c = COWL2;
+              if (uy > 51.5 && Math.floor(ux * 3) % 3 === 0) {
+                c = hash2(x, y, seed) < 0.6 ? WIN : [127, 216, 255];
+                lit = 1;
+              }
+            }
+          }
+        }
+      } else if (pt === 3) {
+        c = H[clamp2(Math.round(BASE[tg] + 1 - v * 2), 1, 5)];
+        hp = 1;
+        if (tg === T.BARREL) {
+          const mk2 = ["mount-a", "mount-b", "mount-x"].map((k) => m[k]).find((q) => Math.abs(ux - q.x) < 19 && Math.abs(uy - 32.1 - q.up) < 1);
+          if (mk2 && (ux - mk2.x) * mk2.dir > 17.9) c = H[1];
+        }
+      } else if (pt === 2) {
+        let lv = BASE[tg] + 1.1 - v * 2.2;
+        const pu = Math.floor(x / (PW >> 1)), pv = Math.floor(y / PH), q = hash2(pu, pv, seed + 3);
+        if (tg === T.ISLE || tg === T.GUN || tg === T.HOUSE) lv += q < 0.16 ? 0.9 : q > 0.86 ? -0.8 : 0;
+        c = H[clamp2(Math.round(lv), 1, 6)];
+        hp = 2;
+        if ((tg === T.ISLE || tg === T.HOUSE) && (x % (PW >> 1) === 0 || y % PH === 0)) c = H[clamp2(Math.round(lv) - 2, 1, 6)];
+        if (tg === T.ISLE) {
+          const row = uy >= 34 && uy < 34.5 || uy >= 37 && uy < 37.5 || ux > 0 && ux < 17 && (uy >= 42 && uy < 42.5 || uy >= 47 && uy < 47.5);
+          if (row && (ux + 6) % 2.5 < 0.5 && ux > -5.2 && ux < 19.2) {
+            if (hash2(Math.floor(ux / 2.5), Math.floor(uy), seed) < 0.8) {
+              c = WIN;
+              lit = 1;
+            } else c = H[1];
+          }
+        }
+        if (tg === T.GUN) {
+          const mk2 = ["mount-a", "mount-b", "mount-x"].map((k) => m[k]).find((q2) => Math.abs(ux - q2.x) < 7);
+          if (mk2 && Math.abs(uy - 30 - mk2.up - 1.1) < 0.2 && Math.abs(ux - mk2.x) < 3.6) c = A[1];
+        }
+        if (tg === T.STACK) {
+          if (Math.abs(uy - 42.4) < 0.45) c = A[1];
+          else if (Math.abs(uy - 36) < 0.1 || uy > 31 && uy < 41 && Math.abs((ux + 18) % 3 - 1.5) < 0.09) c = H[1];
+          if (uy > 44.2 && ux > -15 && ux < -8) {
+            c = [255, 176, 80];
+            lit = 1;
+          }
+        }
+        if (tg === T.CELL) c = Math.floor((ux + 36) / 4.4) !== Math.floor((ux + 36 - 0.3) / 4.4) ? H[1] : uy > 30.4 ? A[1] : H[2];
+        if (tg === T.VENT && x & 1) c = H[1];
+        if (tg === T.FAR && uy > 7.8 && uy < 8.3 && (Math.floor(ux * 2) % 8 + 8) % 8 < 2) {
+          c = [70, 110, 150];
+          lit = 1;
+        }
+        const up = y > 0 ? tag[p - w] : 0;
+        if (tg !== T.FAR && part[p - w] && up !== tg && !out) c = H[Math.min(6, clamp2(Math.round(lv), 1, 6) + 1)];
+      } else {
+        const v0 = (y - topY[x]) / Math.max(1, botY[x] - topY[x]), pu = Math.floor(x / PW), pv = Math.floor((y - yRoof) / PH), q = hash2(pu, pv, seed), tone = tg === T.DARK ? -1.4 : q < 0.16 ? 1 : q > 0.86 ? -1 : 0;
+        let lv = clamp2(Math.round(4.7 - v0 * 2.3 + tone), 1, 6);
+        if (v0 > 0.96) lv = Math.min(6, lv + 1);
+        c = H[lv];
+        if (uy >= 8 && uy < 18 && ux > -74 && ux < 40) hp++;
+        const sx = x % PW, sy = (y - yRoof) % PH, half = hash2(pu, pv, seed + 7) < 0.45 && sx === PW >> 1;
+        if (sx === 0 || sy === 0) c = H[Math.max(1, lv - 2)];
+        else if (half) c = H[Math.max(1, lv - 1)];
+        else if (sx === 1 && (y & 3) === 1 && lv < 6) c = H[lv + 1];
+        else if (hash2(x >> 1, y >> 1, seed + 5) > 0.985 && lv > 2) c = H[lv - 1];
+        if (y === Y(18) || y === Y(8)) c = H[Math.max(1, lv - 2)];
+        if (tg === T.HULL) {
+          if (uy >= 18.5 && uy < 19.5 && ux > -72 && ux < 52) c = A[clamp2(lv - 3, 0, 2)];
+          if (strake(ux, uy)) c = H[Math.max(1, lv - 2)];
+          if (ux > -46 && ux < -4 && uy >= 6 && uy < 13) {
+            const e = Math.min(ux + 46, -4 - ux);
+            c = H[clamp2(lv + (uy > 12.4 ? 2 : e < 1.5 ? -1 : 1), 1, 6)];
+            if (uy < 6.4) c = H[1];
+            if (uy >= 10 && uy < 10.5 && (Math.floor(ux * 2) % 6 + 6) % 6 < 2 && e > 2) {
+              c = [255, 196, 120];
+              lit = 1;
+            }
+          }
+          if (tub(ux, uy)) {
+            const e = Math.min(Math.abs(Math.abs(ux - 38) - 5), Math.abs(Math.abs(ux + 62) - 5));
+            c = uy < 27 ? H[1] : e < 0.4 || uy > 28.1 ? H[4] : H[2];
+          }
+          if (numAt(ux, uy)) c = H[6];
+          else if ((uy >= 22 && uy < 22.5 || uy >= 25 && uy < 25.5) && ux > -70 && ux < 44 && !(ux > NX - 1 && ux < NX + 38) && !tub(ux, uy) && Math.floor(ux * 2) % 4 === 0) {
+            if (hash2(Math.floor(ux * 2), Math.floor(uy), seed) < 0.78) {
+              c = WIN;
+              lit = 1;
+            } else c = H[1];
+          }
+          if (ux > 48 && ux < 76.4 && uy >= 22 && uy < 25.2 && uy < 30 - Math.max(0, ux - 70) * 0.3 - 1.2) {
+            const fr = (ux - 48) % 2.4 < 0.2 || uy > 24.95 || uy < 22.2;
+            if (fr) c = H[4];
+            else {
+              c = GLS2[clamp2(Math.floor((uy - 22) / 3.2 * 4), 0, 3)];
+              hp = 1;
+              lit = 4;
+              if (uy < 22.9 && Math.floor(ux * 2.5) % 4 === 0) {
+                c = [127, 216, 255];
+                lit = 1;
+              }
+            }
+          }
+          if (ux > 33.4 && ux < 38.2) {
+            for (const [, , y0, y1] of locks) if (uy > y0 && uy < y1 && (uy > y1 - 0.5 || uy < y0 + 0.5 || ux > 37.7)) c = Math.floor((ux + uy) / 0.45) & 1 ? [214, 170, 40] : [30, 26, 20];
+            if (lockNo(ux, uy)) c = H[6];
+            if (ux > 37.7) {
+              for (const [, , y0, y1] of locks) if (uy > y0 + 0.5 && uy < y1 - 0.5) {
+                c = [255, 176, 60];
+                lit = 1;
+              }
+            }
+          }
+          if (uy < -1.5 && ux > -59 && ux < -39) c = Math.floor(ux / 0.8) & 1 ? [214, 168, 40] : [34, 30, 24];
+          if (uy >= 25.8 && uy < 26.2 && ux > -67 && ux < 37 && (ux + 66) % 6 < 0.4 && !tub(ux, uy)) {
+            c = [80, 255, 120];
+            lit = 1;
+          }
+        }
+      }
+      if (pt === 4 && (part[p - 1] === 4 && tag[p - 1] !== tg || part[p + w] === 4 && tag[p + w] !== tg || part[p - w] === 4 && tag[p - w] !== tg)) {
+        c = H[0];
+        lit = 0;
+      }
+      if (out) {
+        c = H[0];
+        lit = 0;
+      } else if (edge(x, y - 2) && pt !== 4 && !lit) c = H[6];
+      else if (pt !== 4 && !lit && tg && tg !== T.DARK && x > 0 && y > 0 && (part[p - 1] && tag[p - 1] !== tg && tag[p - 1] !== T.DARK || part[p + w] && tag[p + w] !== tg)) c = H[1];
+      put(s.pc, p, c);
+      s.plate[p] = s.plate0[p] = hp;
+      s.flag[p] = lit;
+    }
+    {
+      const p = P(X(9), Y(71.6));
+      if (part[p]) {
+        put(s.pc, p, [255, 70, 50]);
+        s.flag[p] = 3;
+      }
+      const q = P(X(-12), Y(45) - 1);
+      if (part[q + w]) {
+        part[q] = 3;
+        put(s.pc, q, [255, 70, 50]);
+        s.plate[q] = s.plate0[q] = 1;
+        s.flag[q] = 3;
+      }
+    }
+    const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb2).map((c, i) => {
+      const hc = H[Math.min(6, i + 1)];
+      return [Math.round(c[0] * 0.72 + hc[0] * 0.28), Math.round(c[1] * 0.72 + hc[1] * 0.28), Math.round(c[2] * 0.72 + hc[2] * 0.28)];
+    }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb2);
+    const WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
+    const RIB = 20, TIER = 30, deckRows = [Y(18), Y(8)];
+    const frameAt = (x, y, p) => {
+      if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) return [3, y > botY[x] - 2 ? FR[1] : FR[2]];
+      if (part[p] === 2) return x % RIB < 2 ? [3, FR[2]] : (y - yRoof) % TIER === 0 ? [2, FR[1]] : null;
+      if (y > botY[x] - 4) return [4, y === botY[x] - 3 ? FR[3] : FR[1]];
+      for (const d of deckRows) if (y >= d && y < d + 3 && y > topY[x] + 3) return y === d + 1 && x % 6 >= 2 && x % 6 < 4 ? null : [4, y === d ? FR[4] : FR[3]];
+      const rm = s.room[p];
+      if (rm !== s.room[p - 1] || rm !== s.room[p + 1] || rm !== s.room[p - 2] || rm !== s.room[p + 2]) return [4, rm !== s.room[p - 1] ? FR[3] : FR[2]];
+      if (x % RIB < 2) return [3, (y - yRoof) % 8 === 4 ? FR[4] : x % RIB === 0 ? FR[3] : FR[2]];
+      const ty = ((y - yRoof) % TIER + TIER) % TIER;
+      if (ty === 0) return [3, FR[3]];
+      if (ty === 1) return [2, FR[1]];
+      if (ty >= 4 && ty < 6) {
+        const q = x * 3 % 39;
+        return [2, q < 1 ? FR[4] : ty === 4 ? A[2] : A[1]];
+      }
+      const bay = Math.floor(x / RIB), band = Math.floor((y - yRoof) / TIER);
+      if (hash2(bay, band, seed + 11) < 0.3) return null;
+      const u = x % RIB / RIB, vv = ty / TIER, cross = hash2(bay, band, seed + 23) < 0.3, d1 = Math.abs(u - vv) * RIB, d2 = Math.abs(u - (1 - vv)) * RIB, dd = cross ? Math.min(d1, d2) : bay + band & 1 ? d1 : d2;
+      return dd < 0.75 ? [2, dd < 0.3 ? FR[2] : FR[1]] : null;
+    };
+    const skin = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = P(x, y);
+      if (!part[p]) continue;
+      const wall = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || edge(x - 2, y) || edge(x + 2, y) || edge(x, y - 2) || edge(x, y + 2), r = s.rooms[s.room[p]], deck = part[p] === 1 && (deckRows.includes(y) || deckRows.includes(y - 1)) && !(r && (r.lift || r.key === "engineering" || r.key === "drives"));
+      let c = ST[1];
+      if (x % 6 === 0) c = ST[2];
+      if ((y + (x >> 1)) % 8 === 0 && x % 6 > 2) c = ST[0];
+      if (deck) c = ST[4];
+      else if (r) {
+        const t = WALL[r.type], up = 1.2;
+        c = [Math.min(255, c[0] * t[0] * up), Math.min(255, c[1] * t[1] * up), Math.min(255, c[2] * t[2] * up)];
+      }
+      if (wall) c = ST[3];
+      if (part[p] === 4) c = ST[(x & 1) + 1];
+      if (wall || part[p] > 2 || deck) skin[p] = 1;
+      put(s.ic, p, c);
+      s.inner[p] = part[p] === 3 ? 1 : 2;
+      if (part[p] === 1 || part[p] === 2) {
+        const f = frameAt(x, y, p);
+        if (f) {
+          s.frame[p] = f[0];
+          put(s.fc, p, f[1]);
+        }
+      }
+    }
+    const look = (r) => r.lift ? "lift" : r.kind === "cargo" ? "hold" : r.kind || r.type;
+    for (const r of s.rooms) {
+      if (!r) continue;
+      const cells = [], lk = look(r);
+      r.boxes.forEach(([x0, x1, y0, y1], b) => {
+        if (r.lift) return cells.push({ x0, x1, y0, y1, look: "lift", stopsY: r.stops.map((d) => Y(sp.decks[d][0]) - 1) });
+        if (r.key === "hangar") return cells.push({ x0, x1, y0, y1, look: b ? "well" : "hangar" });
+        if (r.key === "engineering") {
+          const yd = Y(18);
+          cells.push({ x0, x1, y0: yd, y1, look: "reactor" });
+          for (let i = 0, nt2 = 4, th2 = (yd - y0) / nt2; i < nt2; i++) cells.push({ x0, x1, y0: Math.round(y0 + i * th2), y1: Math.round(y0 + (i + 1) * th2) - 1, look: "engineering" });
+          return;
+        }
+        if (r.key === "war") {
+          const ym = Y(25.2);
+          cells.push({ x0, x1, y0: ym, y1, look: "warroom" });
+          const yq = Math.round((y0 + ym) / 2);
+          cells.push({ x0, x1, y0, y1: yq - 1, look: "bridge" }, { x0, x1, y0: yq, y1: ym - 1, look: "bridge" });
+          return;
+        }
+        if (r.key === "drives") {
+          for (let i = 0; i < 3; i++) cells.push({ x0, x1, y0: Math.round(y0 + (y1 + 1 - y0) * i / 3), y1: Math.round(y0 + (y1 + 1 - y0) * (i + 1) / 3) - 1, look: "engine" });
+          return;
+        }
+        const nt = sp.tiers[r.key] || 1, th = (y1 + 1 - y0) / nt;
+        for (let i = 0; i < nt; i++) cells.push({ x0, x1, y0: Math.round(y0 + i * th), y1: Math.round(y0 + (i + 1) * th) - 1, look: lk, ladder: nt > 1 && i > 0 });
+      });
+      r.cells = cells;
+    }
+    dress(s, { part, k: 1, seed, skin, bell: 0, guns: ["cannon", "missile"] });
+    for (let p = 0; p < n; p++) if (part[p]) {
+      s.solid++;
+      const r = s.room[p];
+      if (r) {
+        s.rooms[r].total++;
+        s.rooms[r].left++;
+      }
+    }
+    s.solid0 = s.solid;
+    const mag = s.rooms.find((r) => r && r.key === "magazine").id;
+    for (const [mid, cls, kind] of rec.mounts) {
+      const q = m[mid], main = cls === "main", hp = (main ? 60 : 16) + tier * 10;
+      const x = X(q.x), y = main ? Y(30 + q.up + 3.6) - 1 : cls === "aa" ? Y(28.5) - 1 : Y(30.7) - 1;
+      s.turrets.push({ kind, x, y, side: "top", room: mag, hp, hp0: hp, charge: rnd() * 0.5, stun: 0, flash: 0, mount: mid, cls, hide: !(cls === "aa" && q.near) });
+    }
+    s.levels = Object.keys(rec.decks).map((d) => ({ id: +d, name: rec.decks[d] }));
+    s.lifts = lifts.map((r) => ({ id: r.key, levels: r.stops, room: r.id, x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 }));
+    s.mounts = rec.mounts.map(([mid, cls, kind]) => ({ id: mid, cls, kind }));
+    s.links = sp.links.map((l) => l.slice());
+    s.fixtures = Object.entries(rec.fixtures || {}).flatMap(([room2, list]) => list.map((kind) => ({ id: room2 + "-" + kind, kind, room: room2 })));
+    paint(s, 0, 0, w, h);
+    const mask = new Uint8Array(n);
+    for (let p = 0; p < n; p++) if (tag[p] === T.POD && part[p]) mask[p] = s.flag[p] === 4 || s.flag[p] === 1 ? 2 : 1;
+    s.glass = { x0: X(-2), x1: X(20) - 1, sill: Y(50) - 1, panes, lights: 16, mask };
+    prepEnds(s, part);
+    return s;
   }
 
   // src/cockpits.js

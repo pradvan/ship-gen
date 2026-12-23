@@ -1,7 +1,7 @@
-// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|damage|frame|inside|cutaway|aspects|big] [zoom] [names...]
+// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|carrier|damage|frame|inside|cutaway|aspects|big] [zoom] [names...]
 import fs from "node:fs";
 import { createCanvas } from "canvas";
-import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, peel, project, makeView } from "../src/index.js";
+import { buildShip, buildCapital, small, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, peel, project, makeView } from "../src/index.js";
 
 const [out = "out/sheet.png", what = "types", zoomArg] = process.argv.slice(2), Z = +zoomArg || 2, GAP = 12, BG = "#0b0e14";
 const cells = []; // { s, label }
@@ -10,6 +10,11 @@ const holed = (s, seed = 5) => { const rnd = mulberry(seed); for (let i = 0; i <
 if (what === "types") for (const t of Object.keys(TYPES)) cells.push({ s: buildShip({ type: t, seed: 3 }), label: t + " / " + (TYPES[t].livery || TYPES[t].fac) + " " + TYPES[t].len + " m" });
 if (what === "factions") for (const t of ["fighter", "corvette", "freighter"]) for (const f of Object.keys(FACTIONS)) cells.push({ s: buildShip({ type: t, faction: f, seed: 3 }), label: t + " / " + f });
 if (what === "car") for (const scale of [1, 2]) for (const seed of [3, 8]) cells.push({ s: buildShip({ cockpit: "car", seed, scale }), label: "HC-5 " + HULLS.hardtop.len + " m, scale " + scale });
+if (what === "carrier") { // the capital ship: all of her at half size, whole and with her plating off, then a stretch of her at true size
+  const s = buildCapital("kestrel", { seed: +process.env.SEED || 3 }), crop = (x0, y0, cw, ch) => { const img = new Uint8ClampedArray(cw * ch * 4); for (let y = 0; y < ch; y++) img.set(s.img.subarray(((y0 + y) * s.w + x0) * 4, ((y0 + y) * s.w + x0 + cw) * 4), y * cw * 4); return { w: cw, h: ch, img }; };
+  cells.push({ s: small(s, 2), label: s.name + ", " + s.len + " m, " + s.w + " px long: all of her at half size" }); peel(s, 1);
+  cells.push({ s: small(s, 2), label: "her plating off: four levels, her rooms, her lifts" }); const hull = s.rooms.find((r) => r && r.key === "mess").y0 - 4;
+  cells.push({ s: crop(180, hull, Math.min(1776, s.w - 180), s.h - hull), label: "true size: engineering, the crew deck over the hangar deck over the supply deck" }); }
 if (what === "hulls") for (const h of Object.keys(HULLS).filter((id) => !HULLS[id].car)) { cells.push({ s: buildShip({ hull: h, seed: 3 }), label: h + " " + HULLS[h].cockpit + " " + HULLS[h].len + " m" }); }
 if (what === "big") for (const h of process.argv.slice(5).length ? process.argv.slice(5) : ["shuttle", "corvette"]) cells.push({ s: buildShip(HULLS[h] ? { hull: h, seed: 3, scale: 2 } : { type: h, seed: 3, scale: 2 }), label: h + " x2" });
 const cutaway = (s) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) { const u = (x / s.w - 0.55) / 0.33, v = (y / s.h - 0.55) / 0.36; if (u * u + v * v < 1) { const p = y * s.w + x; s.plate[p] = 0; s.inner[p] = 0; } } paint(s, 0, 0, s.w, s.h); return s; };

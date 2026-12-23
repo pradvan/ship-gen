@@ -117,7 +117,8 @@ export function stepDamage(s, dt, rnd, out) {
   }
   if (s.melt > 0 && (s.melt -= dt) <= 0) { s.melt = 0; s.breached = true; const b = breach(s, rnd, out); s.booms = b.booms; ev.push({ what: "breach", x: b.x, y: b.y }); }
   if (s.booms) for (const b of s.booms) if ((b.t -= dt) <= 0 && !b.done) { b.done = true; blast(s, b.x, b.y, BOOM.R * k, BOOM.pow, rnd, out); ev.push({ what: "boom", x: b.x, y: b.y, R: BOOM.R * k }); }
-  if (s.changed) for (const piece of shed(s)) ev.push({ what: "piece", piece });
+  // a capital ship is two million pixels: what was cut loose is looked for twice a second, not on every step she was hit
+  if (s.changed && (!s.capital || (s.shedIn = (s.shedIn | 0) - 1) < 0)) { s.shedIn = 4; for (const piece of shed(s)) ev.push({ what: "piece", piece }); }
   for (const t of s.turrets) if (t.stun > 0) t.stun = Math.max(0, t.stun - dt); // a gun that was hit finds its aim again
   if (!s.lost && destroyed(s)) { s.lost = true; ev.push({ what: "destroyed", by: s.breached ? "reactor" : "hull" }); }
   return ev;

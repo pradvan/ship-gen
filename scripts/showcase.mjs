@@ -5,6 +5,7 @@ run("docs/types.png", "types", 2);
 run("docs/factions.png", "factions", 2);
 run("docs/cockpits.png", "hulls", 2);
 run("docs/car.png", "car", 4);
+run("docs/carrier.png", "carrier", 1);
 run("docs/aspects.png", "aspects", 2);
 run("docs/damage.png", "damage", 2);
 run("docs/frame.png", "cutaway", 2, "corvette", "takoma");

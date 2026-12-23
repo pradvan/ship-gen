@@ -8,6 +8,7 @@ export { createFx, roomBlast, endOf, cookOff, ROOM_BLAST, BLAST_RADII, POP_EVERY
 export { makeView, project, prepEnds } from "./view.js";
 export { buildVehicle, GROUND } from "./ship.js";
 export { modelOf, small, roomAs } from "./model.js";
+export { buildCapital, CAPITAL_HULLS } from "./capital.js";
 export { VEHICLES, CAPITALS, BIG_ROOMS, FIXTURES, BUILDINGS, MAPS, addressOf, parseAddress, seedOf, entryOf, checkModel } from "./universe.mjs";
 export { COCKPITS } from "./cockpits.js";
 export { CUTS } from "./cuts.js";
