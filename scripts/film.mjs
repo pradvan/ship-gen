@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createCanvas, ImageData } from "canvas";
-import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, tickRooms, paint, project, mulberry } from "../src/index.js";
+import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, tickRooms, paint, project, peel, mulberry } from "../src/index.js";
 import { gif } from "./gif.mjs";
 
 const W = 640, H = 360, BG = "#070a12";
@@ -71,6 +71,17 @@ const SCENES = {
       const xa = Math.floor(s.w * (1 - a)), xb = Math.floor(s.w * (1 - b));
       for (let y = 0; y < s.h; y++) for (let x = xa; x < s.w; x++) { const p = y * s.w + x; s.plate[p] = 0; if (x >= xb && b > 0) s.inner[p] = 0; }
       paint(s, 0, 0, s.w, s.h); const [cv, g] = stage(i); put(g, s, z); return cv; } }; },
+  /** Her plating slides off from the nose back and the rooms inside are lit; held, so they can be read. */
+  inside(seconds = 6, type = "destroyer") { const s = buildShip({ type, seed: 3, scale: 2 }), n = seconds * 60, z = 1;
+    return { frames: n, frame(i) { const a = Math.min(1, Math.max(0, (i - n * 0.15) / (n * 0.4))), xa = Math.floor(s.w * (1 - a));
+      for (let y = 0; y < s.h; y++) for (let x = xa; x < s.w; x++) s.plate[y * s.w + x] = 0;
+      paint(s, 0, 0, s.w, s.h); const [cv, g] = stage(i); put(g, s, z); return cv; } }; },
+  /** Close on her rooms, plating off: a slow pass along her at four times the size. */
+  rooms(seconds = 8, type = "cruiser") { const s = peel(buildShip({ type, seed: 5, scale: 2 }), 1), n = seconds * 60, z = 3, p = pic(s);
+    return { frames: n, frame(i) { const [cv, g] = stage(i), k = i / (n - 1), e = k * k * (3 - 2 * k), x = Math.round(40 - e * (s.w * z - W + 80)); g.drawImage(p, x, Math.round(H / 2 - s.h * z / 2), s.w * z, s.h * z); return cv; } }; },
+  /** Seed after seed with her plating off: the same ship, furnished another way each time. */
+  seeds(seconds = 6, type = "corvette") { const ships = [3, 8, 11, 14, 21, 27].map((seed) => peel(buildShip({ type, seed, scale: 2 }), 1)), each = seconds * 60 / ships.length;
+    return { frames: seconds * 60, frame(i) { const [cv, g] = stage(i), s = ships[Math.min(ships.length - 1, Math.floor(i / each))]; put(g, s, fit(s, 620, 340)); return cv; } }; },
 };
 const scene = (name, seconds) => { const [base, arg] = name.split(":"); return SCENES[base](seconds, arg); };
 
@@ -100,6 +111,7 @@ async function video(file, parts) {
 const CUTS = {
   "ship-gen-main": [["yard", 5], ["factions", 4], ["shot", 5], ["frame", 4], ["turn", 4], ["apart", 5]],
   "ship-gen-shot": [["shot", 5]], "ship-gen-apart": [["apart", 5]], "ship-gen-turn": [["turn", 5]],
+  "ship-gen-inside": [["inside", 6], ["rooms", 8], ["frame", 4]], "ship-gen-rooms": [["rooms", 8]], "ship-gen-peel": [["inside", 6]], "ship-gen-seeds": [["seeds", 6]],
   "ship-gen-yard": [["yard", 5]], "ship-gen-factions": [["factions", 4]], "ship-gen-hulls": [["hulls", 5]], "ship-gen-frame": [["frame", 4]],
 };
 
