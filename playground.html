@@ -169,7 +169,9 @@ const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, 
 { const h = new URLSearchParams(location.hash.slice(1)); for (const k of Object.keys(st)) if (h.has(k)) { const v = h.get(k); st[k] = typeof st[k] === "number" ? +v || 0 : typeof st[k] === "boolean" ? v === "1" : v; } }
 const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: "Ship types", name: G.TYPES[id].name, len: G.TYPES[id].len, role: G.ROLES[G.TYPES[id].role], opt: { type: id } })),
   ...Object.entries(G.COCKPITS).map(([id, c]) => ({ key: "cockpit:" + id, group: "Cockpit ships", name: c.name, len: c.len, role: cap(c.type), opt: { cockpit: id } })),
-  { key: "cockpit:car", group: "And a car", name: G.HULLS.hardtop.name, len: G.HULLS.hardtop.len, role: "Space car", opt: { cockpit: "car" } }];
+  { key: "cockpit:car", group: "And a car", name: G.HULLS.hardtop.name, len: G.HULLS.hardtop.len, role: "Space car", opt: { cockpit: "car" } },
+  ...Object.keys(G.GROUND).flatMap((id) => [1, 2].map((tech) => ({ key: "vehicle:" + id + ":" + tech, group: "On the ground", name: G.VEHICLES[id].name, len: G.VEHICLES[id].len, role: tech === 1 ? "On wheels" : "Hover pads", vehicle: id, opt: { tech } })))];
+const buildOf = (q, o) => q.vehicle ? G.buildVehicle(q.vehicle, o) : G.buildShip(o);
 if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette";
 const shipOf = () => SHIPS.find((q) => q.key === st.ship), isType = () => st.ship.startsWith("type:");
 const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; return o; };
@@ -184,7 +186,7 @@ const roundOf = () => (st.hit ? G.HITS[st.hit] : G.ROUNDS[st.weapon][st.mark]);
 const side = () => +$("angle").value === 90;
 
 function build() {
-  s = G.buildShip(optOf()); if (st.peel) G.peel(s, st.peel); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
+  s = buildOf(shipOf(), optOf()); if (st.peel) G.peel(s, st.peel); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
   const k = s.scale; W = s.w + PADX * 2 * k; H = s.h + (PADT + PADB) * k; scene.width = W; scene.height = H; fx.clear(); fx.view(W, H, PADX * k, PADT * k);
   saveHash(); head(); blowChips(); status(); panes(); code(); $("last").innerHTML = "&nbsp;";
 }
@@ -313,7 +315,7 @@ addEventListener("keydown", (e) => { if (e.target.matches("input, select, textar
 { const box = $("cards"), todo = []; let group = "", grid = null;
   for (const q of SHIPS) { if (q.group !== group) { group = q.group; box.append(el("h3", "", group)); grid = el("div", "grid"); box.append(grid); }
     const c = el("button", "cardx"), ph = el("span", "ph"), tx = el("span", "tx"); c.dataset.key = q.key; tx.append(el("b", "", q.name), el("i", "", (Math.round(q.len * 10) / 10) + " m, " + q.role.toLowerCase())); c.append(ph, tx); c.onclick = () => pick({ ship: q.key }); grid.append(c); todo.push([q, c, ph]); }
-  const next = () => { const job = todo.shift(); if (!job) return; const [q, , ph] = job, t = G.buildShip({ ...q.opt, seed: 3 }), c = document.createElement("canvas"); c.width = t.w; c.height = t.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(t.img), t.w, t.h), 0, 0);
+  const next = () => { const job = todo.shift(); if (!job) return; const [q, , ph] = job, t = buildOf(q, { ...q.opt, seed: 3 }), c = document.createElement("canvas"); c.width = t.w; c.height = t.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(t.img), t.w, t.h), 0, 0);
     const img = new Image(); img.alt = ""; img.src = c.toDataURL(); ph.replaceWith(img); setTimeout(next, 0); };
   setTimeout(next, 30); }
 build(); requestAnimationFrame(frame);

@@ -3,6 +3,22 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.7.0 (2026-12-23)
+
+- **Ground vehicles.** `buildVehicle(id, { seed, tech, paint })` builds what the shared list calls a vehicle: a
+  buggy, a ground car and a van, on wheels at tech 1 and on hover pads at 2 and 3, in one of eight civil paints by
+  seed. The flying ones on that list (the hardtop, the shuttle, the courier, the hauler) come back as the ships they
+  are. A vehicle is a ship like any other: the same layers, the same damage.
+- **A ship as a model.** `modelOf(ship)` is a plain description with no pixels: her decks, her rooms in metres, which
+  rooms join, and a lift where she has more than one deck. A game that draws decks from above or in voxels lays out
+  the same ship the side picture shows. The shared list's `checkModel` says whether one is sound.
+- **A seed from an address.** `buildShip({ address })` and `buildVehicle(id, { address })` take the seed of an
+  address of the shared list (`seedOf`), so a ship that stands somewhere is the same ship in every game.
+- **The small picture.** `small(ship, n)` is her picture n times smaller with her lit pixels kept, for traffic far
+  off.
+- The shared list at version 15 (the index: addresses, seeds, vehicles, buildings, fixtures).
+- The lab lists the ground vehicles under "On the ground".
+
 ## 0.6.0 (2026-12-23)
 
 - **Her inside is drawn as rooms you could stand in** (`src/inside.js`). With her plating off, each room is a small

@@ -177,6 +177,20 @@ One scene pixel is one ship pixel: draw the scene small and scale it up with smo
 For a beam, call `fx.beam(x, y)` while it burns and `land` it every other step along the line it moved.
 `fx.calls` is the call-outs alive now (`FUEL BLOWN`, `REACTOR BREACH`), for you to letter in your own type.
 
+### Vehicles, models and addresses
+
+```js
+import { buildVehicle, buildShip, modelOf, small, seedOf } from "./ship-gen.mjs";
+
+const van = buildVehicle("van", { seed: 7, tech: 2 });        // "buggy", "groundcar", "van": wheels at tech 1, hover pads at 2 and 3
+const hers = buildShip({ type: "corvette", address: "lantern/lane/freeport/hangar/corvette" }); // her seed is the address's
+const plan = modelOf(hers);   // decks, rooms in metres, links, a lift: no pixels, for a game that draws her another way
+const far = small(hers, 3);   // her picture three times smaller, lit pixels kept
+```
+
+A vehicle is a ship like any other: the same layers, the same damage. An address is the shared list's way of naming
+a place and a thing in it; the same address gives the same seed in every kit and game.
+
 ## One list with the other kits
 
 The factions, the ship types, the four cockpit ships and the rooms are not this kit's own invention: they come from

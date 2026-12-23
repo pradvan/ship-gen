@@ -208,3 +208,21 @@ export function decksIn(place: string): string[];
 export function whereIs(place: string): string[];
 export function regionOf(place: string): string | null;
 export function upper(name: string): string;
+
+// ---------- the index: vehicles, models, the small picture ----------
+/** Build a vehicle of the shared list: "buggy", "groundcar", "van" on wheels (tech 1) or hover pads (2, 3); "hardtop", "shuttle", "courier", "hauler" as the ships they are. */
+export function buildVehicle(id: string, opt?: { seed?: number; address?: string; tech?: 1 | 2 | 3; paint?: string; faction?: string; scale?: number }): Ship & { vehicle?: string; drive?: string };
+export const GROUND: Record<string, unknown>;
+export interface ShipModel { kind: "ship"; id: string; name: string; seed: number; address?: string; size: { w: number; h: number }; levels: { id: number; name: string }[]; rooms: { id: string; kind: string; level: number; x: number; y: number; w: number; h: number }[]; links: [string, string][]; lifts: { id: string; levels: number[]; x: number }[]; fixtures: unknown[] }
+/** A built ship as a plain description with no pixels: decks, rooms in metres, links, a lift where she has decks. */
+export function modelOf(ship: Ship, address?: string): ShipModel;
+export function roomAs(kind: string): string;
+/** Her picture n times smaller, lit pixels kept. */
+export function small(ship: Ship, n?: number): { w: number; h: number; img: Uint8ClampedArray; n: number };
+export const VEHICLES: Record<string, { name: string; len: number; ground: boolean; drive: Record<number, string>; ship: string | null; paint: string }>;
+export const CAPITALS: Record<string, unknown>; export const BIG_ROOMS: Record<string, { name: string; as: string; crewed: boolean }>; export const FIXTURES: Record<string, unknown>; export const BUILDINGS: Record<string, unknown>; export const MAPS: Record<string, unknown>;
+export function addressOf(place: string, thing?: string | null, n?: number): string | null;
+export function parseAddress(address: string): { address: string; system: string; places: string[]; place: string; thing: string | null; n: number } | null;
+export function seedOf(address: string, salt?: number): number;
+export function entryOf(address: string): unknown;
+export function checkModel(model: unknown): string[];

@@ -208,6 +208,34 @@ HULLS.hardtop = { name: "HC-5", cockpit: "car", car: true, len: 5.4, w: 42, h: 2
   rows: [[["engine", 0.24], ["bridge", 0.5], ["reactor", 0.26]]], fin: 0, skeg: 0, guns: [],
   style: { hull: CAR_PAINT.hull.slice(), accent: [CAR_PAINT.frame[2], CAR_PAINT.frame[4], CAR_PAINT.frame[6]], win: "#bfe8e0", family: "round", glass: "wrap", door: "hinged" } };
 
+/**
+ * What rolls on a street (the shared list's VEHICLES that keep to the ground): a buggy, a ground car, a van. Each is
+ * a small hull of her own on wheels at a frontier world and on hover pads anywhere further along. Build one with
+ * buildVehicle; the flying ones on that list are ships and the space car, built as they always were.
+ */
+export const GROUND = {
+  buggy: { w: 23, h: 17, deck: [0.24, 0.62], sec: [[0, 0.3, 0.34, 0.3, 0.56, 0.62], [0.3, 0.42, 0.3, 0.1, 0.62, 0.62], [0.42, 0.58, 0.1, 0.1, 0.62, 0.62], [0.58, 0.72, 0.1, 0.4, 0.62, 0.62], [0.72, 1, 0.4, 0.46, 0.62, 0.56]], rows: [[["engine", 0.34], ["bridge", 0.36], ["reactor", 0.3]]], wheels: [[0.2, 4], [0.8, 4]], plainRoof: true },
+  groundcar: { w: 28, h: 15, deck: [0.26, 0.74], sec: [[0, 0.06, 0.48, 0.4, 0.66, 0.74], [0.06, 0.22, 0.4, 0.38, 0.74, 0.74], [0.22, 0.34, 0.38, 0.1, 0.74, 0.74], [0.34, 0.6, 0.1, 0.1, 0.74, 0.74], [0.6, 0.76, 0.1, 0.4, 0.74, 0.74], [0.76, 0.96, 0.4, 0.44, 0.74, 0.74], [0.96, 1, 0.44, 0.52, 0.74, 0.66]], rows: [[["engine", 0.24], ["bridge", 0.46], ["reactor", 0.3]]], wheels: [[0.19, 3], [0.8, 3]] },
+  van: { w: 34, h: 19, deck: [0.2, 0.78], sec: [[0, 0.04, 0.2, 0.12, 0.74, 0.78], [0.04, 0.68, 0.12, 0.12, 0.78, 0.78], [0.68, 0.82, 0.12, 0.42, 0.78, 0.78], [0.82, 0.97, 0.42, 0.48, 0.78, 0.78], [0.97, 1, 0.48, 0.56, 0.78, 0.72]], rows: [[["engine", 0.14], ["cargo", 0.42], ["bridge", 0.26], ["reactor", 0.18]]], wheels: [[0.18, 3], [0.8, 3]], plainRoof: true },
+};
+const CIVIL = ["#c8483a", "#d99a2b", "#3f7fbf", "#4f9a6a", "#8a8f98", "#d8d2c0", "#7a4fa0", "#2f8f96"].map(rgb), CHROME = ["#5a6068", "#aab2bc", "#eef2f6"];
+const hex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+/** Seven shades of one paint, dark to light, as a faction's hull ramp is. */
+const ramp7 = (c) => [0.16, 0.34, 0.52, 0.72, 0.9, 1.08, 1.3].map((m, i) => hex(c.map((v) => (i < 5 ? v * m : v + (255 - v) * (m - 1) * 1.6))));
+/**
+ * Build a vehicle of the shared list's VEHICLES. opt: seed or address (her seed is the address's), tech (1 wheels, 2
+ * and 3 hover pads; default 1), paint (a "#rrggbb" of your own; default one of eight civil paints by her seed),
+ * faction (for a flying one), scale. A ship like any other comes back: the same layers, the same damage.
+ */
+export function buildVehicle(id, opt = {}) {
+  const v = U.VEHICLES[id]; if (!v) throw new Error("ship-gen: no vehicle " + id);
+  if (!v.ground) return buildShip(v.ship === "car" ? { ...opt, cockpit: "car" } : { ...opt, type: v.ship });
+  const seed = opt.seed ?? (opt.address ? U.seedOf(opt.address) & 0x7fffffff : 1), tech = opt.tech || 1, paint = opt.paint ? rgb(opt.paint) : CIVIL[mulberry(seed ^ 0x51ed)() * CIVIL.length | 0];
+  const s = buildShip({ seed, scale: opt.scale, type: { ...GROUND[id], id, name: v.name, len: v.len, car: true, ground: true, drive: v.drive[tech], armor: 1, sag: 0, bells: [], fin: 0, skeg: 0, guns: [],
+    style: { hull: ramp7(paint), accent: CHROME, win: "#bfe8e0", family: "round", glass: "wrap", door: "hinged" } } });
+  s.vehicle = id; s.drive = v.drive[tech]; return s;
+}
+
 // What the shared list says of each ship rides on her type: id, role (trade, war, law), maker, field (who flies her), and
 // the livery she always wears, if any. A ship the list does not know keeps only what is written above.
 for (const id in TYPES) { const c = U.SHIP_TYPES[id]; TYPES[id].id = id; if (c) Object.assign(TYPES[id], { role: c.role, maker: c.maker, field: c.field.slice() }, c.livery ? { livery: c.livery } : null); }
@@ -245,8 +273,8 @@ export function buildShip(opt = {}) {
   const fname = asked && !LIVERIES[asked] ? asked : null, fid = base.style ? null : own ? opt.faction.name || "own" : FACTION_ALIAS[fname] || fname || (liv ? liv.base : base.fac);
   if (!base.style && !own && !FACTIONS[fid]) throw new Error("ship-gen: no faction " + opt.faction);
   const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS[opt.faction.base || "independent"], ...opt.faction } : liv ? { ...FACTIONS[fid], ...liv } : FACTIONS[fid];
-  const seed = opt.seed ?? 1, k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
-  const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
+  const seed = opt.seed ?? (opt.address ? U.seedOf(opt.address) & 0x7fffffff : 1), k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
+  const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = sp.ground ? 0 : BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
   const s = { type: base, typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null), cockpit: base.cockpit || null, name: sp.name, faction: fid, livery: livId, w, h, fac, scale: k, bell: BELL, len: sp.len, tough: tier, seed,
     plate: new Uint8Array(n), plate0: new Uint8Array(n), inner: new Uint8Array(n), frame: new Uint8Array(n), fc: new Uint8Array(n * 3), pc: new Uint8Array(n * 3), ic: new Uint8Array(n * 3), room: new Uint8Array(n), sc: new Uint8Array(n), hot: new Uint8Array(n), hotList: [],
     flag: new Uint8Array(n), img: new Uint8ClampedArray(n * 4), rooms: [null], turrets: [], bells: [], solid: 0, solid0: 0, power: true, changed: false, dirty: [0, 0, w, h], glass: null, hatch: null };
@@ -285,6 +313,9 @@ export function buildShip(opt = {}) {
     const y = low + drop; if (y + 2 * k > h) continue; s.foot = Math.max(s.foot || 0, y + 2 * k - 1);
     for (const l0 of [x0 + 2 * k, x1 - 4 * k]) for (let lx = l0; lx < l0 + 2 * k; lx++) { let yy = h - 1; while (yy > 0 && !part[P(lx, yy - 1)]) yy--; for (yy = Math.max(yy, 0); yy < y; yy++) if (!part[P(lx, yy)]) { part[P(lx, yy)] = 3; shade[P(lx, yy)] = 0.6; } }
     for (let x = x0 - k; x <= x1 + k; x++) for (let yy = y; yy < y + 2 * k; yy++) if (!part[P(x, yy)]) { part[P(x, yy)] = 3; shade[P(x, yy)] = 0.7; } }
+  for (const [u, r0] of sp.wheels || []) { const r = r0 * k, cx = tx(u), by = botY[cx]; // what a ground car rides on: a wheel in its arch, or a hover pad under her
+    if (sp.drive === "hover") { for (let x = cx - r - k; x <= cx + r + k; x++) for (let j = 0; j < 3 * k; j++) { const y = by + j; if (x < 0 || x >= w || y >= h) continue; part[P(x, y)] = 6; shade[P(x, y)] = j >= 2 * k ? 2 : 1.5; } continue; }
+    const cy = by + Math.round(r * 0.35); for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) { const d = Math.hypot(x - cx, y - cy) / (r + 0.3); if (d > 1 || x < 0 || x >= w || y < 0 || y >= h) continue; part[P(x, y)] = 6; shade[P(x, y)] = d; } }
   let mastTop = null;
   if (sp.mast) { const x = tx(sp.mast); let y = 0; while (y < h && !part[P(x, y)]) y++; for (let j = 1; j <= 9 * k && y - j >= 0; j++) for (let i = 0; i < k; i++) { part[P(x + i, y - j)] = 3; shade[P(x + i, y - j)] = 0.5; } if (y - 6 * k >= 0) for (const dx of [-2, -1, 1]) for (let i = 0; i < k; i++) { part[P(x + dx * k + i, y - 6 * k)] = 3; shade[P(x + dx * k + i, y - 6 * k)] = 0.5; } mastTop = [x, Math.max(0, y - 9 * k)]; }
   for (const f of sp.bells) { const a = topY[BELL + 1], b = botY[BELL + 1]; bell(Math.round(a + (b - a) * f), Math.max(2, Math.round(((b - a) / sp.bells.length) * 0.3)), BELL); }
@@ -308,6 +339,7 @@ export function buildShip(opt = {}) {
     if (hull || pt === 2) { let sx = x; while (sx > BELL && !seamX[sx]) sx--; const dk = deckY.findIndex((d) => y < d); pid = sx * 7 + dk; const q = hash(sx, dk, seed); panel = q < 0.16 ? -1 : q > 0.86 ? 1 : 0; }
     let lv = v < 0.07 ? 6 : 5.4 - v * 4.3 + (opt.dither ? (dith(x, y) - 0.5) * 0.9 : 0) + panel * 0.8; if (v > 0.93) lv += 0.9; // a little light bounced back under the belly
     lv = clamp(Math.round(lv), 1, 6); let c = H[lv], hp = sp.armor + Math.min(2, tier);
+    if (pt === 6) { c = v >= 2 ? [150, 235, 255] : v >= 1.5 ? [30, 34, 42] : v > 0.55 ? (y > 0 && part[P(x, y - 1)] === 6 && v < 0.85 ? [34, 34, 40] : [18, 18, 22]) : v > 0.25 ? A[1] : A[2]; if (v >= 2) s.flag[p] = 2; put(s.pc, p, c); s.plate[p] = s.plate0[p] = 1; continue; } // a tyre and its hub, or a pad and its glow
     if (pt === 4) { c = H[clamp(Math.round(4.2 - v * 3 + ((x & 1) ? 0.5 : 0)), 1, 5)]; if (x < 2 && Math.abs(v - 0.5) < 0.3) { c = [190, 245, 255]; s.flag[p] = 2; } hp = 2; }
     else if (pt === 3) { c = A[1]; hp = 1; }
     else if (pt === 5) { const C = CONT[tint[p] - 1]; c = C[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1]; hp = 1; }
@@ -332,7 +364,7 @@ export function buildShip(opt = {}) {
       if (!clear(x - 1, y - 1, x + port, y + port)) continue; let ok = true; for (let j = -1; j <= port && ok; j++) for (let i = -1; i <= port; i++) if (part[P(x + i, y + j)] !== 1 || seamX[x + i]) { ok = false; break; } if (!ok) continue;
       for (let j = 0; j < port; j++) for (let i = 0; i < port; i++) if (inPort(i, j)) { const q = P(x + i, y + j); put(s.pc, q, j < port / 3 ? WIN : [WIN[0] * 0.75, WIN[1] * 0.75, WIN[2] * 0.75]); s.flag[q] = 1; }
       for (let i = 0; i < port; i++) if (inPort(i, 0)) put(s.pc, P(x + i, y - 1), H[1]); } } // a lip over each, in shadow
-  paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A); if (sp.car) carTrim(s, part, P, gl, topY, bot0, A, BELL);
+  paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A); if (sp.car) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
   if (mastTop) { const p = P(mastTop[0], mastTop[1]); put(s.pc, p, [255, 70, 50]); s.flag[p] = 3; }
   // ----- the inside: frames and decks, then each room's machinery -----
   // her steel takes a little of her paint: primer in her own colours, so a stripped pirate is not a stripped corp ship
@@ -495,13 +527,13 @@ const IVORY = ["#3a362e", "#6a6456", "#9a927e", "#c4bca4", "#e2dac4", "#f8f2e2",
  * A car's own trim, over her plating: the roof over her glass in ivory (two-tone, like the hardtops of the fifties),
  * dark skirts over where her wheels would be, chrome bumpers at nose and tail. Only plating that is still there is painted.
  */
-function carTrim(s, part, P, gl, topY, bot, A, BELL) {
+function carTrim(s, part, P, gl, topY, bot, A, BELL, wheeled) {
   const { w, h, scale: k } = s, put = (x, y, c) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const p = P(x, y); if (part[p] !== 1 || !s.plate0[p]) return; s.pc[p * 3] = c[0]; s.pc[p * 3 + 1] = c[1]; s.pc[p * 3 + 2] = c[2]; };
   const outline = (x, y) => { const q = (i, j) => i < 0 || j < 0 || i >= w || j >= h || !part[P(i, j)]; return q(x - 1, y) || q(x + 1, y) || q(x, y - 1) || q(x, y + 1); };
-  if (gl) for (let x = gl.x0 - k; x <= gl.x1; x++) { if (topY[x] < 0) continue; let y = topY[x]; // the roof: from her top down to the glass
+  if (gl && !s.type.plainRoof) for (let x = gl.x0 - k; x <= gl.x1; x++) { if (topY[x] < 0) continue; let y = topY[x]; // the roof: from her top down to the glass
     for (; y < gl.sill && part[P(x, y)] === 1 && !(gl.kind[P(x, y)] > 0); y++) if (!outline(x, y)) put(x, y, IVORY[y - topY[x] <= k ? 6 : y - topY[x] <= 2 * k ? 5 : 4]); }
   const L = w - BELL, at = (u) => Math.round(BELL + u * L), R = 3 * k;
-  for (const u of [0.22, 0.82]) { const cx = at(u), by = bot[cx]; // a fender skirt: an arch drawn in her panel line, the wheel hidden behind it
+  if (!wheeled) for (const u of [0.22, 0.82]) { const cx = at(u), by = bot[cx]; // a fender skirt: an arch drawn in her panel line, the wheel hidden behind it
     for (let y = by - R; y < by; y++) for (let x = cx - R - k; x <= cx + R + k; x++) { const d = Math.hypot((x - cx) / (R + k), (y - by) / R); if (d > 1.05 || outline(x, y)) continue; const p = P(x, y); put(x, y, d > 0.8 ? [s.pc[p * 3] * 0.55, s.pc[p * 3 + 1] * 0.55, s.pc[p * 3 + 2] * 0.55] : [s.pc[p * 3] * 0.85, s.pc[p * 3 + 1] * 0.85, s.pc[p * 3 + 2] * 0.85]); } }
   for (const [u0, u1] of [[0.96, 1.01], [0, 0.07]]) for (let x = at(u0); x < Math.min(w, at(u1)); x++) { const by = bot[x]; if (by < 0) continue; // bumpers
     for (let y = by - 2 * k + 1; y <= by; y++) if (!outline(x, y) || y === by) put(x, y, y === by - 2 * k + 1 ? A[2] : A[1]); }

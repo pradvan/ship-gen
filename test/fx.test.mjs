@@ -86,3 +86,16 @@ test("her inside is seeded: the same seed furnishes the same rooms, another seed
     for (const r of s.rooms) { if (!r) continue; let strong = 0, n = 0; for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) { const p = y * s.w + x; if (s.room[p] !== r.id) continue; n++; if (s.inner[p] >= 3) strong++; assert.ok(s.inner[p] > 0, "no hole in a whole ship"); }
       if (n > 300 * scale * scale && r.type !== "fuel") assert.ok(strong > n * 0.03, `${type} x${scale} ${r.type}: furnished (${strong} of ${n})`); } }
 });
+
+test("vehicles: every one of the list's builds, a ground one rides on wheels or pads, and is the same for the same seed", async () => {
+  const { buildVehicle, VEHICLES, GROUND, seedOf, modelOf, checkModel, small, canMove } = await import("../src/index.js");
+  for (const id of Object.keys(VEHICLES)) { const s = buildVehicle(id, { seed: 4 }); assert.ok(s.solid0 > 40, id); assert.equal(VEHICLES[id].ground, !!GROUND[id], id); assert.ok(s.power && canMove(s), id + " runs"); }
+  for (const id of Object.keys(GROUND)) { const a = buildVehicle(id, { seed: 4 }), b = buildVehicle(id, { seed: 4 }), hov = buildVehicle(id, { seed: 4, tech: 2 }); assert.deepEqual(a.img, b.img); assert.equal(a.drive, "wheels"); assert.equal(hov.drive, "hover"); assert.notDeepEqual(a.img, hov.img);
+    assert.ok(Math.abs(a.w / a.len - 7.8) < 0.5, id + " is drawn at the kit's scale"); let glow = 0; for (let p = 0; p < hov.w * hov.h; p++) if (hov.flag[p] === 2) glow++; assert.ok(glow > 4, id + ": pads glow");
+    const two = buildVehicle(id, { seed: 4, scale: 2 }); assert.equal(two.w, a.w * 2); }
+  const paints = new Set(); for (let seed = 1; seed <= 24; seed++) { const s = buildVehicle("van", { seed }), p = ((s.h >> 1) * s.w + (s.w >> 2)) * 3; paints.add(s.pc[p] + "," + s.pc[p + 1] + "," + s.pc[p + 2]); } assert.ok(paints.size >= 5, "civil paints by seed: " + paints.size);
+  const at = "ochre/dust/van", v = buildVehicle("van", { address: at }); assert.equal(v.seed, seedOf(at) & 0x7fffffff); assert.deepEqual(v.img, buildVehicle("van", { address: at }).img);
+  assert.equal(buildShip({ type: "corvette", address: "lantern/lane/freeport/hangar/corvette" }).seed, seedOf("lantern/lane/freeport/hangar/corvette") & 0x7fffffff);
+  for (const type of ["shuttle", "corvette", "freighter", "cruiser"]) { const s = buildShip({ type, seed: 3 }), m = modelOf(s); assert.deepEqual(checkModel(m), [], type); assert.equal(m.rooms.length, s.rooms.filter(Boolean).length); assert.equal(m.size.w, s.len); if (m.levels.length > 1) assert.equal(m.lifts.length, 1, type + " has decks, so a lift"); }
+  const s = buildShip({ type: "corvette", seed: 3 }), t = small(s, 3); assert.equal(t.w, Math.ceil(s.w / 3)); let on = 0; for (let i = 3; i < t.img.length; i += 4) if (t.img[i]) on++; assert.ok(on > t.w * t.h * 0.2);
+});

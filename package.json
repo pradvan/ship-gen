@@ -1,6 +1,6 @@
 {
   "name": "ship-gen",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A pixel art procedural generator for side-on spaceships that come apart pixel by pixel: plating, rooms, frame, fire and air, seen from any angle. Hand-crafted pixel by pixel. One file, no dependencies.",
   "keywords": ["pixel-art", "spaceship", "procedural", "procedural-generation", "gamedev", "damage", "retro", "sprite", "generator"],
   "author": "Philip Radvan",

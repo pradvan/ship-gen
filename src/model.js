@@ -1,0 +1,40 @@
+// A ship as a model: a plain description with no pixels (the shared list's checkModel says what one must hold), so a
+// game that draws decks from above or in voxels can lay out the same ship the side picture shows. And the small
+// picture: a ship drawn a few times smaller for a street or a sky far away.
+import { BIG_ROOMS } from "./universe.mjs";
+
+/**
+ * The model of a built ship: { kind: "ship", id, seed, address, size (metres: w her length, h her height), levels (her
+ * decks, top first), rooms [{ id, kind, level, x, y, w, h }] (metres; x from her stern, y 0: a deck is one row),
+ * links (rooms side by side on a deck), lifts (one where two decks meet, if she has more than one deck: a ship with
+ * decks and no lift gets one), fixtures [] }.
+ */
+export function modelOf(s, address) {
+  const m = (s.w - s.bell) / s.len, rooms = s.rooms.filter(Boolean), tops = [...new Set(rooms.map((r) => r.y0))].sort((a, b) => a - b);
+  const level = (r) => tops.indexOf(r.y0), fix = (v) => Math.round(v * 100) / 100;
+  const out = rooms.map((r) => ({ id: "room-" + r.id, kind: r.type, level: level(r), x: fix(Math.max(0, r.x0 - s.bell) / m), y: 0, w: fix((r.x1 - Math.max(r.x0, s.bell) + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) }));
+  const links = [], lifts = [];
+  for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.y0 === b.y0 && (a.x1 + 1 === b.x0 || b.x1 + 1 === a.x0)) links.push(["room-" + a.id, "room-" + b.id]);
+  if (tops.length > 1) { // a lift where a bulkhead of the upper deck stands over a room below: every deck in one car
+    const up = rooms.filter((r) => r.y0 === tops[0]).sort((a, b) => a.x0 - b.x0), mid = up[up.length >> 1];
+    lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix(Math.max(0, mid.x0 - s.bell) / m) });
+  }
+  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...(address ? { address } : null), size: { w: fix(s.len), h: fix(s.h / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1) })), rooms: out, links, lifts, fixtures: [] };
+}
+/** The small-ship room a big ship's room counts as (the list's BIG_ROOMS), for a kit that dresses only the seven. */
+export const roomAs = (kind) => (BIG_ROOMS[kind] ? BIG_ROOMS[kind].as : kind);
+
+/**
+ * Her picture n times smaller: { w, h, img } (RGBA). Each n by n block becomes the colour most of it wears, a block
+ * mostly empty stays empty, and a lit pixel (a window, a lamp, an engine) wins its block so she still shines at a
+ * distance. For traffic far off; up close draw her whole.
+ */
+export function small(s, n = 3) {
+  const W = Math.ceil(s.w / n), H = Math.ceil(s.h / n), img = new Uint8ClampedArray(W * H * 4);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) { const seen = new Map(); let full = 0, lit = -1, tot = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = X * n + i, y = Y * n + j; if (x >= s.w || y >= s.h) continue; tot++; const p = y * s.w + x, q = p * 4; if (!s.img[q + 3]) continue; full++;
+      if (s.flag[p] && !s.hot[p] && lit < 0) lit = q; const key = (s.img[q] >> 3 << 10) | (s.img[q + 1] >> 3 << 5) | (s.img[q + 2] >> 3); const e = seen.get(key); if (e) e[0]++; else seen.set(key, [1, q]); }
+    if (full * 2 < tot) continue; let best = null; for (const e of seen.values()) if (!best || e[0] > best[0]) best = e;
+    const q = lit >= 0 ? lit : best[1], o = (Y * W + X) * 4; img[o] = s.img[q]; img[o + 1] = s.img[q + 1]; img[o + 2] = s.img[q + 2]; img[o + 3] = 255; }
+  return { w: W, h: H, img, n };
+}
