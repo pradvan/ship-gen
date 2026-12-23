@@ -62,6 +62,8 @@ export interface Ship {
 
 export function buildShip(opt?: BuildOptions | TypeId): Ship;
 export function paint(s: Ship, x0: number, y0: number, x1: number, y1: number): void;
+/** Look inside her without hurting her: 0 as she is, 1 her plating left out (rooms and machinery), 2 her rooms left out too (the frame alone). Only the picture changes. */
+export function peel(s: Ship, level?: 0 | 1 | 2): Ship;
 export function cool(s: Ship, by?: number): void;
 /** A round at (cx, cy): wears plating off, then breaks what is behind. Returns what it took. */
 export function punch(s: Ship, cx: number, cy: number, r: number, pow: number, rnd: () => number, out?: unknown[] | null, core?: number): { plates: number; inners: number };

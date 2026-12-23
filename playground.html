@@ -109,7 +109,7 @@
 <main>
   <div class="head">
     <div class="title"><b id="name"></b><div class="tags" id="tags"></div></div>
-    <div class="mode">Drawn at <span class="seg" id="scale" title="Scale 1 is 7.8 pixels a metre; 2 is twice that, with the detail still one pixel fine"><button data-v="1">1x</button><button data-v="2">2x</button></span></div>
+    <div class="mode">Show <span class="seg" id="peel" title="Look inside her: she is not hurt by it, and what you shoot off stays off (X)"><button data-v="0" title="As she is">Whole</button><button data-v="1" title="Her plating left out: her rooms and machinery">Plates off</button><button data-v="2" title="Her rooms left out too: her frame alone">Frame</button></span> &nbsp; Drawn at <span class="seg" id="scale" title="Scale 1 is 7.8 pixels a metre; 2 is twice that, with the detail still one pixel fine"><button data-v="1">1x</button><button data-v="2">2x</button></span></div>
   </div>
   <div class="status" id="status"></div>
   <div class="vwrap" id="wrap"><canvas id="cv" tabindex="0" aria-label="The ship: click her to fire there"></canvas></div>
@@ -120,7 +120,7 @@
       <label class="rng" title="Her heading: 90 is side on, 0 bow on, 180 stern on">Turn <input type="range" id="angle" min="-180" max="180" step="15" value="90" aria-label="Heading"><span id="adeg">90</span></label>
       <button class="primary" id="repair" title="Build her again, whole (R)">Repair</button>
     </div>
-    <div class="hint"><span id="hint"></span><span class="keys"> &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> weapon <kbd>M</kbd> mark <kbd>R</kbd> repair <kbd>N</kbd> new ship <kbd>B</kbd> breach</span><br><span id="last">&nbsp;</span></div>
+    <div class="hint"><span id="hint"></span><span class="keys"> &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> weapon <kbd>M</kbd> mark <kbd>X</kbd> inside <kbd>R</kbd> repair <kbd>N</kbd> new ship <kbd>B</kbd> breach</span><br><span id="last">&nbsp;</span></div>
   </div>
 </main>
 
@@ -165,7 +165,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 
 // ---------- what is on the stage: all of it lives in the address, so a link opens the same ship ----------
-const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "" };
+const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0 };
 { const h = new URLSearchParams(location.hash.slice(1)); for (const k of Object.keys(st)) if (h.has(k)) { const v = h.get(k); st[k] = typeof st[k] === "number" ? +v || 0 : typeof st[k] === "boolean" ? v === "1" : v; } }
 const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: "Ship types", name: G.TYPES[id].name, len: G.TYPES[id].len, role: G.ROLES[G.TYPES[id].role], opt: { type: id } })),
   ...Object.entries(G.COCKPITS).map(([id, c]) => ({ key: "cockpit:" + id, group: "Cockpit ships", name: c.name, len: c.len, role: cap(c.type), opt: { cockpit: id } })),
@@ -173,7 +173,7 @@ const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: 
 if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette";
 const shipOf = () => SHIPS.find((q) => q.key === st.ship), isType = () => st.ship.startsWith("type:");
 const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; return o; };
-const saveHash = () => { const d = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "" }, p = new URLSearchParams(); for (const k of Object.keys(st)) if (st[k] !== d[k]) p.set(k, typeof st[k] === "boolean" ? "1" : st[k]); history.replaceState(null, "", p.toString() ? "#" + p : location.pathname + location.search); };
+const saveHash = () => { const d = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0 }, p = new URLSearchParams(); for (const k of Object.keys(st)) if (st[k] !== d[k]) p.set(k, typeof st[k] === "boolean" ? "1" : st[k]); history.replaceState(null, "", p.toString() ? "#" + p : location.pathname + location.search); };
 
 // The game's own clock: 60 steps a second. A gun fires every 14, a missile every 42, the beam lands every other step along the
 // line it was dragged; her glow cools every 3 steps and her rooms are run every 6 (a tenth of a second).
@@ -184,7 +184,7 @@ const roundOf = () => (st.hit ? G.HITS[st.hit] : G.ROUNDS[st.weapon][st.mark]);
 const side = () => +$("angle").value === 90;
 
 function build() {
-  s = G.buildShip(optOf()); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
+  s = G.buildShip(optOf()); if (st.peel) G.peel(s, st.peel); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
   const k = s.scale; W = s.w + PADX * 2 * k; H = s.h + (PADT + PADB) * k; scene.width = W; scene.height = H; fx.clear(); fx.view(W, H, PADX * k, PADT * k);
   saveHash(); head(); blowChips(); status(); panes(); code(); $("last").innerHTML = "&nbsp;";
 }
@@ -219,7 +219,7 @@ function head() {
   if (s.livery && G.LIVERIES[s.livery]) tags.append(el("span", "tag", G.LIVERIES[s.livery].label + " livery")); else if (fac) { const t = el("span", "tag"), dot = el("i"); dot.style.background = fac.colour; t.append(dot, fac.label); tags.append(t); }
   tags.append(el("span", "tag", "seed " + (st.seed || 1)), el("span", "tag", s.w + " x " + s.h + " px"));
   for (const c of document.querySelectorAll(".cardx")) c.classList.toggle("on", c.dataset.key === st.ship);
-  seg("scale", st.scale); seg("weapon", st.hit ? "" : st.weapon); seg("mark", st.hit ? "" : st.mark); seg("tough", st.tough); $("gear").classList.toggle("on", st.gear); $("dither").classList.toggle("on", st.dither); $("seed").value = st.seed || 1;
+  seg("peel", st.peel); seg("scale", st.scale); seg("weapon", st.hit ? "" : st.weapon); seg("mark", st.hit ? "" : st.mark); seg("tough", st.tough); $("gear").classList.toggle("on", st.gear); $("dither").classList.toggle("on", st.dither); $("seed").value = st.seed || 1;
   for (const c of $("hits").children) c.classList.toggle("on", c.dataset.v === st.hit);
   const own = !isType(); for (const c of $("factions").children) { c.disabled = own; c.classList.toggle("on", !own && !st.livery && c.dataset.v === st.faction); } for (const c of $("liveries").children) { c.disabled = own; c.classList.toggle("on", !own && c.dataset.v === st.livery); }
   $("fachelp").textContent = own ? "A cockpit ship is in her own paint whoever flies her." : "A side decides her lines (rounded or straight), her door and her paint. Her cockpit glass is her type's.";
@@ -286,6 +286,7 @@ $("roll").onclick = () => { const any = (a) => a[(Math.random() * a.length) | 0]
   const c = document.querySelector(".cardx.on"); if (c) c.scrollIntoView({ block: "nearest" }); };
 $("seed").onchange = () => pick({ seed: Math.max(1, +$("seed").value | 0) });
 $("repair").onclick = $("repair2").onclick = build;
+$("peel").onclick = (e) => { if (!e.target.dataset.v) return; G.peel(s, +e.target.dataset.v); soft({ peel: +e.target.dataset.v }); }; // a look, not a rebuild: her damage stays
 $("scale").onclick = (e) => e.target.dataset.v && pick({ scale: +e.target.dataset.v });
 $("tough").onclick = (e) => e.target.dataset.v && pick({ tough: +e.target.dataset.v });
 $("weapon").onclick = (e) => e.target.dataset.v && soft({ weapon: e.target.dataset.v, hit: "" });
@@ -306,7 +307,7 @@ $("hits").onclick = (e) => e.target.dataset.v && soft({ hit: st.hit === e.target
 $("factions").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ faction: c.dataset.v, livery: "" }); };
 $("liveries").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ livery: c.dataset.v }); };
 addEventListener("keydown", (e) => { if (e.target.matches("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
-  if (k === "1" || k === "2" || k === "3") soft({ weapon: ["gun", "beam", "missile"][+k - 1], hit: "" }); else if (k === "m") soft({ mark: (st.mark + 1) % 3, hit: "" }); else if (k === "r") build(); else if (k === "n") $("roll").click(); else if (k === "b") breachNow(); else if (k === "f") lightFire(); else return; e.preventDefault(); });
+  if (k === "1" || k === "2" || k === "3") soft({ weapon: ["gun", "beam", "missile"][+k - 1], hit: "" }); else if (k === "m") soft({ mark: (st.mark + 1) % 3, hit: "" }); else if (k === "r") build(); else if (k === "n") $("roll").click(); else if (k === "b") breachNow(); else if (k === "f") lightFire(); else if (k === "x") { const v = (st.peel + 1) % 3; G.peel(s, v); soft({ peel: v }); } else return; e.preventDefault(); });
 
 // ---------- the hangar: a picture of every ship, drawn a few at a time so the page opens at once ----------
 { const box = $("cards"), todo = []; let group = "", grid = null;

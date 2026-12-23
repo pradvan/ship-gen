@@ -65,3 +65,14 @@ test("turned, what shows through a hole is the dark inside of her, not the brigh
     assert.ok(seen > 40, `at ${A} we look into her (${seen})`); assert.ok(dark > seen * 0.6, `and it is dark in there at ${A} (${dark} of ${seen})`); }
   const side = project(s, 90); assert.deepEqual([...side.data.slice(0, s.w * 4 * 3)].length, s.w * 12, "side on she is her own picture");
 });
+
+test("peel(): her plating, then her rooms, left out of the picture, and she is not hurt by the look", async () => {
+  const { peel } = await import("../src/index.js"), s = buildShip({ type: "corvette", seed: 3 }), whole = Buffer.from(s.img).toString("hex"), solid = s.solid;
+  const on = () => { let n = 0; for (let p = 3; p < s.img.length; p += 4) if (s.img[p]) n++; return n; }, all = on();
+  peel(s, 1); const inside = Buffer.from(s.img).toString("hex"), n1 = on(); assert.notEqual(inside, whole); assert.ok(n1 <= all && n1 > all * 0.5, "rooms and frame fill most of her");
+  peel(s, 2); const n2 = on(); assert.ok(n2 < n1 && n2 > 100, "the frame alone is less, and it is there");
+  assert.equal(s.solid, solid); assert.ok(s.rooms.every((r) => !r || r.left === r.total));
+  const rnd = mulberry(3); land(s, ROUNDS.missile[2], s.w / 2, s.h / 2, rnd); assert.ok(s.solid < solid, "she is still hit while peeled");
+  peel(s, 0); assert.notEqual(Buffer.from(s.img).toString("hex"), whole, "and the hole is there when her plating is back");
+  const t = buildShip({ type: "corvette", seed: 3 }); peel(t, 2); peel(t, 0); assert.equal(Buffer.from(t.img).toString("hex"), whole, "a look leaves no mark");
+});

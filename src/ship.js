@@ -559,20 +559,23 @@ function furnish(s, r, part, rnd) {
 const HOTC = [[138, 42, 20], [240, 112, 30], [255, 192, 64], [255, 246, 200]];
 /** Recompute the picture for a rectangle of the ship (x1, y1 not included). */
 export function paint(s, x0, y0, x1, y1) {
-  const { w, h, img } = s; x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w, x1); y1 = Math.min(h, y1); if (x0 >= x1 || y0 >= y1) return;
+  const { w, h, img } = s, peeled = s.peel | 0; x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(w, x1); y1 = Math.min(h, y1); if (x0 >= x1 || y0 >= y1) return;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const p = y * w + x, o = p * 4, pl = s.plate[p];
-    if (!pl && !s.inner[p] && !s.frame[p]) { img[o + 3] = 0; continue; }
-    const bare = !pl && !s.inner[p], src = pl ? s.pc : bare ? s.fc : s.ic, room = s.rooms[s.room[p]]; let r = src[p * 3], g = src[p * 3 + 1], b = src[p * 3 + 2], k = 1;
+    const p = y * w + x, o = p * 4, pl = peeled ? 0 : s.plate[p], inn = peeled > 1 ? 0 : s.inner[p];
+    if (!pl && !inn && !s.frame[p]) { img[o + 3] = 0; continue; }
+    const bare = !pl && !inn, src = pl ? s.pc : bare ? s.fc : s.ic, room = s.rooms[s.room[p]]; let r = src[p * 3], g = src[p * 3 + 1], b = src[p * 3 + 2], k = 1;
     if (pl) { const f = s.flag[p] & 7; if (f && f !== 4 && (!s.power || s.dim || (room && room.dead) || (f === 2 && room && room.type === "engine" && room.dead))) { r = 22; g = 25; b = 34; } k = 1 - 0.2 * (s.plate0[p] - pl); }
     else if (bare) k = s.frame[p] > 2 ? 1.1 : s.frame[p] > 1 ? 0.9 : 0.7; // bare steel, darker where it has been hit
-    else { if (!s.power || (room && room.dead)) k = 0.42; else if (s.dim) k = 0.6; else if (room && room.hurt) k = 0.8; if (s.inner[p] === 1) k *= 0.6; }
+    else { if (!s.power || (room && room.dead)) k = 0.42; else if (s.dim) k = 0.6; else if (room && room.hurt) k = 0.8; if (inn === 1) k *= 0.6; }
     k *= 1 - (pl ? 0.2 : 0.1) * s.sc[p]; if (k < 0.12) k = 0.12; r *= k; g *= k; b *= k;
     const ht = s.hot[p]; if (ht > 24) { const c = HOTC[ht >> 6], a = ht > 190 ? 1 : ht < 64 ? (ht / 64) * 0.3 : 0.3 + ((ht - 64) / 126) * 0.6; r += (c[0] - r) * Math.min(1, a); g += (c[1] - g) * Math.min(1, a); b += (c[2] - b) * Math.min(1, a); }
     img[o] = r; img[o + 1] = g; img[o + 2] = b; img[o + 3] = 255;
   }
   const d = s.dirty; if (d[2] <= d[0]) { d[0] = x0; d[1] = y0; d[2] = x1; d[3] = y1; } else { d[0] = Math.min(d[0], x0); d[1] = Math.min(d[1], y0); d[2] = Math.max(d[2], x1); d[3] = Math.max(d[3], y1); }
 }
+/** Look inside her without hurting her: 0 as she is, 1 her plating left out (her rooms and machinery), 2 her rooms left out
+ *  too (her frame alone). Only the picture changes: she takes damage as before, on every layer, and a later peel shows it. */
+export function peel(s, level = 0) { s.peel = Math.max(0, Math.min(2, level | 0)); paint(s, 0, 0, s.w, s.h); return s; }
 const heat = (s, p, v) => { if (!s.hot[p]) s.hotList.push(p); if (v > s.hot[p]) s.hot[p] = v; };
 /** Glowing edges cool. Call every few frames. */
 export function cool(s, by = 14) {

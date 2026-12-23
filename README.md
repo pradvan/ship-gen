@@ -83,7 +83,7 @@ Open `playground.html` straight from disk, nothing to install. It is the lab: ev
 
 ![The ship-gen lab: a corvette on the stage with a missile going off in her bridge, her rooms and guns listed beside her](docs/lab.jpg)
 
-Pick a ship, a side and a weapon, click her to fire (hold to keep firing, drag the beam to cut), turn her with the slider. She takes damage by the rule book below and it is drawn by the kit's own effects: rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away. The Export tab gives you the `buildShip` call for the ship on the stage, a link to her, and her picture as a PNG.
+Pick a ship, a side and a weapon, click her to fire (hold to keep firing, drag the beam to cut), turn her with the slider. She takes damage by the rule book below and it is drawn by the kit's own effects: rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away. Show over the stage takes her plating off, then her rooms, down to the frame (`peel(ship, 1)` and `peel(ship, 2)` in code: only the picture changes). The Export tab gives you the `buildShip` call for the ship on the stage, a link to her, and her picture as a PNG.
 
 To change the kit and run its tests:
 

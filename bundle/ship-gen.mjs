@@ -1780,19 +1780,19 @@ function furnish(s, r, part, rnd) {
 }
 var HOTC = [[138, 42, 20], [240, 112, 30], [255, 192, 64], [255, 246, 200]];
 function paint(s, x0, y0, x1, y1) {
-  const { w, h, img } = s;
+  const { w, h, img } = s, peeled = s.peel | 0;
   x0 = Math.max(0, x0);
   y0 = Math.max(0, y0);
   x1 = Math.min(w, x1);
   y1 = Math.min(h, y1);
   if (x0 >= x1 || y0 >= y1) return;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const p = y * w + x, o = p * 4, pl = s.plate[p];
-    if (!pl && !s.inner[p] && !s.frame[p]) {
+    const p = y * w + x, o = p * 4, pl = peeled ? 0 : s.plate[p], inn = peeled > 1 ? 0 : s.inner[p];
+    if (!pl && !inn && !s.frame[p]) {
       img[o + 3] = 0;
       continue;
     }
-    const bare = !pl && !s.inner[p], src = pl ? s.pc : bare ? s.fc : s.ic, room = s.rooms[s.room[p]];
+    const bare = !pl && !inn, src = pl ? s.pc : bare ? s.fc : s.ic, room = s.rooms[s.room[p]];
     let r = src[p * 3], g = src[p * 3 + 1], b = src[p * 3 + 2], k = 1;
     if (pl) {
       const f = s.flag[p] & 7;
@@ -1807,7 +1807,7 @@ function paint(s, x0, y0, x1, y1) {
       if (!s.power || room && room.dead) k = 0.42;
       else if (s.dim) k = 0.6;
       else if (room && room.hurt) k = 0.8;
-      if (s.inner[p] === 1) k *= 0.6;
+      if (inn === 1) k *= 0.6;
     }
     k *= 1 - (pl ? 0.2 : 0.1) * s.sc[p];
     if (k < 0.12) k = 0.12;
@@ -1838,6 +1838,11 @@ function paint(s, x0, y0, x1, y1) {
     d[2] = Math.max(d[2], x1);
     d[3] = Math.max(d[3], y1);
   }
+}
+function peel(s, level = 0) {
+  s.peel = Math.max(0, Math.min(2, level | 0));
+  paint(s, 0, 0, s.w, s.h);
+  return s;
 }
 var heat = (s, p, v) => {
   if (!s.hot[p]) s.hotList.push(p);
@@ -3506,6 +3511,7 @@ export {
   mulberry,
   paint,
   paintId,
+  peel,
   placesOf,
   prepEnds,
   project,

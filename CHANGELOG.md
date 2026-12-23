@@ -3,6 +3,13 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.5.0 (2026-12-23)
+
+- **Look inside her: `peel(ship, level)`.** 1 leaves her plating out of the picture, so you see her rooms and
+  machinery; 2 leaves her rooms out too, down to the frame; 0 is as she is. Only the picture changes: she takes
+  damage as before on every layer, turned views follow, and what was shot off stays off.
+- The lab has it as **Show: Whole, Plates off, Frame** over the stage (key X), and it is kept in the link.
+
 ## 0.4.1 (2026-12-23)
 
 - **Her damage keeps its depth when she turns.** Seen from an angle, a hole used to fill with the bright cut edge of
