@@ -64,6 +64,7 @@ var ShipGen = (() => {
     UNIVERSE: () => UNIVERSE,
     UNIVERSE_VERSION: () => VERSION,
     VEHICLES: () => VEHICLES,
+    VEHICLE_VIEWS: () => VEHICLE_VIEWS,
     addressOf: () => addressOf,
     anyWorks: () => anyWorks,
     blast: () => blast,
@@ -4681,7 +4682,8 @@ var ShipGen = (() => {
       open: true,
       seat: 0.45,
       head: [0.5, 2],
-      tail: [0.5, 1]
+      tail: [0.5, 1],
+      wide: 1.7
     },
     // 3.6 m: a three-box saloon: a boot, a cabin with a raked screen front and back, a hood, chrome at both ends
     groundcar: {
@@ -4700,10 +4702,11 @@ var ShipGen = (() => {
       glass: { cols: [0, 0.3, 0.62, 1.01], rows: [0, 1.01], noseRows: [0, 1.01], r: 0, belt: 0.47, end: 0.72, min: 2 },
       seat: 0.52,
       head: [0.55, 2],
-      tail: [0.55, 2]
+      tail: [0.55, 2],
+      wide: 1.8
     },
     // 4.4 m: a panel van, one box from her tail to her screen
-    van: { w: 34, h: 19, deck: [0.2, 0.78], sec: [[0, 0.04, 0.2, 0.12, 0.74, 0.78], [0.04, 0.68, 0.12, 0.12, 0.78, 0.78], [0.68, 0.82, 0.12, 0.42, 0.78, 0.78], [0.82, 0.97, 0.42, 0.48, 0.78, 0.78], [0.97, 1, 0.48, 0.56, 0.78, 0.72]], rows: [[["engine", 0.14], ["cargo", 0.42], ["bridge", 0.26], ["reactor", 0.18]]], wheels: [[0.18, 3], [0.8, 3]], plainRoof: true, head: [0.52, 2], tail: [0.3, 2] }
+    van: { w: 34, h: 19, deck: [0.2, 0.78], sec: [[0, 0.04, 0.2, 0.12, 0.74, 0.78], [0.04, 0.68, 0.12, 0.12, 0.78, 0.78], [0.68, 0.82, 0.12, 0.42, 0.78, 0.78], [0.82, 0.97, 0.42, 0.48, 0.78, 0.78], [0.97, 1, 0.48, 0.56, 0.78, 0.72]], rows: [[["engine", 0.14], ["cargo", 0.42], ["bridge", 0.26], ["reactor", 0.18]]], wheels: [[0.18, 3], [0.8, 3]], plainRoof: true, head: [0.52, 2], tail: [0.3, 2], wide: 2.05 }
   };
   var CIVIL = ["#c8483a", "#d99a2b", "#3f7fbf", "#4f9a6a", "#8a8f98", "#d8d2c0", "#7a4fa0", "#2f8f96"].map(rgb2);
   var CHROME = ["#5a6068", "#aab2bc", "#eef2f6"];
@@ -4779,6 +4782,191 @@ var ShipGen = (() => {
       }
     }
     for (let p = 0; p < w * h; p++) if (part[p] === 6 && s.flag[p] === 2) s.glow[p] = 3;
+    const top = Array.from(c.topY), floor = Math.max(...c.botY);
+    SHAPE.set(s, {
+      w,
+      h,
+      top,
+      roof: Math.min(...top),
+      belt: gl ? gl.sill + 1 : row(0.45),
+      floor,
+      hood: top[at(0.88)],
+      trunk: top[at(0.06)],
+      gx0: gl ? gl.x0 : at(0.3),
+      gx1: gl ? gl.x1 : at(0.7),
+      wheels: s.wheels.map((q) => ({ ...q })),
+      foot: s.foot,
+      head: T2.head ? [row(T2.head[0]), T2.head[1] * k] : null,
+      tail: T2.tail ? [row(T2.tail[0]), T2.tail[1] * k] : null
+    });
+  }
+  var SHAPE = /* @__PURE__ */ new WeakMap();
+  var VEHICLE_VIEWS = ["side", "top", "front", "back"];
+  var inRR = (u, v, x0, y0, x1, y1, r) => {
+    if (u < x0 || u >= x1 || v < y0 || v >= y1) return false;
+    const qx = Math.max(0, r - (u - x0), r - (x1 - u)), qy = Math.max(0, r - (v - y0), r - (y1 - v));
+    return qx * qx + qy * qy <= r * r;
+  };
+  var TYRE = [[18, 18, 22], [34, 34, 40]];
+  var PAD = [30, 34, 42];
+  var PADLIT = [150, 235, 255];
+  var PLATE = [214, 210, 186];
+  function drawView(id, view, G, m, pal, k, hover, dead) {
+    const { H, A } = pal, Wd = Math.round(G.wide * 7.8), top = view === "top", front = view === "front", W1 = top ? m.w : Wd, H1 = top ? Wd : m.h, w = W1 * k, h = H1 * k, n = w * h;
+    const col = new Uint8Array(n * 3), mat = new Uint8Array(n), buggy = id === "buggy", van = id === "van", inset = buggy ? 2 : 1, bar = G.chrome ? [A[1], A[2]] : [TRIM[1], TRIM[2]], cx = Wd / 2, fl = Math.floor;
+    const topAt = (u) => m.top[Math.max(0, Math.min(m.w - 1, fl(u)))], q0 = m.wheels[0], lamp = (u0, u1, v0, v1) => (u, v) => u >= u0 && u < u1 && v >= v0 && v < v1;
+    const fromAbove = (u, v) => {
+      const y0 = inset, y1 = Wd - inset, L = m.w;
+      if (inRR(u, v, 0, y0, L, y1, van ? 1.6 : 2.6)) {
+        const e = Math.min(v - y0, y1 - v), th = topAt(u);
+        if (u >= L - 1.5 && e >= 1 && e < 3.2) return [LAMP.head, 3];
+        if (u < 1.5 && e >= 1 && e < (van ? 2.2 : 3.2)) return [LAMP.tail, 4];
+        if (u >= L - 1 || u < 1) return [bar[v < cx ? 1 : 0], 8];
+        if (th <= m.roof) return [e < 1 ? H[3] : van && fl(u) % 5 === 2 ? H[4] : v < cx - 1 ? H[5] : H[4], 1];
+        if (th < m.belt && u >= m.gx0 - 3 && u <= m.gx1 + 1.5) return e < 2 ? [H[e < 1 ? 3 : 4], 1] : [GLS2[u > (m.gx0 + m.gx1) / 2 ? topAt(u - 1) <= m.roof ? 3 : 2 : 1], 2];
+        if (buggy && u > m.gx1 && fl(v) !== fl(cx) && Math.abs(v - cx) < 2.5 && fl(u) % 2 === 0 && u < L - 3) return [H[2], 1];
+        return [e < 1 ? H[3] : !buggy && u > m.gx1 && fl(v) === fl(cx) ? H[5] : v < cx ? H[4] : H[3], 1];
+      }
+      if (!buggy && u >= m.gx1 - 1 && u < m.gx1 + 0.5 && (v < y0 || v >= y1)) return [TRIM[1], 8];
+      if (buggy) {
+        for (const q of m.wheels) if (Math.abs(u - q.x - 0.5) <= q.r + 0.5 && (v < 3 || v >= Wd - 3)) return hover ? (v < 1 || v >= Wd - 1) && !dead ? [PADLIT, 7] : [PAD, 6] : [TYRE[fl(u) % 2], 5];
+      }
+      return null;
+    };
+    const fromEnd = (u, v) => {
+      const x0 = inset, x1 = Wd - inset, e = Math.min(u - x0, x1 - u), deck = front ? m.hood : m.trunk, L = front ? m.head : m.tail, tw = buggy ? 3 : 2;
+      if (v < m.belt && inRR(u, v, x0 + 1, m.roof, x1 - 1, m.belt + 3, 2.2)) {
+        if (L && v >= L[0] && v < L[0] + L[1] && e >= 1 && e < 3 && u >= x0 + 2 && u < x1 - 2) return [front ? LAMP.head : LAMP.tail, front ? 3 : 4];
+        const glassy = e >= 2.5 && v >= m.roof + 2;
+        if (glassy && van && !front) {
+          const d = Math.abs(u - cx);
+          return d >= 1 && d < cx - x0 - 3 && v >= m.roof + 3 && v < m.roof + 6 ? [GLS2[1], 2] : [fl(u) === fl(cx) ? H[2] : H[4], 1];
+        }
+        if (glassy) {
+          const d = Math.abs(u - cx) - (cx - x0) * 0.42, up = m.belt - v;
+          if (Math.abs(d) < 1 && up < (m.belt - m.roof) * 0.55) return [SEAT[up >= (m.belt - m.roof) * 0.55 - 1 ? 2 : 1], 2];
+          return [G.open ? OPEN[v < m.roof + 3 ? 1 : 0] : GLS2[front ? v < m.roof + 3 ? 3 : 2 : 1], 2];
+        }
+        return [v < m.roof + 1 ? H[5] : u < cx ? H[4] : H[3], 1];
+      }
+      if (inRR(u, v, x0, m.belt, x1, m.floor + 1, 1.6)) {
+        if (L && v >= L[0] && v < L[0] + L[1] && e >= 1 && e < 3) return [front ? LAMP.head : LAMP.tail, front ? 3 : 4];
+        if (v >= m.floor - 1) return !front && Math.abs(u - cx) < 2 && v < m.floor ? [PLATE, 8] : [bar[v < m.floor ? 1 : 0], 8];
+        if (front) {
+          if (v < deck + 1) return [H[5], 1];
+          if (L && v >= L[0] && v < L[0] + Math.max(2, L[1]) && e >= 3.5) return [TRIM[fl(u) % 2 ? 2 : 1], 8];
+          return [H[v < L?.[0] ? 4 : 3], 1];
+        }
+        if (buggy) {
+          const d = Math.hypot(u - cx, v - (m.belt + m.floor) / 2 + 0.5);
+          if (d < 2.4) return d < 0.8 ? [A[1], 8] : [TYRE[d < 1.6 ? 1 : 0], 5];
+        }
+        if (van && fl(u) === fl(cx)) return [H[2], 1];
+        if (van && Math.abs(u - cx) >= 1 && Math.abs(u - cx) < 2 && fl(v) === m.belt + 2) return [A[2], 8];
+        if (!van && !buggy && fl(v) === deck + 1) return [H[2], 1];
+        return [H[v < deck + 1 ? 5 : u < cx ? 4 : 3], 1];
+      }
+      if (!buggy && v >= m.belt - 1.5 && v < m.belt && (u < x0 + 1 && u >= x0 - 1 || u >= x1 - 1 && u < x1 + 1)) return [TRIM[1], 8];
+      const side = u < cx ? u - (buggy ? 0 : x0) : (buggy ? Wd : x1) - u;
+      if (hover) {
+        if (side >= 0 && side < 4 && v > m.floor && v <= m.floor + 3) return v > m.floor + 2 && !dead ? [PADLIT, 7] : [PAD, 6];
+        return null;
+      }
+      if (side >= 0 && side < tw && v >= q0.y - q0.r && v < m.foot + 1) return [TYRE[fl(v) % 2 && side >= 1 ? 1 : 0], 5];
+      return null;
+    };
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const r = (top ? fromAbove : fromEnd)((x + 0.5) / k, (y + 0.5) / k);
+      if (!r) continue;
+      const p = y * w + x;
+      col.set(r[0], p * 3);
+      mat[p] = r[1];
+    }
+    const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && mat[y * w + x] > 0, edge = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (solid(x, y) && (!solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1))) edge[y * w + x] = 1;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = y * w + x, t = mat[p];
+      if (!t || t === 3 || t === 4 || t === 7) continue;
+      if (edge[p]) {
+        col.set(t === 1 ? H[0] : [10, 10, 13], p * 3);
+        if (t === 2) mat[p] = 1;
+      } else if (t === 1 && y > 0 && edge[p - w] && !solid(x, y - 2)) col.set(H[6], p * 3);
+    }
+    return { w, h, col, mat };
+  }
+  var STEEL2 = [[24, 26, 33], [36, 40, 50], [52, 58, 72]];
+  function asShip(d, side, view) {
+    const { w, h, col, mat } = d, n = w * h, s = {
+      type: side.type,
+      typeId: side.typeId,
+      cockpit: null,
+      name: side.name,
+      faction: null,
+      livery: null,
+      w,
+      h,
+      fac: side.fac,
+      scale: side.scale,
+      bell: 0,
+      len: side.len,
+      tough: 0,
+      seed: side.seed,
+      plate: new Uint8Array(n),
+      plate0: new Uint8Array(n),
+      inner: new Uint8Array(n),
+      frame: new Uint8Array(n),
+      fc: new Uint8Array(n * 3),
+      pc: col,
+      ic: new Uint8Array(n * 3),
+      room: new Uint8Array(n),
+      sc: new Uint8Array(n),
+      hot: new Uint8Array(n),
+      hotList: [],
+      flag: new Uint8Array(n),
+      glow: new Uint8Array(n),
+      img: new Uint8ClampedArray(n * 4),
+      rooms: [null],
+      turrets: [],
+      bells: [],
+      wheels: [],
+      solid: 0,
+      solid0: 0,
+      power: true,
+      changed: false,
+      dirty: [0, 0, w, h],
+      glass: null,
+      hatch: null,
+      vehicle: side.vehicle,
+      drive: side.drive,
+      view
+    };
+    const r = { id: 1, type: "reactor", label: "WORKS", crewed: false, x0: 0, x1: w - 1, y0: 0, y1: h - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
+    s.rooms.push(r);
+    for (let p = 0; p < n; p++) {
+      const t = mat[p];
+      if (!t) continue;
+      const x = p % w, y = p / w | 0;
+      s.plate[p] = s.plate0[p] = 1;
+      s.inner[p] = t === 5 || t === 6 || t === 7 ? 1 : 2;
+      s.room[p] = 1;
+      r.total++;
+      r.left++;
+      s.solid++;
+      s.ic.set(STEEL2[(x + y) % 5 === 0 ? 2 : x % 3 === 0 ? 0 : 1], p * 3);
+      if ((x % (5 * s.scale) === 0 || y % (5 * s.scale) === 0) && t === 1) {
+        s.frame[p] = 2;
+        s.fc.set(STEEL2[2], p * 3);
+      }
+      s.flag[p] = t === 2 ? 4 : t === 3 || t === 4 ? 1 : t === 7 ? 2 : 0;
+      s.glow[p] = t === 3 ? 1 : t === 4 ? 2 : t === 7 ? 3 : 0;
+    }
+    s.solid0 = s.solid;
+    for (let y = h - 1; y >= 0 && s.foot == null; y--) for (let x = 0; x < w; x++) if (mat[y * w + x]) {
+      s.foot = y;
+      break;
+    }
+    paint(s, 0, 0, w, h);
+    return s;
   }
   function buildVehicle(id, opt = {}) {
     const v = VEHICLES[id];
@@ -4806,7 +4994,12 @@ var ShipGen = (() => {
     } });
     s.vehicle = id;
     s.drive = v.drive[tech];
-    return s;
+    s.view = "side";
+    const view = opt.view || "side";
+    if (!VEHICLE_VIEWS.includes(view)) throw new Error("ship-gen: no view " + view);
+    if (view === "side") return s;
+    const k = s.scale, one = k === 1 ? s : buildVehicle(id, { ...opt, seed, scale: 1, view: "side" });
+    return asShip(drawView(id, view, G, SHAPE.get(one), { H: s.fac.hull.map(rgb2), A: s.fac.accent.map(rgb2) }, k, s.drive === "hover", false), s, view);
   }
 
   // src/model.js

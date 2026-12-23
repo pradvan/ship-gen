@@ -6,7 +6,7 @@ export { strike, land, hitTurrets, ignite, blowRoom, breach, stepDamage, hullLef
 // What it looks like: the effects Canopy Down draws round a ship being shot apart (needs a canvas; everything above does not).
 export { createFx, roomBlast, endOf, cookOff, ROOM_BLAST, BLAST_RADII, POP_EVERY, POP_GAP, MAX_BLASTS } from "./fx.js";
 export { makeView, project, prepEnds } from "./view.js";
-export { buildVehicle, GROUND } from "./vehicle.js";
+export { buildVehicle, GROUND, VEHICLE_VIEWS } from "./vehicle.js";
 export { modelOf, small, roomAs } from "./model.js";
 export { buildCapital, CAPITAL_HULLS } from "./capital.js";
 export { VEHICLES, CAPITALS, BIG_ROOMS, FIXTURES, BUILDINGS, MAPS, addressOf, parseAddress, seedOf, entryOf, checkModel } from "./universe.mjs";

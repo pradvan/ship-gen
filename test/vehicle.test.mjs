@@ -33,3 +33,27 @@ test("a vehicle is still a ship: seeded, hit like one, and the van keeps her pic
     const before = a.solid; punch(a, a.w * 0.5, a.h * 0.5, 3, 6, mulberry(1)); assert.ok(a.changed); assert.ok(a.solid <= before); }
   const v = buildVehicle("van", { seed: 4 }); let lamps = 0; for (let p = 0; p < v.glow.length; p++) if (v.glow[p]) lamps++; assert.equal(lamps, 4);
 });
+
+test("views: a ground vehicle from above and from her ends, the same vehicle in the same metres", async () => {
+  const { VEHICLE_VIEWS, small, paint, shed, tickRooms } = await import("../src/index.js");
+  assert.deepEqual(VEHICLE_VIEWS, ["side", "top", "front", "back"]);
+  for (const id of IDS) for (const tech of [1, 2]) for (const scale of [1, 2]) { const o = { seed: 4, tech, scale }, side = buildVehicle(id, o), tag = id + " tech " + tech + " x" + scale, wide = Math.round(GROUND[id].wide * 7.8) * scale;
+    assert.deepEqual(buildVehicle(id, { ...o, view: "side" }).img, side.img, tag + ": side is the default"); assert.equal(side.view, "side");
+    const top = buildVehicle(id, { ...o, view: "top" }), front = buildVehicle(id, { ...o, view: "front" }), back = buildVehicle(id, { ...o, view: "back" });
+    assert.deepEqual([top.w, top.h], [side.w, wide], tag + " from above: her length by her width"); assert.deepEqual([front.w, front.h], [wide, side.h], tag + " from ahead: her width by her height"); assert.deepEqual([back.w, back.h], [wide, side.h], tag);
+    assert.ok(Math.abs(front.foot - side.foot) < scale, tag + " stands on the same row"); assert.equal(back.foot, front.foot, tag);
+    const ramp = new Set(side.fac.hull.slice(3, 6).map((hx) => [1, 3, 5].map((i) => parseInt(hx.slice(i, i + 2), 16)).join(","))), has = (s) => { let n = 0; for (let p = 0; p < s.w * s.h; p++) if (s.img[p * 4 + 3] && ramp.has(rgbAt(s, p))) n++; return n; };
+    const glow = (s) => { const g = [0, 0, 0, 0], gx = [0, 0, 0, 0]; for (let p = 0; p < s.glow.length; p++) { g[s.glow[p]]++; gx[s.glow[p]] += p % s.w; } return { g, gx }; };
+    for (const v of [top, front, back]) { assert.ok(has(v) > 0, tag + " " + v.view + " wears her paint"); assert.equal(v.view, v === top ? "top" : v === front ? "front" : "back"); assert.equal(v.vehicle, id); assert.equal(v.drive, side.drive); assert.equal(v.seed, side.seed);
+      assert.deepEqual(v.img, buildVehicle(id, { ...o, view: v.view }).img, tag + " seeded"); let n = 0, glass = 0; for (let p = 0; p < v.w * v.h; p++) { if (v.img[p * 4 + 3]) n++; if (v.flag[p] === 4) glass++; } assert.equal(n, v.solid); assert.ok(n > v.w * v.h * 0.5, tag + " " + v.view + " fills her box"); if (!(id === "van" && v.view === "top")) assert.ok(glass > 0, tag + " " + v.view + " has glass"); }
+    const gt = glow(top), gf = glow(front), gb = glow(back);
+    assert.ok(gt.g[1] && gt.g[2] && gt.gx[1] / gt.g[1] > top.w * 0.8 && gt.gx[2] / gt.g[2] < top.w * 0.2, tag + " from above: white ahead, red astern");
+    assert.ok(gf.g[1] >= 2 && !gf.g[2], tag + " from ahead: her headlamps only"); assert.ok(gb.g[2] >= 2 && !gb.g[1], tag + " from behind: her tail lamps only");
+    assert.equal(gf.g[3] > 0, side.drive === "hover", tag + " pads light under her from ahead");
+    for (const v of [front, back]) for (let y = 0; y < v.h; y++) for (let x = 0; x < v.w >> 1; x++) assert.equal(v.img[(y * v.w + x) * 4 + 3], v.img[(y * v.w + v.w - 1 - x) * 4 + 3], tag + " " + v.view + " is the same left and right"); }
+  // a view is hit, shed and made small like a ship
+  const t = buildVehicle("van", { seed: 4, view: "top" }), n0 = t.solid; punch(t, t.w / 2, t.h / 2, 4, 9, mulberry(2)); punch(t, t.w / 2, t.h / 2, 4, 9, mulberry(3)); assert.ok(t.solid < n0); shed(t); paint(t, 0, 0, t.w, t.h);
+  assert.ok(small(t, 2).w === Math.ceil(t.w / 2)); tickRooms(t, 0.1, mulberry(1)); assert.ok(t.power, "a view keeps her power until her works are broken");
+  assert.throws(() => buildVehicle("van", { view: "under" }), /no view/);
+  assert.ok(buildVehicle("shuttle", { seed: 2, view: "top" }).rooms.length > 2, "a flying one is the ship she is, side on, whatever view is asked");
+});
