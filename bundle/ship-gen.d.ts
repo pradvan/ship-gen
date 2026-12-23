@@ -72,6 +72,36 @@ export function shed(s: Ship): { x: number; y: number; [k: string]: unknown }[];
 /** Air, fire and power in her rooms. Returns events. */
 export function tickRooms(s: Ship, dt: number, rnd: () => number, crewWorks?: boolean): unknown[];
 export function solidAt(s: Ship, x: number, y: number): boolean;
+/** The damage rules (the ones Canopy Down fights by), on top of punch, blast, shed and tickRooms. Sizes are ship pixels at scale 1. */
+export type RoundKind = "slug" | "beam" | "missile";
+export interface Round { kind: RoundKind; hole?: number; punch?: number; cut?: number; cutPow?: number; warhead?: number; blastPow?: number }
+export type HitResult = { plates: number; inners: number } | null;
+/** A ship's weapons by mark (index 0 is Mk I). */
+export const ROUNDS: Record<"gun" | "beam" | "missile", Round[]>;
+/** What lands on a hull you sit in, by cockpit-gen's hit type. */
+export const HITS: Record<"bullet" | "laser" | "missile" | "collision" | "thunk" | "chip" | "scrape", Round>;
+/** The radius of the blast a room leaves when it dies (0: it only goes out). */
+export const BLOW: Record<RoomType, number>;
+export const BOOM: { R: number; pow: number };
+export const GUN_HIT: Record<RoundKind, [number, number]>;
+export const FIRE_CHANCE: Record<string, number>;
+export const BREACH_AFTER: number;
+export const DESTROYED_AT: number;
+/** A round on a hull at (x, y): a slug glances off plating as thick as its punch, a beam cuts, a warhead craters. */
+export function strike(s: Ship, kind: RoundKind, x: number, y: number, w: Round, rnd: () => number, out?: unknown[] | null): HitResult;
+/** One round arrives, all of it: the hull, the guns near it, a fire inside. Null when it flew through a hole. */
+export function land(s: Ship, w: Round, x: number, y: number, rnd: () => number, out?: unknown[] | null): { kind: RoundKind; hit: HitResult; glanced: boolean; guns: Turret[]; fire: Room | null } | null;
+export function hitTurrets(s: Ship, x: number, y: number, r: number, dmg: number): { n: number; killed: Turret[] };
+export function ignite(s: Ship, kind: RoundKind, x: number, y: number, rnd: () => number): Room | null;
+/** A room that has died goes up. Null for a room that only goes out (the reactor). */
+export function blowRoom(s: Ship, r: Room, rnd: () => number, out?: unknown[] | null, extra?: number): { x: number; y: number; R: number } | null;
+/** The reactor goes: her back is cut, and four blasts follow along her. */
+export function breach(s: Ship, rnd: () => number, out?: unknown[] | null): { x: number; y: number; booms: { t: number; x: number; y: number }[] };
+export type DamageEvent = { what: "dead" | "airless" | "fire" | "out" | "dark"; room: Room } | { what: "blown"; room: Room; x: number; y: number; R: number } | { what: "gun"; gun: Turret } | { what: "breach"; x: number; y: number } | { what: "boom"; x: number; y: number; R: number } | { what: "piece"; piece: { x: number; y: number; [k: string]: unknown } };
+/** Time passes aboard a damaged ship: air, fire, rooms that blow, the reactor's breach, pieces cut free. About ten times a second. */
+export function stepDamage(s: Ship, dt: number, rnd: () => number, out?: unknown[] | null): DamageEvent[];
+export function hullLeft(s: Ship): number;
+export function destroyed(s: Ship): boolean;
 export function roomAt(s: Ship, x: number, y: number): Room | null;
 export function roomsOf(s: Ship, type: RoomType): Room[];
 export function anyWorks(s: Ship, type: RoomType): boolean;

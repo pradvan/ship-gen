@@ -3,6 +3,20 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.3.0 (2026-12-23)
+
+- **The damage rule book is in the kit.** Until now the kit had the pixels (`punch`, `blast`, `shed`, `tickRooms`)
+  and each game wrote its own rules on top. The rules Canopy Down fights by are now here, in `src/damage.js`:
+  `strike` (a slug glances off plating as thick as its punch, a beam cuts, a warhead craters), `hitTurrets`, `ignite`,
+  `blowRoom` (a room that dies goes up by what was in it), `breach` (the reactor's end), and the two that put them
+  together: `land` (one round arrives) and `stepDamage` (time aboard). Tables: `ROUNDS` (gun, beam and missile by
+  mark), `HITS` (cockpit-gen's seven hit types on a hull), `BLOW`, `BOOM`, `GUN_HIT`, `FIRE_CHANCE`, `BREACH_AFTER`,
+  `DESTROYED_AT`; and `hullLeft`, `destroyed`.
+- **The playground shoots with them.** Pick a weapon and fire: rooms blow, guns die, fires start, the reactor
+  breaches, pieces drift off. The old click (an arbitrary hole) and shift-click are gone, and so is the power
+  button: her power goes when her reactor does.
+- Nothing that was exported has changed, and no ship is drawn differently: a game on 0.2.0 can take this copy as is.
+
 ## 0.2.0 (2026-12-22)
 
 - **Every ship type's cockpit glass is her own, and it is the cockpit's.** Each of the fifteen types is drawn with the

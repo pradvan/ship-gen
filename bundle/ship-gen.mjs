@@ -2104,16 +2104,134 @@ var anyWorks = (s, type) => roomsOf(s, type).some(works);
 var canMove = (s) => s.power && roomsOf(s, "engine").every((r) => r.left > r.total * 0.6);
 var canFire = (s, t) => t.hp > 0 && works(s.rooms[t.room]) && (t.kind !== "beam" || s.power);
 
+// src/damage.js
+var ROUNDS = {
+  gun: [{ kind: "slug", hole: 2.6, punch: 4 }, { kind: "slug", hole: 3.3, punch: 5 }, { kind: "slug", hole: 4, punch: 6 }],
+  beam: [{ kind: "beam", cut: 2.4, cutPow: 3 }, { kind: "beam", cut: 3.2, cutPow: 3 }, { kind: "beam", cut: 4, cutPow: 3 }],
+  missile: [{ kind: "missile", warhead: 12, blastPow: 5 }, { kind: "missile", warhead: 16, blastPow: 5 }, { kind: "missile", warhead: 20, blastPow: 5 }]
+};
+var HITS = {
+  bullet: { kind: "slug", hole: 4.6, punch: 8 },
+  laser: { kind: "beam", cut: 6.3, cutPow: 8 },
+  missile: { kind: "missile", warhead: 23, blastPow: 10 },
+  collision: { kind: "slug", hole: 8.4, punch: 9 },
+  thunk: { kind: "slug", hole: 3.3, punch: 8 },
+  chip: { kind: "slug", hole: 2.3, punch: 8 },
+  scrape: { kind: "slug", hole: 1.9, punch: 8 }
+};
+var BLOW = { weapons: 10, fuel: 13, engine: 9, cargo: 6, crew: 5, bridge: 6, reactor: 0 };
+var GUN_HIT = { slug: [2, 0.5], beam: [1, 0.25], missile: [0.7, 7] };
+var FIRE_CHANCE = { slug: 0.05, beam: 0.012 };
+var BREACH_AFTER = 1.5;
+var DESTROYED_AT = 0.4;
+function strike(s, kind, x, y, w, rnd, out) {
+  if (kind === "missile") return blast(s, x, y, w.warhead, w.blastPow || 5, rnd, out);
+  if (kind === "beam") return punch(s, x, y, w.cut, w.cutPow || 3, rnd, out, 0.6);
+  return (s.plate[Math.floor(y) * s.w + Math.floor(x)] | 0) >= w.punch ? punch(s, x, y, w.hole, 2, rnd, out, 0) : punch(s, x, y, w.hole, w.punch, rnd, out, 1);
+}
+function hitTurrets(s, x, y, r, dmg) {
+  let n = 0;
+  const killed = [];
+  for (const t of s.turrets) {
+    if (t.hp <= 0) continue;
+    const ty = t.side === "top" ? t.y - 2 : t.y + 2;
+    if (Math.abs(x - t.x) > r + 2 || Math.abs(y - ty) > r + 2) continue;
+    t.hp -= dmg;
+    t.stun = Math.max(t.stun, 0.2);
+    t.charge = Math.max(0, t.charge - 0.12 * dmg);
+    n++;
+    if (t.hp <= 0) {
+      t.hp = 0;
+      killed.push(t);
+    }
+  }
+  return { n, killed };
+}
+function ignite(s, kind, x, y, rnd) {
+  const r = roomAt(s, x, y);
+  if (r && rnd() < (FIRE_CHANCE[kind] || 0) && r.fire <= 0 && r.air > 0.15) {
+    r.fire = 0.2;
+    return r;
+  }
+  return null;
+}
+function land(s, w, x, y, rnd, out) {
+  const k = s.scale || 1, kind = w.kind, W = k === 1 ? w : { ...w, hole: w.hole * k, cut: w.cut * k, warhead: w.warhead * k };
+  const hit = strike(s, kind, x, y, W, rnd, out), [reach, dmg] = GUN_HIT[kind];
+  const guns = hitTurrets(s, x, y, kind === "missile" ? W.warhead * reach : reach * k, dmg);
+  if (kind === "missile") return { kind, hit, glanced: false, guns: guns.killed, fire: null };
+  if (!hit && !guns.n) return null;
+  if (kind === "slug" && hit && !hit.plates && !hit.inners && !guns.n) return { kind, hit, glanced: true, guns: [], fire: null };
+  return { kind, hit, glanced: false, guns: guns.killed, fire: hit ? ignite(s, kind, x, y, rnd) : null };
+}
+function blowRoom(s, r, rnd, out, extra = 0) {
+  const R = (BLOW[r.type] + (BLOW[r.type] && extra ? extra : 0)) * (s.scale || 1);
+  if (!R) return null;
+  const x = (r.x0 + r.x1) / 2 + (rnd() - 0.5) * (r.x1 - r.x0) * 0.4, y = s.h * (r.y0 > 0 ? 0.64 : r.y1 < s.h - 1 ? 0.42 : 0.52);
+  blast(s, x, y, R, 5, rnd, out);
+  return { x, y, R };
+}
+var BOOM = { R: 13, pow: 6 };
+function breach(s, rnd, out) {
+  const k = s.scale || 1, r = roomsOf(s, "reactor")[0], cx = r ? (r.x0 + r.x1) / 2 : s.w / 2, cy = r ? (r.y0 + r.y1) / 2 : s.h / 2, booms = [];
+  blast(s, cx, cy, 24 * k, 9, rnd, out);
+  for (let x = Math.max(0, cx - 3 * k); x < cx + 3 * k; x++) for (let y = 0; y < s.h; y += 2) punch(s, x, y, 2.5 * k, 9, rnd, null, 1);
+  for (const rm of s.rooms) if (rm && rm.air > 0.15 && rnd() < 0.5) rm.fire = Math.max(rm.fire, 0.4);
+  for (let n = 1; n <= 4; n++) booms.push({ t: n * 0.28, x: s.w * (0.15 + rnd() * 0.7), y: s.h * (0.35 + rnd() * 0.3) });
+  for (const t of s.turrets) t.hp = 0;
+  return { x: cx, y: cy, booms };
+}
+var hullLeft = (s) => s.solid / s.solid0;
+var destroyed = (s) => !!s.breached || s.solid < s.solid0 * DESTROYED_AT;
+function stepDamage(s, dt, rnd, out) {
+  const ev = [], k = s.scale || 1;
+  for (const e of tickRooms(s, dt, rnd, anyWorks(s, "bridge"))) {
+    ev.push(e);
+    const r = e.room;
+    if (e.what !== "dead" || !r) continue;
+    const b = blowRoom(s, r, rnd, out);
+    if (b) ev.push({ what: "blown", room: r, ...b });
+    for (const t of s.turrets) if (t.room === r.id && t.hp > 0) {
+      t.hp = 0;
+      ev.push({ what: "gun", gun: t });
+    }
+    if (r.type === "reactor" && !s.melt && !s.breached) s.melt = BREACH_AFTER;
+  }
+  if (s.melt > 0 && (s.melt -= dt) <= 0) {
+    s.melt = 0;
+    s.breached = true;
+    const b = breach(s, rnd, out);
+    s.booms = b.booms;
+    ev.push({ what: "breach", x: b.x, y: b.y });
+  }
+  if (s.booms) {
+    for (const b of s.booms) if ((b.t -= dt) <= 0 && !b.done) {
+      b.done = true;
+      blast(s, b.x, b.y, BOOM.R * k, BOOM.pow, rnd, out);
+      ev.push({ what: "boom", x: b.x, y: b.y, R: BOOM.R * k });
+    }
+  }
+  if (s.changed) for (const piece of shed(s)) ev.push({ what: "piece", piece });
+  return ev;
+}
+
 // src/cockpits.js
 var COCKPITS2 = Object.fromEntries(SHIP_COCKPITS.map((id) => [id, COCKPITS[id]]).map(([id, c]) => [id, { name: c.name, type: upper(c.type), trim: c.trim, hull: c.hull, len: c.len, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field.slice() }]));
 export {
+  BLOW,
+  BOOM,
+  BREACH_AFTER,
   COCKPIT,
   COCKPITS2 as COCKPITS,
   COCKPIT_PAINT,
   CUTS,
+  DESTROYED_AT,
   FACTIONS2 as FACTIONS,
   FACTION_ALIAS2 as FACTION_ALIAS,
+  FIRE_CHANCE,
   GLASS2 as GLASS,
+  GUN_HIT,
+  HITS,
   HULLS,
   HULL_OF,
   LIVERIES2 as LIVERIES,
@@ -2121,6 +2239,7 @@ export {
   PX_PER_M,
   ROLES,
   ROOMS2 as ROOMS,
+  ROUNDS,
   SHIP_COCKPITS,
   SHIP_IDS,
   SHIP_PAINT,
@@ -2131,14 +2250,21 @@ export {
   VERSION as UNIVERSE_VERSION,
   anyWorks,
   blast,
+  blowRoom,
+  breach,
   buildShip,
   cabinPaint,
   canFire,
   canMove,
   cool,
   decksIn,
+  destroyed,
   factionId,
   factionOf,
+  hitTurrets,
+  hullLeft,
+  ignite,
+  land,
   makeView,
   mulberry,
   paint,
@@ -2154,6 +2280,8 @@ export {
   shipOf,
   smoothSec,
   solidAt,
+  stepDamage,
+  strike,
   strip,
   suited,
   tickRooms,

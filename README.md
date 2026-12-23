@@ -79,7 +79,7 @@ git clone https://github.com/pradvan/ship-gen.git
 cd ship-gen
 ```
 
-Open `playground.html` straight from disk, nothing to install: pick a ship and a faction, click her to shoot, shift-click for a blast, turn her with the angle slider.
+Open `playground.html` straight from disk, nothing to install: pick a ship, a faction and a weapon, click her to fire (hold to keep firing), turn her with the angle slider. She takes damage by the rule book below: rooms blow, guns die, the reactor breaches.
 
 To change the kit and run its tests:
 
@@ -94,13 +94,13 @@ Copy `bundle/ship-gen.mjs` (an ES module) or `bundle/ship-gen.js` (a plain scrip
 your game. Types are in `bundle/ship-gen.d.ts`.
 
 ```js
-import { buildShip, punch, shed, paint, project, mulberry } from "./ship-gen.mjs";
+import { buildShip, land, stepDamage, ROUNDS, paint, project, mulberry } from "./ship-gen.mjs";
 
 const ship = buildShip({ type: "corvette", faction: "pirates", seed: 7, scale: 2 });
 // ship.img is her picture (w x h RGBA): put it on a canvas however you like
 const rnd = mulberry(1);
-punch(ship, 120, 60, 4, 3, rnd);   // a round at (120, 60)
-shed(ship);                        // anything cut loose breaks away
+land(ship, ROUNDS.gun[0], 120, 60, rnd); // one Mk I gun round at (120, 60)
+stepDamage(ship, 0.1, rnd);              // a tenth of a second aboard: fire, air, rooms that blow, pieces cut loose
 paint(ship, 0, 0, ship.w, ship.h); // or just the ship.dirty rectangle
 const view = project(ship, 30);    // her seen 30 degrees off the nose: { W, h, data }
 ```
@@ -121,7 +121,27 @@ Options for `buildShip`:
 
 The ship carries her rooms (`ship.rooms`: bridge, reactor, engine, weapons, fuel, cargo, crew, each with its air,
 fire and damage), her guns (`ship.turrets`), her glass (`ship.glass`) and her door (`ship.hatch`).
-`tickRooms(ship, dt, rnd)` runs air, fire and power; `canMove` and `canFire` say what still works.
+`canMove` and `canFire` say what still works.
+
+### Damage
+
+Two layers. The pixels: `punch` (a hole), `blast` (a crater and shrapnel), `strip` (a cutter), `shed` (what is cut
+free comes away), `tickRooms` (air, fire, power). And the rule book on top of them, the one the game Canopy Down
+fights by, so a ship comes apart the same way wherever she is used:
+
+| Call | What it does |
+|---|---|
+| `land(ship, round, x, y, rnd, out)` | one round arrives, all of it: the hull, the guns near it, a fire inside. `round` is a row of `ROUNDS` or `HITS` |
+| `stepDamage(ship, dt, rnd, out)` | time aboard, about ten times a second: fire and air, rooms that die blow and take their guns, a dead reactor breaches 1.5 s on, pieces come away. Returns what happened |
+| `strike(ship, kind, x, y, round, rnd, out)` | the hull only: a `slug` glances off plating as thick as its punch (and weakens it), a `beam` cuts, a `missile` craters |
+| `hitTurrets`, `ignite`, `blowRoom`, `breach` | the single rules, if you run your own clock |
+| `hullLeft(ship)`, `destroyed(ship)` | how much of her is left; destroyed under 40%, or once her reactor has gone |
+
+`ROUNDS` is a ship's own weapons by mark (`ROUNDS.gun[0]` is a Mk I gun; `beam`, `missile`). `HITS` is what lands on
+a hull you sit in, by [cockpit-gen](https://github.com/pradvan/cockpit-gen)'s hit types (`bullet`, `laser`,
+`missile`, `collision`, `thunk`, `chip`, `scrape`), so the cockpit and the hull outside take the same round.
+`BLOW` is how big a blast each room leaves. Sizes are ship pixels at scale 1; a ship built at scale 2 takes them
+doubled. `out` collects `[x, y, r, g, b, ...]` of the pieces knocked off, for your debris.
 
 ## One list with the other kits
 
