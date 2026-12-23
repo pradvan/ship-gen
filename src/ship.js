@@ -10,6 +10,7 @@
 
 import { prepEnds } from "./view.js";
 import * as U from "./universe.mjs";
+import { CUTS } from "./cuts.js";
 export function mulberry(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y, s = 0) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -209,6 +210,12 @@ HULLS.hardtop = { name: "HC-5", cockpit: "car", car: true, len: 5.4, w: 42, h: 2
 // What the shared list says of each ship rides on her type: id, role (trade, war, law), maker, field (who flies her), and
 // the livery she always wears, if any. A ship the list does not know keeps only what is written above.
 for (const id in TYPES) { const c = U.SHIP_TYPES[id]; TYPES[id].id = id; if (c) Object.assign(TYPES[id], { role: c.role, maker: c.maker, field: c.field.slice() }, c.livery ? { livery: c.livery } : null); }
+/**
+ * A type's own cockpit glass (src/cuts.js): cut from her cockpit as it is from inside, so she wears it whoever flies her. Each
+ * is a grid of pane ids ("." hull, a letter a pane); glassAt lays it along her canopy and draws a frame where panes meet.
+ */
+const CUT = Object.fromEntries(Object.entries(CUTS).map(([id, c]) => [id, { grid: c.rows.split("/").map((r) => r.replace(/(\d+)(.)/g, (_, n, ch) => ch.repeat(+n))), gw: c.w, gh: c.h, sill: c.sill }]));
+for (const id in CUT) if (TYPES[id]) TYPES[id].glass = id; // glass: the id of her cut
 for (const id in HULLS) { const c = U.COCKPITS[HULLS[id].cockpit]; if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() }); }
 /** cockpit id to her hull in HULLS: every cockpit of the shared list that has one (the four ships and the space car). */
 export const HULL_OF = Object.fromEntries(Object.keys(U.COCKPITS).filter((id) => U.COCKPITS[id].hull).map((id) => [id, U.COCKPITS[id].hull]));
@@ -289,7 +296,7 @@ export function buildShip(opt = {}) {
   // ----- the plating: lit from above, panel by panel -----
   const H = fac.hull.map(rgb), A = fac.accent.map(rgb), WIN = rgb(fac.win), put = (arr, p, c) => { arr[p * 3] = c[0]; arr[p * 3 + 1] = c[1]; arr[p * 3 + 2] = c[2]; };
   // her cockpit glass and her hatch are placed first, so her stripes and deck windows keep clear of them
-  const gl = glassAt(s, part, P, GLASS[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
+  const gl = glassAt(s, part, P, CUT[sp.glass] || GLASS[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
   if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) { const p = P(x, y); if (part[p]) continue; part[p] = 2; shade[p] = 0.3; s.room[p] = s.room[P(x, hatch.top[x])]; } // a hatch in the roof stands on it
   const seamX = new Uint8Array(w); if (!sp.car) for (let x = BELL + 5 + ((rnd() * 6) | 0); x < w - 4; x += 7 + ((rnd() * 9) | 0)) seamX[x] = 1; // a car's body is one smooth panel
   const stripe = [tx(0.8 + rnd() * 0.06), tx(0.13 + rnd() * 0.05)]; if (sp.car) stripe[0] = stripe[1] = -99; if (gl) stripe[0] = Math.min(stripe[0], gl.x0 - 4 * k); if (gl && stripe[0] - stripe[1] < 16 * k) stripe[0] = -99; if (hatch && Math.abs(stripe[1] - hatch.x - hatch.w / 2) < hatch.w) stripe[1] = hatch.x - 4 * k;
@@ -406,6 +413,8 @@ function glassAt(s, part, P, C, f = 1) {
       if (!hull(x + 2 * k, y) || !hull(x + k, y - k) || !hull(x + k, y + k)) continue;
       let id = -1;
       if (C.polar) { const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect); id = a < 0 || b < 0 ? -1 : a * 8 + b; } // frames fanning back from the tip, crossed by hoops
+      else if (C.grid) { if (ht < 5 * k) continue; const ch = C.grid[Math.min(C.gh - 1, Math.floor(((y + 0.5 - yt) / ht) * C.gh))].charCodeAt(Math.min(C.gw - 1, Math.floor(((x + 0.5 - gx0) / Lc) * C.gw)));
+        if (ch === 46) continue; id = ch - 97; } // her own cut: hull where the grid has none, else the pane
       else if (ht >= (C.min || 5) * k) { const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
         if (a >= 0 && b >= 0) { const ex = Math.min(u - C.cols[a], C.cols[a + 1] - u) * Lc, ey = Math.min(v - rows[b], rows[b + 1] - v) * ht, R = C.r * k;
           id = ex < R && ey < R && Math.hypot(R - ex, R - ey) > R ? -1 : a * 8 + b; } } // a pane's corners are rounded off into the frame

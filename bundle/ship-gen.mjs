@@ -348,6 +348,25 @@ function regionOf(place) {
 }
 var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES };
 
+// src/cuts.js
+var CUTS = {
+  shuttle: { w: 72, h: 40, sill: 0.62, rows: "48.23e./26.9b4.33e/11.25b2.34e/4.32b2.34e/3.33b2.34e/3.33b2.34e/2.34b2.33e./2.33b6.6e19.2d4./2.30b9.30d./3.16b18.35d/5.b23.2c5.36d/24.9c3.36d/10.11a2.10c2.37d/3.19a12c.37d/2.20a12c.37d/.21a11c2.37d/.21a11c2.37d/.21a11c2.37d/.21a11c2.37d/.21a11c2.37d/.21a11c.38d/.21a11c.38d/.21a11c.38d/.21a11c.38d/.21a11c.38d/22a10c2.38d/22a10c2.38d/22a10c2.38d/22a10c2.38d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a10c.39d/22a9c3.36d2./22a.7c5.33d4./.19a5.3c44./2.9a61." },
+  courier: { w: 72, h: 40, sill: 0.62, rows: "53.18d./52.20d/51.21d/51.21d/50.22d/50.22d/51.21d/50.21c./34.14b.22ce/25.24b22ce/17.6a.24b22c2e/9.15a24b21c3e/.23a23b22c3e/24a23b21c4e/24a22b21c5e/24a22b21c5e/24a21b21c6e/24a20b22c6e/24a20b21c7e/24a19b22c7e/24a19b21c8e/24a18b21c9e/24a17b22c9e/24a17b21c10e/24a16b22c10e/24a16b21c11e/24a15b21c12e/24a14b22c12e/24a14b21c13e/24a13b21c14e/.23a13b21c14e/.23a12b21c15e/2.22a11b22c15e/3.21a11b21c16e/4.20a10b21c17e/4.20a10b21c17e/5.19a9b21c18e/6.18a9b20c19e/6.17a2.6b2.20c19e/34.19c19e" },
+  tug: { w: 72, h: 40, sill: 0.62, rows: "66.6e/63.9e/61.11e/47.5d7.13e/44.10d4.14e/43.12d2.15e/33.2c7.14d.15e/31.7c4.14d16e/29.10c3.14d16e/19.2b7.12c.16d15e/17.7b4.13c16d15e/15.10b2.14c16d15e/5.4a5.12b.14c16d15e/3.8a3.13b14c16d15e/2.10a.14b15c15d15e/.12a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b15c15d15e/13a14b14c.15d15e/.11a2.12b2.13c2.13d2.14e" },
+  fighter: { w: 72, h: 40, sill: 0.62, rows: "24.47e./18.6b47e./14.10b47e./10.14b46e2./5.19b37e11g/.23b33e15g/24b30e18g/24b.26e21g/24b.2c22e23g/24b5c18e25g/24b6c15e27g/24b8c11e29g/24b10c8e30g/24b11c5e32g/24b12c3e28g5h/24b13c.26g8h/24b13c2d22gf.9h/24b12c5d18g4f9h/24b11c7d16g5f9h/24b10c9d13g7f9h/.17b5a.9c12d10g8f9h/3.2b19a8c15d7g9f9h/.23a8c16d5g10f9h/24a7c18d3g11f9h/24a6c21d12f9h/24a6c20d13f9h/24a5c21d13f9h/24a5c20d13f10h/24a.3c21d13f10h/24a4.20d14f10h/24a4.20d14f10h/24a3.21d14f10h/24a3.20d15f10h/24a3.20d15f10h/24a3.20d15f10h/24a2.21d15f10h/24a2.21d15f10h/24a2.20d16f10h/24a3.19d.15f10h/.22a6.15d4.12f3.9h" },
+  cutter: { w: 72, h: 40, sill: 0.8, rows: "38.33f./37.35f/37.35f/37.35f/38.32f2./35.36e./16.6a11.39e/4.20a.7c40e/2.22a8c40e/.23a8c40e/.23a8c40e/.23a8c40e/.23a8c40e/24a8c40e/24a8c40e/24a8c40e/24a8c40e/24a8c40e/24a8c40e/24a7c41e/24a7c.40e/.23a7c2.39e/.23a7c4.37e/2.22a6c7.35e/3.21a.4c11.32e/3.21a18.30e/4.20a20.28e/5.16a25.25e./38.5d29./14.8b5.18d27./6.18b.21d26./5.20b21d26./5.20b21d26./5.20b21d26./6.19b22d25./6.19b22d25./6.19b22d25./7.18b22d25./7.18b22d25./8.15b3.20d26." },
+  interceptor: { w: 72, h: 40, sill: 0.62, rows: "26.40b6./19.4a2.42b5./15.10a42b5./11.14a40b7c/8.17a34b13c/5.20a31b16c/2.23a28b19c/.24a26b21c/25a24b23c/25a22b25c/25a20b27c/25a18b29c/25a17b30c/25a16b31c/25a15b29c3d/25a13b26c8d/25a13b23c11d/25a11b22c14d/25a10b22c15d/25a10b20c17d/25a9b20c18d/25a8b20c19d/25a8b19c20d/25a7b19c21d/25a6b19c22d/25a6b18c23d/25a5b18c24d/25a5b18c24d/26a3b18c25d/26a3.18c25d/26a2.18c26d/26a2.18c26d/26a2.18c26d/26a2.17c27d/26a2.17c27d/26a2.17c27d/25a2.18c27d/25a2.18c27d/.23a4.16c.27d/3.20a6.14c3.26d" },
+  hauler: { w: 72, h: 40, sill: 0.62, rows: "38.13e4.15g2./36.17e.18g/28.5d2.19e18g/24.10d.19e18g/23.11d.19e18g/10.11b.12d.19e18g/3.19b12d20e18g/2.20b12d.19e18g/2.20b12d.18e.17g./2.20b12d2.15e5.14g2./.21b11d39./.21b11d39./.21b.9d3.36f./.21b2.4d6.38f/2.17b5.7c3.38f/3.7b.9a3.9c.39f/2.20a10c.39f/.21a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c.39f/22a10c40f/22a10c40f/22a10c40f/22a10c40f/22a10c40f/22a10c.39f/22a.8c3.37f./.20a3.3c9.32f4./2.14a56." },
+  gunship: { w: 72, h: 40, sill: 0.62, rows: "59.13g/52.6e14g/47.11e14g/42.16e14g/38.20e14g/37.21e14g/37.21e14g/37.21e14g/37.21e14g/37.21e.13g/36.19e2d2.13f/15.7b14.14e8d14f/10.13b13.10e12d14f/6.17b14.4e17d14f/3.20b14.21d14f/2.21b10.2c.22d14f/2.21b7.6c22d14f/.22b4.9c22d14f/.21b2.11c23d14f/.20b2.12c23d14f/.13b8a13c23d14f/3.2b17a12c24d14f/.21a12c24d14f/22a12c24d14f/22a12c24d14f/22a11c24d15f/22a11c24d15f/22a11c24d15f/22a10c25d15f/22a10c25d15f/22a10c25d15f/22a10c25d15f/22a9c26d15f/22a9c26d15f/22a9c26d15f/22a9c26d15f/22a8c27d15f/22a8c.25d2.14f/22a.6c43./.15a56." },
+  freighter: { w: 72, h: 40, sill: 0.62, rows: "60.10g2./45.26g./43.29g/42.30g/43.29g/43.29g/43.28g./44.25g3./45.13g14./72./60.f3.8h/52.11f9h/47.16f9h/37.9d17f9h/30.16d17f9h/23.4b.18d17f9h/14.14b18d17f9h/11.17b18d17f9h/10.17b19d17f9h/9.18b18d18f9h/8.18b19d17f10h/7.19b19d17f10h/7.19b19d17f10h/6.19b19d18f10h/5.19b20d18f10h/4.20b20d18f10h/3.20b20d19f10h/2.21b20d19f10h/2.20b21d19f10h/.21b21d18f.10h/2.20b.19d3.7f6e14./4.7b5a4.22c2.16e12./.17a.24c18e11./19a24c18e11./19a25c17e11./19a26c17e10./19a26c17e10./19a26c.15e11./.17a2.22c30./2.12a58." },
+  corvette: { w: 72, h: 40, sill: 0.62, rows: ".6a65./13a59./14a8b50./14a12b2.2c42./14a13b11c34./14a13b13c5d27./14a13b13c11d21./14a13b13c13d6e13./.13a13b13c13d12e.6f/.13a13b13c13d13e6f/.13a13b13c13d13e6f/.13a13b13c13d13e6f/.14a12b13c13d13e6f/.14a13b12c13d13e6f/.14a13b12c13d13e6f/2.13a13b12c13d13e6f/2.13a13b12c13d13e6f/2.13a13b12c13d13e6f/2.13a13b13c12d13e6f/2.13a13b13c12d13e6f/2.14a12b13c12d13e6f/2.14a12b13c12d13e6f/2.14a12b13c12d13e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.13a13b12c13d12e6f/3.14a12b12c13d12e6f/3.14a12b12c13d12e6f/4.13a12b12c13d12e6f/4.13a12b13c12d12e6f/4.13a12b13c12d12e6f/4.13a12b13c12d12e6f/4.13a12b13c12d9e9./4.13a13b12c10d20./4.13a13b10c32./4.14a11b2.2c39./5.12a.6b48./5.9a58." },
+  destroyer: { w: 72, h: 40, sill: 0.62, rows: "41.4c4.22e./34.12c2.24e/32.14c.25e/32.14c.25e/31.15c.25e/31.15c26e/30.15c.26e/30.15c27e/30.15c.26e/29.15c3.24e./29.13c7.20e3./29.9c9.25d/31.2c3.2b6.28d/31.8b4.29d/27.12b3.30d/19.3a3.14b3.30d/8.16a.14b2.31d/2.22a14b2.32d/.23a14b.33d/25a12b.34d/25a11b2.34d/25a10b2.35d/25a10b.36d/25a9b2.36d/25a9b.37d/25a8b.38d/25a7b.39d/25a7b.39d/25a6b.40d/25a5b.41d/24a.5b.41d/24a2.3b.42d/.22a8.41d/2.19a10.41d/32.40d/32.40d/33.39d/34.38d/34.38d/36.36d" },
+  tanker: { w: 72, h: 40, sill: 0.62, rows: "39.13e13g.6j/39.13e14g6j/38.14e14g6j/38.14e14g6j/38.14e14g6j/36.d.14e14g6j/32.7d13e14g6j/30.9d13e14g6j/26.2c.10d13f14h6i/21.8c10d13f14h6i/20.9c10d13f14h6i/15.4b11c9d13f14h6i/11.9b10c9d13f14h6i/10.10b10c9d13f14h6i/4.6a10b10c9d13f14h6i/.9a10b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c9d13f14h6i/11a9b10c8d34./11a9b9c2.d40./11a9b.4c47./.9a2.3b57./2.6a64." },
+  bulker: { w: 72, h: 40, sill: 0.62, rows: "39.33c/25.6b6.35c/5.15a3.9b4.36c/2.19a.11b2.37c/.21a11b.38c/22a11b.38c/22a11b.38c/22a11b.38c/22a10b2.38c/22a10b2.38c/22a10b.39c/22a10b.39c/22a10b.39c/22a10b.39c/22a10b.39c/22a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b.39c/.21a10b40c/.21a10b40c/.21a9b.40c/.21a9b.40c/.21a9b.40c/.21a9b.40c/2.20a9b.40c/2.20a9b.40c/2.20a9b.40c/2.20a9b.40c/2.20a9b2.39c/2.20a9b3.38c/2.20a8b5.37c/2.19a2.6b7.36c/4.16a52./5.10a57." },
+  frigate: { w: 72, h: 40, sill: 0.62, rows: "55.5d12./49.12d11./43.18d11./37.25d10./36.26d10./29.5c.27d10./26.9c28d9./24.11c27d10./22.13c26d11./21.15c22d14./21.15c17d19./21.15c11d15.8e2./21.15c.5d10.19e./21.14c5.32e/21.12cb4.34e/21.9c6b.35e/22.4c11b35e/23.14b35e/15.5a2.14b36e/8.13a15b36e/3.18a15b36e/.20a15b36e/21a15b36e/21a14b37e/21a14b37e/21a14b37e/.20a14b37e/.20a14b37e/.20a13b38e/.20a13b38e/.20a13b38e/.20a13b38e/.20a13b38e/.20a12b39e/.20a12b39e/.20a12b39e/.20a12b38e./2.18a2.9b4.35e2./2.17a5.b47./3.9a60." },
+  cruiser: { w: 72, h: 40, sill: 0.62, rows: "55.f3.13i/43.15f14i/33.25f14i/27.31f14i/21.2c2.33f14i/15.9c34f14i/10.14c34f14i/6.18c34f14i/.23c34f14i/24c33f2.6i5g2./24c23f25g/24c14f3d2.29g/24c.4f13d30g/22c.20d29g/18c25d29g/12c.30d29g/.6c4a.30d30g/3.9a30d30g/12a30d30g/12a30d30g/11a31d30g/11a31d30g/11a31d28g2./11a31d.7g6e2.14h/11a28d18e15h/11a19d27e15h/11a13d33e15h/11a8d2b.35e15h/10a3.9b35e15h/.7a14b35e15h/3.a18b35e15h/.21b35e15h/22b33e17./22b21e29./22b13e37./21b.5e45./20b52./16b56./10b62./.5b66." }
+};
+
 // src/ship.js
 function mulberry(a) {
   return () => {
@@ -809,6 +828,8 @@ for (const id in TYPES) {
   TYPES[id].id = id;
   if (c) Object.assign(TYPES[id], { role: c.role, maker: c.maker, field: c.field.slice() }, c.livery ? { livery: c.livery } : null);
 }
+var CUT = Object.fromEntries(Object.entries(CUTS).map(([id, c]) => [id, { grid: c.rows.split("/").map((r) => r.replace(/(\d+)(.)/g, (_, n, ch) => ch.repeat(+n))), gw: c.w, gh: c.h, sill: c.sill }]));
+for (const id in CUT) if (TYPES[id]) TYPES[id].glass = id;
 for (const id in HULLS) {
   const c = COCKPITS[HULLS[id].cockpit];
   if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() });
@@ -1037,7 +1058,7 @@ function buildShip(opt = {}) {
     arr[p * 3 + 1] = c[1];
     arr[p * 3 + 2] = c[2];
   };
-  const gl = glassAt(s, part, P, GLASS2[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
+  const gl = glassAt(s, part, P, CUT[sp.glass] || GLASS2[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
   if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) {
     const p = P(x, y);
     if (part[p]) continue;
@@ -1290,6 +1311,11 @@ function glassAt(s, part, P, C, f = 1) {
       if (C.polar) {
         const fx = nx - C.fx * k, r = Math.hypot(x + 0.5 - fx, y + 0.5 - sill) / k, th = Math.atan2(sill - y - 0.5, x + 0.5 - fx) / Math.PI, a = seg(r, C.rings), b = seg(th, C.sect);
         id = a < 0 || b < 0 ? -1 : a * 8 + b;
+      } else if (C.grid) {
+        if (ht < 5 * k) continue;
+        const ch = C.grid[Math.min(C.gh - 1, Math.floor((y + 0.5 - yt) / ht * C.gh))].charCodeAt(Math.min(C.gw - 1, Math.floor((x + 0.5 - gx0) / Lc * C.gw)));
+        if (ch === 46) continue;
+        id = ch - 97;
       } else if (ht >= (C.min || 5) * k) {
         const v = (y + 0.5 - yt) / ht, u = (x + 0.5 - gx0) / Lc + (0.5 - v) * (C.rake || 0), a = seg(u, C.cols), rows = a === C.cols.length - 2 ? C.noseRows || [0, 1.01] : C.rows, b = seg(v, rows);
         if (a >= 0 && b >= 0) {
