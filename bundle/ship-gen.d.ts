@@ -46,13 +46,16 @@ export interface BuildOptions {
 export interface Room { id: number; type: RoomType; label: string; air: number; open: number; x0: number; x1: number; y0: number; y1: number; total: number; left: number; dead: boolean; airless: boolean; crewed: boolean; hurt: boolean; fire: number }
 export interface Turret { kind: "cannon" | "beam" | "missile"; x: number; y: number; side: "top" | "bot"; room: number; hp: number; hp0: number; charge: number; stun: number; flash: number }
 
+/** What a ground vehicle stands on: a wheel (its axle at x, y, its radius r) or a hover pad (pad: true; x, y its middle, r its half length). */
+export interface Wheel { x: number; y: number; r: number; pad: boolean }
+
 export interface Ship {
   type: ShipType; typeId: string | null; cockpit: CockpitId | null; name: string; faction: FactionId | null; livery: LiveryId | null; fac: Faction; seed: number;
   w: number; h: number; scale: number; len: number; tough: number; bell: number; foot?: number;
   /** Her picture, w x h RGBA, kept up to date by every hit. */
   img: Uint8ClampedArray;
   plate: Uint8Array; plate0: Uint8Array; inner: Uint8Array; frame: Uint8Array; room: Uint8Array; flag: Uint8Array; hot: Uint8Array; hz: Float32Array;
-  rooms: (Room | null)[]; turrets: Turret[]; bells: unknown[]; solid: number; solid0: number; power: boolean; changed: boolean;
+  rooms: (Room | null)[]; turrets: Turret[]; bells: unknown[]; wheels: Wheel[]; solid: number; solid0: number; power: boolean; changed: boolean;
   /** The rectangle of img changed since you last read it: [x0, y0, x1, y1]. */
   dirty: [number, number, number, number];
   /** Her canopy: from x0 to x1, the sill row, how many panes (and `lights`, the panes of her cut that show at this scale, for a type with one); mask per pixel (w*h): 2 a pane, 1 a glazing bar, 0 not glass. */
@@ -210,9 +213,37 @@ export function regionOf(place: string): string | null;
 export function upper(name: string): string;
 
 // ---------- the index: vehicles, models, the small picture ----------
-/** Build a vehicle of the shared list: "buggy", "groundcar", "van" on wheels (tech 1) or hover pads (2, 3); "hardtop", "shuttle", "courier", "hauler" as the ships they are. */
-export function buildVehicle(id: string, opt?: { seed?: number; address?: string; tech?: 1 | 2 | 3; paint?: string; faction?: string; scale?: number }): Ship & { vehicle?: string; drive?: string };
-export const GROUND: Record<string, unknown>;
+export type VehicleView = "side" | "top" | "front" | "back";
+/** The views a ground vehicle is drawn in. */
+export const VEHICLE_VIEWS: VehicleView[];
+/** How worn a ground vehicle is built: 0 clean, 1 worn, 2 wrecked. WEAR names them. */
+export type VehicleWear = 0 | 1 | 2;
+export const WEAR: ["clean", "worn", "wrecked"];
+/** What a pixel of ship.glow says: 0 dark, 1 a headlamp, 2 a tail lamp, 3 a hover pad's light. */
+export const GLOW: { head: 1; tail: 2; pad: 3 };
+export interface VehicleOptions {
+  seed?: number; address?: string;
+  /** 1: on wheels. 2, 3: on hover pads. Default 1. */
+  tech?: 1 | 2 | 3;
+  /** A "#rrggbb" of your own; default one of eight civil paints by her seed. */
+  paint?: string;
+  /** For a flying one (a ship). */
+  faction?: string; scale?: number;
+  /** A ground vehicle from her side (the default: the full ship), from above, from ahead or from behind. The other three are a ship of one room and one layer of plating: painted, hit and shed like any ship, not turned. */
+  view?: VehicleView;
+  /** A ground vehicle built clean (0, the default), worn (1) or wrecked (2: no lamps, no power, flat tyres or dead pads). */
+  wear?: VehicleWear;
+}
+/** A built ground vehicle: a ship, with her glow layer (w * h bytes: GLOW), her view, her wear, and foot, the row she stands on. A flying one of the list comes back as the plain ship she is, without these. */
+export interface Vehicle extends Ship { vehicle: string; drive: "wheels" | "hover"; view: VehicleView; wear: VehicleWear; glow: Uint8Array; foot: number }
+/** Build a vehicle of the shared list: "buggy", "groundcar", "van" on wheels (tech 1) or hover pads (2, 3), in any view and wear; "hardtop", "shuttle", "courier", "hauler" as the ships they are. */
+export function buildVehicle(id: "buggy" | "groundcar" | "van", opt?: VehicleOptions): Vehicle;
+export function buildVehicle(id: string, opt?: VehicleOptions): Ship & Partial<Pick<Vehicle, "vehicle" | "drive" | "view" | "wear" | "glow">>;
+/** The lit pixels of a ship alone, in their own colours, the rest clear: a ground vehicle's lamps and pads (ship.glow), any other ship's lit windows, engines and mast lamp. Dark where a lamp is shot off, a room is dead or she has no power. */
+export function glowImage(ship: Ship): { w: number; h: number; img: Uint8ClampedArray };
+/** A ground vehicle's shape: w, h her side picture in px at scale 1; sec, deck, rows as a ship type's; wheels [where along her, radius]; axle the row of her axles (a share of her height); wide her width in metres; head, tail her lamps [row as a share of her height, rows tall]; glass her own cabin cut, if she has one. */
+export interface GroundVehicle { w: number; h: number; deck: [number, number]; sec: number[][]; rows: [RoomType, number][][]; wheels: [number, number][]; wide: number; axle?: number; head?: [number, number]; tail?: [number, number]; glass?: Record<string, unknown>; seat?: number; [key: string]: unknown }
+export const GROUND: Record<"buggy" | "groundcar" | "van", GroundVehicle>;
 export interface ShipModel { kind: "ship"; id: string; name: string; seed: number; address?: string; size: { w: number; h: number }; levels: { id: number; name: string }[]; rooms: { id: string; kind: string; level: number; x: number; y: number; w: number; h: number }[]; links: [string, string][]; lifts: { id: string; levels: number[]; x: number }[]; fixtures: unknown[] }
 /** A built ship as a plain description with no pixels: decks, rooms in metres, links, a lift where she has decks. */
 export function modelOf(ship: Ship, address?: string): ShipModel;

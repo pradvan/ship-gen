@@ -1,7 +1,7 @@
-// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|carrier|damage|frame|inside|cutaway|aspects|big] [zoom] [names...]
+// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|vehicles|traffic|carrier|damage|frame|inside|cutaway|aspects|big] [zoom] [names...]
 import fs from "node:fs";
 import { createCanvas } from "canvas";
-import { buildShip, buildCapital, small, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, peel, project, makeView } from "../src/index.js";
+import { buildShip, buildCapital, buildVehicle, glowImage, VEHICLES, GROUND, VEHICLE_VIEWS, WEAR, small, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, peel, project, makeView } from "../src/index.js";
 
 const [out = "out/sheet.png", what = "types", zoomArg] = process.argv.slice(2), Z = +zoomArg || 2, GAP = 12, BG = "#0b0e14";
 const cells = []; // { s, label }
@@ -10,6 +10,10 @@ const holed = (s, seed = 5) => { const rnd = mulberry(seed); for (let i = 0; i <
 if (what === "types") for (const t of Object.keys(TYPES)) cells.push({ s: buildShip({ type: t, seed: 3 }), label: t + " / " + (TYPES[t].livery || TYPES[t].fac) + " " + TYPES[t].len + " m" });
 if (what === "factions") for (const t of ["fighter", "corvette", "freighter"]) for (const f of Object.keys(FACTIONS)) cells.push({ s: buildShip({ type: t, faction: f, seed: 3 }), label: t + " / " + f });
 if (what === "car") for (const scale of [1, 2]) for (const seed of [3, 8]) cells.push({ s: buildShip({ cockpit: "car", seed, scale }), label: "HC-5 " + HULLS.hardtop.len + " m, scale " + scale });
+if (what === "vehicles") for (const paint of ["#c8483a", "#3f7fbf", "#d8d2c0"]) for (const id of Object.keys(VEHICLES)) cells.push({ s: buildVehicle(id, { seed: 4, paint }), label: VEHICLES[id].name + " " + VEHICLES[id].len + " m" }); // the list's seven: the ground three take the paint, the flying four are the ships they are
+if (what === "traffic") { // the ground three in every view: on wheels and on pads, clean, worn and wrecked, then by night (the glow layer over a dark street)
+  const night = (s) => { const g = glowImage(s).img, img = new Uint8ClampedArray(s.img.length); for (let p = 0; p < s.w * s.h; p++) { const q = p * 4; if (!s.img[q + 3]) continue; const lit = g[q + 3] > 0; for (let c = 0; c < 3; c++) img[q + c] = lit ? g[q + c] : s.img[q + c] * 0.22; img[q + 3] = 255; } return { w: s.w, h: s.h, img }; };
+  for (const tech of [1, 2]) for (const wear of [0, 1, 2, 3]) { if (cells.length) cells.push({ br: true }); Object.keys(GROUND).forEach((id, n) => VEHICLE_VIEWS.forEach((view, m) => { const s = buildVehicle(id, { seed: [4, 7, 12][n], tech, view, wear: wear % 3 }); cells.push({ s: wear === 3 ? night(s) : s, label: n + m ? (m ? view : VEHICLES[id].name) : (tech === 1 ? "wheels, " : "pads, ") + (wear === 3 ? "by night" : WEAR[wear]) }); })); } }
 if (what === "carrier") { // the capital ship: all of her at half size, whole and with her plating off, then a stretch of her at true size
   const s = buildCapital("kestrel", { seed: +process.env.SEED || 3 }), crop = (x0, y0, cw, ch) => { const img = new Uint8ClampedArray(cw * ch * 4); for (let y = 0; y < ch; y++) img.set(s.img.subarray(((y0 + y) * s.w + x0) * 4, ((y0 + y) * s.w + x0 + cw) * 4), y * cw * 4); return { w: cw, h: ch, img }; };
   cells.push({ s: small(s, 2), label: s.name + ", " + s.len + " m, " + s.w + " px long: all of her at half size" }); peel(s, 1);
@@ -27,9 +31,9 @@ if (what === "aspects") for (const t of ["corvette", "takoma"]) for (const A of 
 
 // lay out in rows no wider than 1800 px
 const W = 1800; let x = GAP, y = GAP + 14, rowH = 0; const pos = [];
-for (const c of cells) { const w = c.s.w * Z, h = c.s.h * Z; if (x + w > W - GAP) { x = GAP; y += rowH + GAP + 14; rowH = 0; } pos.push([x, y]); x += w + GAP; rowH = Math.max(rowH, h); }
+for (const c of cells) { if (c.br) { x = GAP; y += rowH + GAP + 14; rowH = 0; pos.push(null); continue; } const w = c.s.w * Z, h = c.s.h * Z; if (x + w > W - GAP) { x = GAP; y += rowH + GAP + 14; rowH = 0; } pos.push([x, y]); x += w + GAP; rowH = Math.max(rowH, h); }
 const cv = createCanvas(W, y + rowH + GAP), g = cv.getContext("2d"); g.fillStyle = BG; g.fillRect(0, 0, cv.width, cv.height); g.imageSmoothingEnabled = false;
 g.font = "11px sans-serif";
-cells.forEach((c, i) => { const [px, py] = pos[i], t = createCanvas(c.s.w, c.s.h); t.getContext("2d").putImageData(new (globalThis.ImageData || t.getContext("2d").createImageData(1, 1).constructor)(c.s.img, c.s.w, c.s.h), 0, 0);
+cells.forEach((c, i) => { if (c.br) return; const [px, py] = pos[i], t = createCanvas(c.s.w, c.s.h); t.getContext("2d").putImageData(new (globalThis.ImageData || t.getContext("2d").createImageData(1, 1).constructor)(c.s.img, c.s.w, c.s.h), 0, 0);
   g.drawImage(t, px, py, c.s.w * Z, c.s.h * Z); g.fillStyle = "#8a96aa"; g.fillText(c.label, px, py - 3); });
 fs.mkdirSync(out.replace(/[^/\\]+$/, "") || ".", { recursive: true }); fs.writeFileSync(out, cv.toBuffer("image/png")); console.log(out, cv.width + "x" + cv.height);

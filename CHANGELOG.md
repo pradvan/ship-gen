@@ -3,6 +3,37 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.9.0 (2026-12-23)
+
+- **The buggy and the ground car are redrawn.** The buggy is a tall cab on big tyres with a flat hood and a bar
+  across her nose; the ground car is a long low saloon with a boot, raked screens and chrome at both ends. Each has
+  cabin glass with a seat back showing through it, an arch over each wheel, and a lamp at nose and tail, in every
+  paint, at both scales, on wheels and on pads. Their pictures and sizes change (the buggy is 23 x 16 px at scale 1,
+  the ground car 28 x 15), and so do their models (`modelOf`): the cab is a longer share of each. The van keeps her
+  picture but for four lamp pixels.
+- **Vehicle views: `buildVehicle(id, { view })`.** `"top"`, `"front"` and `"back"` for the three ground vehicles,
+  beside `"side"` (the default, as before): the same seed and paint, as long from above as from the side, as tall
+  from an end, and `GROUND[id].wide` metres across. A view is a ship of one room and one layer of plating, so it is
+  painted, hit and shed like any other; it is not turned. `VEHICLE_VIEWS` lists the four.
+- **Wear: `buildVehicle(id, { wear })`.** `0` clean (the default), `1` worn (road dirt, dents, rust, an off-colour
+  panel), `2` wrecked (soot, panels gone, glass smashed, lamps out, no power, flat tyres or dead pads), in every
+  view, drawn into her own layers. `WEAR` names the three.
+- **A glow layer.** A ground vehicle carries `ship.glow`: a byte a pixel, `1` a headlamp, `2` a tail lamp, `3` a
+  pad's light (`GLOW`). `glowImage(ship)` is the lit pixels alone as a picture, for a night scene; on any other
+  ship it gives her lit windows, engines and mast lamp.
+- **What is built on a ship is drawn with more care**, each piece seeded. Engine bells are hooped, ribbed or
+  petalled, with a bolted collar, a lip browned by heat and a hot throat that is lit under power (the pods' bells
+  too). Pods get an intake in a ring, louvres, rivets and a band or pinstripes. Masts come in four kinds (two yards,
+  a receiver cup, a pair of whips, a lattice) with lit tips. Cargo boxes are strapped, with a casting at each corner
+  and a stencilled number. Every ship's picture changes where she has these, the space car's bell included. Her
+  hull's outline, her rooms, her hit points and where her guns stand do not; a mast's own outline differs by a few
+  pixels, so `ship.solid0` can differ by as many.
+- Also on a vehicle: `ship.wheels` (what she stands on), `ship.foot` (the row she stands on), `ship.view`,
+  `ship.wear`. `GROUND` gains `wide`, `axle`, `head`, `tail` and, for the two redrawn, their own glass.
+- **The lab** has a Traffic strip when a ground vehicle is on the stage: all three in every view and wear, a click
+  to put one on the stage, view and wear as controls, and Night to see the glow layer.
+- `scripts/sheet.mjs` draws `vehicles` and `traffic` sheets. The carrier's picture is unchanged.
+
 ## 0.8.0 (2026-12-23)
 
 - **A capital ship: `buildCapital("kestrel", { seed, address, tough })`.** HSC-07, the 275 m drop carrier of

@@ -7,7 +7,7 @@ Thank you for wanting to help. Bug reports, ideas, new ship types, new factions 
 ```
 npm install          # node-canvas for the sheets, esbuild for the bundle
 npm test             # builds the bundle, then runs the tests
-npm run sheet -- out/types.png types 2   # draw a sheet to look at (types, factions, hulls, damage, cutaway, aspects)
+npm run sheet -- out/types.png types 2   # draw a sheet to look at (types, factions, hulls, vehicles, traffic, damage, cutaway, aspects)
 npm run showcase     # redraw the README pictures in docs/
 ```
 
@@ -15,6 +15,8 @@ npm run showcase     # redraw the README pictures in docs/
 
 - `src/ship.js` builds a ship (`buildShip`) and hits her (`punch`, `strip`, `blast`, `shed`, `tickRooms`). It holds
   the tables: `TYPES`, `HULLS`, `FACTIONS`, `GLASS`, `ROOMS`.
+- `src/vehicle.js` builds what rolls on a street (`buildVehicle`): the table `GROUND`, each vehicle's art pass over
+  the ship `buildShip` gives her, her views from above and from her ends, her wear, and her glow layer.
 - `src/capital.js` builds a capital ship (`buildCapital`): the carrier, laid out by hand in her own units, true size.
   Her rooms, levels, lifts and mounts are the shared list's; a room's look is in `src/inside.js` under its kind.
 - `src/inside.js` dresses her rooms: what you see with her plating off. A new piece of furniture goes in `make`;

@@ -60,6 +60,22 @@ The PC-17 patrol craft, PG-27 patrol gunboat, DE-32 destroyer escort and FF-37 f
 
 ![The space car, at scale 1 and 2](docs/car.png)
 
+## On the ground
+
+What rolls on a street is in the kit too: a buggy (2.9 m), a ground car (3.6 m) and a van (4.4 m), on wheels at a
+frontier world and on hover pads further along, in one of eight civil paints by seed or a paint of your own. Each has
+cabin glass with a seat back showing through it, an arch over each wheel, and a lamp at nose and tail. The other
+four on the shared list's vehicles fly, and are the ships they always were.
+
+![The list's seven vehicles in three paints: the buggy, the ground car and the van, then the hardtop, the shuttle, the courier and the hauler](docs/vehicles.png)
+
+The ground three are drawn from four sides (`view: "side" | "top" | "front" | "back"`), the same vehicle in the same
+metres each time, for a street seen side on or a game seen from above; and at three states of wear (`wear: 0` clean,
+`1` worn, `2` wrecked: panels gone, glass smashed, no lamps, flat tyres or dead pads). A glow layer marks the
+lamps and the pads, so a night scene can light them.
+
+![The buggy, the ground car and the van from the side, the top, the front and the back: on wheels and on pads, clean, worn, wrecked, and by night with only their glow layer lit](docs/traffic.png)
+
 ## A capital ship, true size
 
 HSC-07, the 275 m drop carrier you walk in Hardstep, is a hull of her own: 2,145 px long at the kit's 7.8 px a metre,
@@ -105,7 +121,7 @@ Open `playground.html` straight from disk, nothing to install. It is the lab: ev
 
 ![The ship-gen lab: a corvette on the stage with a missile going off in her bridge, her rooms and guns listed beside her](docs/lab.jpg)
 
-Pick a ship, a side and a weapon, click her to fire (hold to keep firing, drag the beam to cut), turn her with the slider. She takes damage by the rule book below and it is drawn by the kit's own effects: rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away. Show over the stage takes her plating off, then her rooms, down to the frame (`peel(ship, 1)` and `peel(ship, 2)` in code: only the picture changes). The Export tab gives you the `buildShip` call for the ship on the stage, a link to her, and her picture as a PNG.
+Pick a ship, a side and a weapon, click her to fire (hold to keep firing, drag the beam to cut), turn her with the slider. She takes damage by the rule book below and it is drawn by the kit's own effects: rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away. Show over the stage takes her plating off, then her rooms, down to the frame (`peel(ship, 1)` and `peel(ship, 2)` in code: only the picture changes). The Export tab gives you the `buildShip` call for the ship on the stage, a link to her, and her picture as a PNG. With a ground vehicle on the stage, a Traffic strip under it lines up all three in every view and wear: click one to put it on the stage, switch view and wear on the strip, and Night shows what the glow layer lights.
 
 To change the kit and run its tests:
 
@@ -202,9 +218,12 @@ For a beam, call `fx.beam(x, y)` while it burns and `land` it every other step a
 ### Vehicles, models and addresses
 
 ```js
-import { buildVehicle, buildShip, modelOf, small, seedOf } from "./ship-gen.mjs";
+import { buildVehicle, glowImage, buildShip, modelOf, small, seedOf } from "./ship-gen.mjs";
 
 const van = buildVehicle("van", { seed: 7, tech: 2 });        // "buggy", "groundcar", "van": wheels at tech 1, hover pads at 2 and 3
+const above = buildVehicle("van", { seed: 7, tech: 2, view: "top" });   // "side" (the default), "top", "front", "back"
+const wreck = buildVehicle("buggy", { seed: 7, wear: 2 });    // 0 clean (the default), 1 worn, 2 wrecked
+const lit = glowImage(van);   // { w, h, img }: only her lit lamps and pads, the rest clear, to draw over a night scene
 const hers = buildShip({ type: "corvette", address: "lantern/lane/freeport/hangar/corvette" }); // her seed is the address's
 const plan = modelOf(hers);   // decks, rooms in metres, links, a lift: no pixels, for a game that draws her another way
 const far = small(hers, 3);   // her picture three times smaller, lit pixels kept
@@ -212,6 +231,22 @@ const far = small(hers, 3);   // her picture three times smaller, lit pixels kep
 
 A vehicle is a ship like any other: the same layers, the same damage. An address is the shared list's way of naming
 a place and a thing in it; the same address gives the same seed in every kit and game.
+
+**Views.** A view from above is as long as her side and `GROUND[id].wide` metres across; a view from an end is that
+wide and as tall as her side, and stands on the same row (`ship.foot`). The side view is the full ship (rooms, frame,
+`project`). The other three are a ship of one room and one layer of plating: `paint`, `punch`, `strip`, `shed`,
+`cool`, `tickRooms` and `small` take them as they take any ship; they are not turned and have no inside to peel to.
+
+**Wear** is drawn into her own layers, so it is damage like any other: dirt and soot are scorch, a missing panel is
+plating gone, and a wreck has no power and cannot move. `ship.wear` says which she was built at. A wreck on wheels
+sits one pixel lower: stand her on `ship.foot`, not on the bottom of her picture.
+
+**The glow layer.** `ship.glow` is one byte a pixel, the size of her picture: `0` dark, `1` a headlamp, `2` a tail
+lamp, `3` a hover pad's light (`GLOW.head`, `GLOW.tail`, `GLOW.pad`). The lamps are in her picture already; the layer
+says where they are, so a night scene can dim her picture and draw the lit pixels at full strength, with a halo if
+it likes. `glowImage(ship)` is that layer as a picture, and leaves out a lamp that was shot off or has no power. It
+works on any ship: one without a glow layer gives her lit windows, her engines and her mast lamp. `ship.wheels` is
+what she stands on: `[{ x, y, r, pad }]`.
 
 ## One list with the other kits
 
@@ -237,6 +272,7 @@ Nothing here is a sprite sheet. `src/ship.js` builds each ship from her type (si
 faction's style (lines, glass, door, paint) as three layers of pixels: plating over the walls and machinery of each
 room over the frame. A fixed palette per faction in flat steps of shade (`dither: true` for a stipple), light from the top left. `src/view.js` turns
 her in the flat plane from the same pixels you shoot; `src/cockpits.js` holds the four cockpit ships (the space car's hull is in `HULLS`, as `hardtop`).
+`src/vehicle.js` holds the ground vehicles: their shapes, their art, their views, their wear and their glow.
 `src/capital.js` lays the carrier out by hand from her numbers, and `src/inside.js` dresses every room, hers and a small ship's.
 `src/universe.mjs` is a copy of the shared list and is not edited here.
 
