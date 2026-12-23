@@ -79,7 +79,11 @@ git clone https://github.com/pradvan/ship-gen.git
 cd ship-gen
 ```
 
-Open `playground.html` straight from disk, nothing to install: pick a ship, a faction and a weapon, click her to fire (hold to keep firing, drag the beam to cut), turn her with the angle slider. She takes damage by the rule book below and it is drawn by the kit's own effects: rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away.
+Open `playground.html` straight from disk, nothing to install. It is the lab: every ship as a picture on the left, the stage in the middle, and tabs on the right for damage, her rooms and guns, her build and export.
+
+![The ship-gen lab: a corvette on the stage with a missile going off in her bridge, her rooms and guns listed beside her](docs/lab.jpg)
+
+Pick a ship, a side and a weapon, click her to fire (hold to keep firing, drag the beam to cut), turn her with the slider. She takes damage by the rule book below and it is drawn by the kit's own effects: rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away. The Export tab gives you the `buildShip` call for the ship on the stage, a link to her, and her picture as a PNG.
 
 To change the kit and run its tests:
 
@@ -126,7 +130,7 @@ fire and damage), her guns (`ship.turrets`), her glass (`ship.glass`) and her do
 ### Damage
 
 Two layers. The pixels: `punch` (a hole), `blast` (a crater and shrapnel), `strip` (a cutter), `shed` (what is cut
-free comes away), `tickRooms` (air, fire, power). And the rule book on top of them, the one the game Canopy Down
+free comes away), `tickRooms` (air, fire, power). And the rule book on top of them, the one my own space combat game
 fights by, so a ship comes apart the same way wherever she is used:
 
 | Call | What it does |
@@ -145,7 +149,7 @@ doubled. `out` collects `[x, y, r, g, b, ...]` of the pieces knocked off, for yo
 
 ### What it looks like
 
-`createFx()` is the picture of all that, the effects Canopy Down draws round a ship: sparks, debris in her own
+`createFx()` is the picture of all that, the effects the game draws round a ship: sparks, debris in her own
 colours, flame and smoke out of her holes, tanks that bleed, air jetting from a holed room and her crew going with
 it, fireballs by what blew (the explosion kit is a copy of cockpit-gen's), shock rings and rays, the white-out of a
 reactor, lightning as her power goes, pieces cut off her tumbling away, her engine flames, her guns on their mounts,

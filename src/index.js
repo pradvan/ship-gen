@@ -1,9 +1,9 @@
 // ship-gen: seeded pixel-art spaceships, side on, that come apart pixel by pixel. One file, no dependencies.
 export { buildShip, paint, cool, punch, strip, blast, shed, tickRooms, solidAt, roomAt, roomsOf, anyWorks, works, suited, canMove, canFire, mulberry,
   TYPES, HULLS, HULL_OF, FACTIONS, FACTION_ALIAS, LIVERIES, GLASS, ROOMS, PX_PER_M, COCKPIT, smoothSec } from "./ship.js";
-// The damage rules on top of the pixels: what a round does, what a dying room does, the reactor's end (the rules Canopy Down fights by).
+// The damage rules on top of the pixels: what a round does, what a dying room does, the reactor's end (the rules the game fights by).
 export { strike, land, hitTurrets, ignite, blowRoom, breach, stepDamage, hullLeft, destroyed, ROUNDS, HITS, BLOW, BOOM, GUN_HIT, FIRE_CHANCE, BREACH_AFTER, DESTROYED_AT } from "./damage.js";
-// What it looks like: the effects Canopy Down draws round a ship being shot apart (needs a canvas; everything above does not).
+// What it looks like: the effects the game draws round a ship being shot apart (needs a canvas; everything above does not).
 export { createFx, roomBlast, endOf, cookOff, ROOM_BLAST, BLAST_RADII, POP_EVERY, POP_GAP, MAX_BLASTS } from "./fx.js";
 export { makeView, project, prepEnds } from "./view.js";
 export { COCKPITS } from "./cockpits.js";

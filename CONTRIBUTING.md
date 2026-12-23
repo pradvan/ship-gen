@@ -15,6 +15,10 @@ npm run showcase     # redraw the README pictures in docs/
 
 - `src/ship.js` builds a ship (`buildShip`) and hits her (`punch`, `strip`, `blast`, `shed`, `tickRooms`). It holds
   the tables: `TYPES`, `HULLS`, `FACTIONS`, `GLASS`, `ROOMS`.
+- `src/damage.js` is the rule book on top of those: what a round does (`land`, `strike`), what a dying room does
+  (`stepDamage`, `blowRoom`), the reactor's end (`breach`), and the weapon tables `ROUNDS` and `HITS`.
+- `src/fx.js` is what it looks like (`createFx`): sparks, debris, fire, smoke, fireballs, pieces tumbling away. It is
+  the only part that needs a canvas. `src/blast.js` is a copy of cockpit-gen's explosion kit: change it there.
 - `src/view.js` turns her: `project` draws her at any angle from the side picture, `makeView` picks through it.
 - `src/cockpits.js` ties the four cockpits to their hulls.
 - `playground.html` is only controls over `bundle/ship-gen.js`, so run `npm run bundle` after changing `src/`.

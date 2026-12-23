@@ -3,94 +3,267 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ship-gen playground</title>
+<title>ship-gen lab</title>
+<!-- The ship-gen lab. Open this file straight from disk (or any static server on the repo root).
+     The ships, their damage and its effects are the kit in bundle/ship-gen.js (source in src/); this page is only its
+     controls: pick a ship on the left, click her to shoot her, work her from the tabs on the right. -->
 <style>
-  :root { color-scheme: dark; }
-  body { margin: 0; background: #0b0e14; color: #c8d0dc; font: 14px/1.4 system-ui, sans-serif; }
-  header { padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; border-bottom: 1px solid #1d2330; }
-  h1 { font-size: 16px; margin: 0; color: #fff; }
-  .brand { margin: 0 12px 0 0; } .brand p { margin: 2px 0 0; font-size: 12px; color: #7c8799; }
-  label { display: flex; gap: 6px; align-items: center; }
-  select, input, button { background: #151a24; color: #dfe6ef; border: 1px solid #2a3242; border-radius: 4px; padding: 4px 8px; font: inherit; }
-  button { cursor: pointer; }
-  button:hover { border-color: #4a5a78; }
-  main { padding: 18px; }
-  canvas { image-rendering: pixelated; display: block; cursor: crosshair; touch-action: none; }
-  .note { color: #7c8799; margin: 10px 0 0; max-width: 900px; }
-  #stat { margin: 0 0 10px; font: 12px/1.4 ui-monospace, Consolas, monospace; color: #9aa6b8; min-height: 34px; }
-  #stat b { color: #ffd24a; font-weight: 600; } #stat .bad { color: #ff5a48; } #stat .dim { color: #566070; }
+  :root { color-scheme: dark; --bg: #090c11; --panel: #0f131b; --card: #151a24; --card2: #1a2130; --line: #1f2634; --edge: #2c3546; --ink: #d5dbe6; --dim: #8490a3; --faint: #5a6577; --hot: #ffb23c; --hot2: #ffd58a;
+    --ok: #58c878; --warn: #e0a030; --bad: #d2392e; --slug: #e9a53a; --beam: #58c8ff; --missile: #ff6f5e; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, "Segoe UI", sans-serif; display: grid; grid-template-columns: 236px minmax(0, 1fr) 324px; overflow: hidden; }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; background: var(--card); border: 1px solid var(--edge); border-radius: 6px; padding: 5px 10px; color: #dfe6ef; }
+  button:hover { border-color: var(--hot); } button:focus-visible, input:focus-visible { outline: 2px solid var(--hot); outline-offset: 1px; }
+  button:disabled { opacity: 0.4; cursor: default; border-color: var(--edge); }
+  button.primary { background: var(--hot); border-color: var(--hot); color: #17110a; font-weight: 600; } button.primary:hover { background: var(--hot2); }
+  button.danger { border-color: #5a2a26; color: #ffb0a6; } button.danger:hover { border-color: var(--bad); background: #2a1412; }
+  input[type=number] { background: var(--card); border: 1px solid var(--edge); border-radius: 6px; padding: 5px 8px; min-width: 0; width: 100%; }
+  input[type=range] { width: 100%; accent-color: var(--hot); margin: 0; }
+  canvas, img { image-rendering: pixelated; }
+  h3 { font-size: 10.5px; margin: 0 0 7px; color: var(--dim); letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; }
+  kbd { background: var(--card); border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 11px ui-monospace, monospace; color: #dfe6ef; }
+  .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+  [hidden] { display: none !important; }
+
+  /* ---- the hangar: every ship, as she looks ---- */
+  #hangar { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .brand { padding: 13px 14px 11px; border-bottom: 1px solid var(--line); }
+  .brand b { font-size: 15px; color: #fff; letter-spacing: 0.03em; } .brand b i { color: var(--hot); font-style: normal; }
+  .brand p { margin: 2px 0 0; color: var(--dim); font-size: 12px; }
+  .roll { padding: 10px 14px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr 72px; gap: 6px; }
+  .roll button { padding: 7px; }
+  #cards { padding: 10px 10px 24px; flex: 1; min-height: 0; }
+  #cards h3 { margin: 12px 4px 6px; } #cards h3:first-child { margin-top: 0; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 5px; }
+  .cardx { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; text-align: left; display: grid; grid-template-columns: 84px 1fr; gap: 9px; align-items: center; min-width: 0; }
+  .cardx img, .cardx .ph { width: 84px; height: 30px; object-fit: contain; display: block; }
+  .cardx .tx { display: flex; flex-direction: column; min-width: 0; }
+  .cardx b { font-size: 11.5px; letter-spacing: 0.06em; color: #e6ebf3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cardx i { font-style: normal; font-size: 10.5px; color: var(--dim); white-space: nowrap; }
+  .cardx.on { border-color: var(--hot); background: #201a10; box-shadow: 0 0 0 1px var(--hot) inset; }
+
+  /* ---- the stage ---- */
+  main { min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px 10px; gap: 10px; background: radial-gradient(ellipse 70% 50% at 50% 55%, #121823 0, #0b0f16 60%, var(--bg) 100%); }
+  .head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex: none; }
+  .title b { display: block; font-size: 22px; line-height: 1.1; letter-spacing: 0.06em; color: #fff; }
+  .tags { display: flex; gap: 5px; margin-top: 6px; flex-wrap: wrap; } .tag { font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); border: 1px solid var(--edge); border-radius: 20px; padding: 1px 8px; background: rgba(15, 19, 27, 0.7); }
+  .tag i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 0; }
+  .mode { display: flex; gap: 8px; align-items: center; color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .seg { display: inline-flex; border: 1px solid var(--edge); border-radius: 7px; overflow: hidden; background: var(--card); flex-wrap: wrap; }
+  .seg button { border: 0; border-radius: 0; background: transparent; padding: 6px 12px; color: var(--dim); } .seg button + button { border-left: 1px solid var(--edge); }
+  .seg button:hover { color: #fff; } .seg button.on { background: var(--hot); color: #17110a; font-weight: 600; }
+  .status { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; flex: none; font-size: 11.5px; color: var(--dim); font-variant-numeric: tabular-nums; min-height: 20px; }
+  .meter { display: grid; grid-template-columns: auto 72px 34px; gap: 6px; align-items: center; } .meter em { font-style: normal; color: var(--faint); text-align: right; }
+  .bar { height: 5px; background: #1b2130; border-radius: 3px; overflow: hidden; display: block; } .bar b { display: block; height: 100%; background: var(--ok); border-radius: 3px; transition: width 0.15s; }
+  .bar b.low { background: var(--warn); } .bar b.fail { background: var(--bad); } .bar b.gone { background: #3a4252; }
+  .count b { color: var(--ink); font-weight: 600; }
+  .pill { font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; border-radius: 20px; padding: 1px 9px; border: 1px solid var(--edge); color: var(--dim); }
+  .pill.on { color: var(--ok); border-color: #2a5a38; } .pill.warn { color: var(--hot2); border-color: #5a4520; } .pill.end { color: #ff8a7a; border-color: #5a2a26; }
+  .vwrap { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; }
+  #cv { display: block; cursor: crosshair; touch-action: none; flex: none; }
+  #cv.turned { cursor: default; }
+  #cv:focus, #cv:focus-visible { outline: none; } /* she may run past the stage, so a ring round the canvas would be two stray lines */
+  .dock { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+  .dockbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; background: rgba(15, 19, 27, 0.88); border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; max-width: 100%; }
+  #weapon button[data-v=gun].on { background: var(--slug); } #weapon button[data-v=beam].on { background: var(--beam); } #weapon button[data-v=missile].on { background: var(--missile); }
+  .tog.on { background: #2a2110; border-color: var(--hot); color: var(--hot2); }
+  .rng { display: inline-flex; gap: 7px; align-items: center; color: var(--dim); padding: 0 4px; white-space: nowrap; } .rng input { width: 110px; } .rng span { min-width: 34px; font-variant-numeric: tabular-nums; }
+  .hint { text-align: center; color: var(--faint); font-size: 12px; line-height: 1.7; padding: 0 12px; max-width: 100%; }
+  #last { color: var(--dim); } #last b { color: var(--hot2); font-weight: 600; }
+
+  /* ---- the workbench ---- */
+  #bench { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); flex: none; }
+  .tabs button { border: 0; border-radius: 0; background: transparent; padding: 11px 0 9px; color: var(--dim); border-bottom: 2px solid transparent; font-size: 12px; }
+  .tabs button:hover { color: #fff; } .tabs button.on { color: var(--hot); border-bottom-color: var(--hot); }
+  .pane { padding: 14px 14px 30px; flex: 1; min-height: 0; } .pane > section + section { margin-top: 18px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+  .f { margin-bottom: 10px; } .f > label { display: block; color: var(--dim); font-size: 11.5px; margin-bottom: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; } .chip { padding: 3px 9px; border-radius: 20px; font-size: 11.5px; background: var(--card); }
+  .chip.on { background: var(--hot); border-color: var(--hot); color: #17110a; font-weight: 600; } .chip i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; }
+  .chip.dead { color: var(--faint); text-decoration: line-through; }
+  .help { color: var(--dim); font-size: 12px; margin: 0 0 9px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .inlist .r { display: grid; grid-template-columns: 82px 1fr 64px; gap: 8px; align-items: center; height: 21px; font-size: 12px; color: var(--dim); white-space: nowrap; } .inlist .r em { font-style: normal; text-align: right; font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+  .inlist .r.off span:first-child { color: var(--faint); text-decoration: line-through; } .inlist .r em.s1 { color: var(--warn); } .inlist .r em.s2 { color: #e8742c; } .inlist .r em.s3 { color: var(--bad); }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--dim); margin-bottom: 8px; } .legend i { font-style: normal; } .legend i::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 5px; }
+  pre { margin: 0 0 8px; padding: 9px 10px; background: #0b0e14; border: 1px solid var(--line); border-radius: 8px; font: 11.5px/1.5 ui-monospace, Consolas, monospace; color: #c8d0dc; white-space: pre-wrap; word-break: break-word; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #201a10; border: 1px solid var(--hot); color: var(--hot2); padding: 7px 14px; border-radius: 8px; opacity: 0; transition: opacity 0.18s; pointer-events: none; z-index: 5; }
+  .toast.on { opacity: 1; }
+  @media (max-width: 1080px) { body { grid-template-columns: 172px minmax(0, 1fr) 300px; } .cardx { grid-template-columns: 1fr; gap: 3px; } .cardx img, .cardx .ph { width: 100%; } .roll { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) { html, body { height: auto; } body { display: block; overflow: auto; } main { height: 74vh; padding: 10px; } #hangar { border: 0; }
+    #cards { display: flex; gap: 8px; overflow-x: auto; padding: 8px 10px; } #cards h3 { display: none; } .grid { display: flex; gap: 6px; } .cardx { flex: 0 0 118px; } #bench { border: 0; border-top: 1px solid var(--line); } .pane { overflow: visible; } .hint .keys { display: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><h1>ship-gen</h1><p>Build a ship, shoot her apart, turn her.</p></div>
-  <label>ship <select id="type"></select></label>
-  <label>faction <select id="faction"></select></label>
-  <label>seed <input id="seed" type="number" value="3" style="width:70px"></label>
-  <label>scale <select id="scale"><option selected>1</option><option>2</option></select></label>
-  <label>angle <input id="angle" type="range" min="-180" max="180" step="15" value="90"> <span id="adeg">90</span></label>
-  <label><input id="dither" type="checkbox"> dither</label>
-  <label><input id="gear" type="checkbox"> gear</label>
-  <label>weapon <select id="weapon"></select></label>
-  <button id="reset">rebuild</button>
-</header>
+<aside id="hangar">
+  <div class="brand"><b>ship<i>-</i>gen lab</b><p>Pick a ship, shoot her apart, turn her.</p></div>
+  <div class="roll">
+    <button class="primary" id="roll" title="The same ship from another seed (N)">Roll her again</button>
+    <input type="number" id="seed" value="3" min="1" title="The seed: the same number builds the same ship" aria-label="Seed">
+  </div>
+  <div id="cards" class="scroll"></div>
+</aside>
+
 <main>
-  <p id="stat"></p>
-  <canvas id="cv"></canvas>
-  <p class="note">Click her to fire, hold to keep firing; hold the beam and drag it to cut. Both the damage and what it looks like are Canopy Down's: a slug glances off plating too thick for it, a beam cuts, a warhead craters; a hit near a gun hurts the gun; a round that gets inside may start a fire; a room shot to under half goes up by what was in it; a dead reactor breaches a moment later and breaks her back. The second group of weapons is what lands on a hull you sit in, by the cockpit's hit types. Turn her with the angle slider (she is shot side on, at 90).</p>
+  <div class="head">
+    <div class="title"><b id="name"></b><div class="tags" id="tags"></div></div>
+    <div class="mode">Drawn at <span class="seg" id="scale" title="Scale 1 is 7.8 pixels a metre; 2 is twice that, with the detail still one pixel fine"><button data-v="1">1x</button><button data-v="2">2x</button></span></div>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="vwrap" id="wrap"><canvas id="cv" tabindex="0" aria-label="The ship: click her to fire there"></canvas></div>
+  <div class="dock">
+    <div class="dockbar">
+      <span class="seg" id="weapon"><button data-v="gun" title="A slug: it holes thin plating and glances off thick (1)">Gun</button><button data-v="beam" title="A beam: hold it and drag to cut (2)">Beam</button><button data-v="missile" title="A warhead: a crater, shrapnel, fire in the room (3)">Missile</button></span>
+      <span class="seg" id="mark" title="The weapon's mark: a bigger hole, a wider cut, a bigger warhead"><button data-v="0">Mk I</button><button data-v="1">Mk II</button><button data-v="2">Mk III</button></span>
+      <label class="rng" title="Her heading: 90 is side on, 0 bow on, 180 stern on">Turn <input type="range" id="angle" min="-180" max="180" step="15" value="90" aria-label="Heading"><span id="adeg">90</span></label>
+      <button class="primary" id="repair" title="Build her again, whole (R)">Repair</button>
+    </div>
+    <div class="hint"><span id="hint"></span><span class="keys"> &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> weapon <kbd>M</kbd> mark <kbd>R</kbd> repair <kbd>N</kbd> new seed <kbd>B</kbd> breach</span><br><span id="last">&nbsp;</span></div>
+  </div>
 </main>
+
+<aside id="bench">
+  <div class="tabs" id="tabs"><button data-v="damage" class="on">Damage</button><button data-v="rooms">Rooms</button><button data-v="build">Build</button><button data-v="export">Export</button></div>
+
+  <div class="pane scroll" data-pane="damage">
+    <section><h3>The next round</h3><p class="help">Click her to fire, hold to keep firing. A slug glances off plating too thick for it, a beam cuts, a warhead craters. Pick the weapon under the stage, or one of the rounds that land on a hull you sit in (the cockpit's hit types):</p>
+      <div class="chips" id="hits"></div></section>
+    <section><h3>Shoot out a room</h3><p class="help">A room shot to under half goes up by what was in it, and takes its guns with it.</p><div class="chips" id="blow"></div></section>
+    <section><h3>Fire</h3><div class="acts"><button id="fire" title="A fire in one of her rooms that has air (F)">Light a fire</button><button id="putout">Put out fires</button></div></section>
+    <section><h3>Her end</h3><p class="help">A dead reactor breaches a moment later and breaks her back. A salvo is twelve missiles along her.</p>
+      <div class="acts"><button class="danger" id="breach">Breach the reactor</button><button class="danger" id="salvo">Fire a salvo</button></div></section>
+    <section><div class="acts"><button class="primary" id="repair2">Repair her</button></div></section>
+  </div>
+
+  <div class="pane scroll" data-pane="rooms" hidden>
+    <section><h3>Rooms</h3><p class="help">Each room is graded by how much of it is left: whole, hurt under 78%, dead under 45%. A holed room loses its air; a fire eats it.</p><div class="inlist" id="rooms"></div></section>
+    <section><h3>Guns</h3><div class="legend"><i style="color:var(--slug)">cannon</i><i style="color:var(--beam)">beam</i><i style="color:var(--missile)">missile</i></div><div class="inlist" id="guns"></div></section>
+    <section><h3>What still works</h3><div class="inlist" id="works"></div></section>
+  </div>
+
+  <div class="pane scroll" data-pane="build" hidden>
+    <section><h3>Who flies her</h3><p class="help" id="fachelp">A side decides her lines (rounded or straight), her door and her paint. Her cockpit glass is her type's.</p><div class="chips" id="factions"></div></section>
+    <section><h3>Livery</h3><div class="chips" id="liveries"></div></section>
+    <section><h3>Fittings</h3><div class="acts"><button class="tog" id="gear" title="Landing legs, for a ship standing on a floor">Landing gear</button><button class="tog" id="dither" title="Stipple the shading (off: flat steps)">Dither</button></div></section>
+    <section><h3>Armour</h3><p class="help">Extra hit points on her plating, 0 to 2.</p><span class="seg" id="tough"><button data-v="0">Stock</button><button data-v="1">+1</button><button data-v="2">+2</button></span></section>
+  </div>
+
+  <div class="pane scroll" data-pane="export" hidden>
+    <section><h3>Build this ship</h3><p class="help">The call that builds the ship on the stage.</p><pre id="code"></pre><div class="acts"><button id="copycode">Copy the code</button><button id="copylink" title="A link that opens the lab on this ship">Copy a link</button></div></section>
+    <section><h3>Her picture</h3><p class="help">A PNG of her as she is now, holes and all, on a clear background.</p><div class="acts"><button id="png1">PNG at 1x</button><button id="png4">PNG at 4x</button></div></section>
+    <section><h3>Use it</h3><p class="help">Copy <b>bundle/ship-gen.mjs</b> into your game: one file, no dependencies, MIT. The readme has the rest.</p></section>
+  </div>
+</aside>
+<div class="toast" id="toast" role="status"></div>
+
 <script src="bundle/ship-gen.js"></script>
 <script>
 const G = window.ShipGen, $ = (id) => document.getElementById(id), cv = $("cv"), g = cv.getContext("2d");
-for (const t of Object.keys(G.TYPES)) $("type").add(new Option(t + " (" + G.TYPES[t].len + " m)", "type:" + t));
-for (const [id, c] of Object.entries(G.COCKPITS)) $("type").add(new Option(c.name + " (" + id + ")", "cockpit:" + id));
-$("type").add(new Option(G.HULLS.hardtop.name + " space car (car)", "cockpit:car"));
-$("type").value = "type:corvette";
-$("faction").add(new Option("her own", "")); for (const f of Object.keys(G.FACTIONS)) $("faction").add(new Option(G.FACTIONS[f].label + " (" + f + ")", f)); for (const l of Object.keys(G.LIVERIES)) $("faction").add(new Option(G.LIVERIES[l].label + " (livery)", l));
-// The weapons: a ship's own by mark (ROUNDS), then what lands on your own hull by cockpit hit type (HITS).
-const WEAPONS = {}, MK = ["Mk I", "Mk II", "Mk III"];
-{ const a = document.createElement("optgroup"); a.label = "a ship's weapons"; const b = document.createElement("optgroup"); b.label = "on your own hull";
-  for (const [id, marks] of Object.entries(G.ROUNDS)) marks.forEach((w, i) => { WEAPONS[id + i] = w; a.append(new Option(id + " " + MK[i], id + i)); });
-  for (const [id, w] of Object.entries(G.HITS)) { WEAPONS["hit:" + id] = w; b.append(new Option(id, "hit:" + id)); }
-  $("weapon").append(a, b); $("weapon").value = "gun0"; }
-// The game's own clock: 60 steps a second. A gun fires every 14 steps, a missile every 42, the beam lands every other step;
-// her glow cools every 3, her rooms are run every 6 (a tenth of a second).
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
+
+// ---------- what is on the stage: all of it lives in the address, so a link opens the same ship ----------
+const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "" };
+{ const h = new URLSearchParams(location.hash.slice(1)); for (const k of Object.keys(st)) if (h.has(k)) { const v = h.get(k); st[k] = typeof st[k] === "number" ? +v || 0 : typeof st[k] === "boolean" ? v === "1" : v; } }
+const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: "Ship types", name: G.TYPES[id].name, len: G.TYPES[id].len, role: G.ROLES[G.TYPES[id].role], opt: { type: id } })),
+  ...Object.entries(G.COCKPITS).map(([id, c]) => ({ key: "cockpit:" + id, group: "Cockpit ships", name: c.name, len: c.len, role: cap(c.type), opt: { cockpit: id } })),
+  { key: "cockpit:car", group: "And a car", name: G.HULLS.hardtop.name, len: G.HULLS.hardtop.len, role: "Space car", opt: { cockpit: "car" } }];
+if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette";
+const shipOf = () => SHIPS.find((q) => q.key === st.ship), isType = () => st.ship.startsWith("type:");
+const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; return o; };
+const saveHash = () => { const d = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "" }, p = new URLSearchParams(); for (const k of Object.keys(st)) if (st[k] !== d[k]) p.set(k, typeof st[k] === "boolean" ? "1" : st[k]); history.replaceState(null, "", p.toString() ? "#" + p : location.pathname + location.search); };
+
+// The game's own clock: 60 steps a second. A gun fires every 14, a missile every 42, the beam lands every other step along the
+// line it was dragged; her glow cools every 3 steps and her rooms are run every 6 (a tenth of a second).
 const STEP = 1 / 60, GUN_EVERY = 14, MISSILE_EVERY = 42, PADX = 70, PADT = 60, PADB = 46;
 const fx = G.createFx(), scene = new OffscreenCanvas(8, 8), sc = scene.getContext("2d");
-let s, rnd = G.mulberry(7), Z = 3, W = 8, H = 8, n = 0, aim = null, held = false, cut = null, nextShot = 0;
-function build() {
-  const [kind, id] = $("type").value.split(":"), opt = { seed: +$("seed").value || 1, scale: +$("scale").value, dither: $("dither").checked, gear: $("gear").checked };
-  if (kind === "cockpit") opt.cockpit = id; else { opt.type = id; if ($("faction").value) opt.faction = $("faction").value; }
-  $("faction").disabled = kind === "cockpit"; s = G.buildShip(opt); rnd = G.mulberry(7 + opt.seed); nextShot = 0; cut = null;
-  const k = s.scale; W = s.w + PADX * 2 * k; H = s.h + (PADT + PADB) * k; scene.width = W; scene.height = H; fx.clear(); fx.view(W, H, PADX * k, PADT * k); stat();
-}
+let s, rnd = G.mulberry(7), W = 8, H = 8, n = 0, aim = null, held = false, cut = null, nextShot = 0, salvo = [];
+const roundOf = () => (st.hit ? G.HITS[st.hit] : G.ROUNDS[st.weapon][st.mark]);
 const side = () => +$("angle").value === 90;
+
+function build() {
+  s = G.buildShip(optOf()); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
+  const k = s.scale; W = s.w + PADX * 2 * k; H = s.h + (PADT + PADB) * k; scene.width = W; scene.height = H; fx.clear(); fx.view(W, H, PADX * k, PADT * k);
+  saveHash(); head(); blowChips(); status(); panes(); code(); $("last").innerHTML = "&nbsp;";
+}
 /** One round arrives at (x, y) in her pixels: the kit's land(), then the kit's picture of it. */
-function arrive(w, x, y) { const out = [], q = G.land(s, w, x, y, rnd, out); fx.landed(s, q, x, y, out); }
+function arrive(w, x, y) {
+  const out = [], q = G.land(s, w, x, y, rnd, out); fx.landed(s, q, x, y, out); if (w.kind === "beam") return;
+  const r = G.roomAt(s, x, y), where = r ? " in the <b>" + r.label.toLowerCase() + "</b>" : "";
+  $("last").innerHTML = !q ? "Through a hole: nothing left there to hit." : q.glanced ? "It <b>glanced off</b>: her plating there is thicker than the round's punch, and weaker for it." : q.kind === "missile" ? "A warhead" + where + ": a crater, shrapnel round it, fire inside." : q.hit && q.hit.inners ? "Through her plating and into what is behind it" + where + "." : "Plating off" + where + ".";
+}
 /** The trigger is held on (aim): the gun fires in its cycle, a missile leaves its tube, the beam burns along the line it is dragged. */
 function trigger() {
-  const w = WEAPONS[$("weapon").value], [x, y] = aim;
+  const w = roundOf(), [x, y] = aim;
   if (w.kind === "beam") { fx.beam(x, y); if (n & 1) { const from = cut || aim, d = Math.hypot(x - from[0], y - from[1]), m = Math.min(24, Math.max(1, Math.ceil(d / Math.max(1, w.cut * s.scale * 0.6)))); for (let i = 1; i <= m; i++) arrive(w, from[0] + ((x - from[0]) * i) / m, from[1] + ((y - from[1]) * i) / m); cut = [x, y]; } return; }
   if (n < nextShot) return; nextShot = n + (w.kind === "missile" ? MISSILE_EVERY : GUN_EVERY);
   fx.shoot(w.kind, x, y, () => arrive(w, x, y));
 }
 function step() {
   n++; if (aim && side()) { trigger(); if (!held) aim = null; } else { fx.beam(); cut = null; } // a quick click still fires its one round
+  if (salvo.length && n % 9 === 0) { const [x, y] = salvo.shift(), w = G.ROUNDS.missile[2]; fx.shoot("missile", x, y, () => arrive(w, x, y)); }
   if (n % 3 === 0) G.cool(s, 16);
-  if (n % 6 === 0) { const out = [], ev = G.stepDamage(s, 0.1, rnd, out); fx.happened(s, ev, out); if (n % 12 === 0) stat(); }
+  if (n % 6 === 0) { const out = [], ev = G.stepDamage(s, 0.1, rnd, out); fx.happened(s, ev, out); for (const e of ev) said(e); if (n % 12 === 0) { status(); panes(); } }
   fx.step(s);
 }
-function stat() {
-  const pct = Math.round(G.hullLeft(s) * 100), guns = s.turrets.filter((t) => G.canFire(s, t)).length;
-  const rooms = s.rooms.filter(Boolean).map((r) => "<span class='" + (r.dead ? "dim" : r.fire > 0 || r.airless ? "bad" : "") + "'>" + r.label + " " + Math.round((r.left / r.total) * 100) + (r.fire > 0 ? " fire" : "") + (r.airless ? " no air" : "") + "</span>").join(" &middot; ");
-  const html = (G.destroyed(s) ? "<b class='bad'>DESTROYED</b>" : "HULL <b>" + pct + "%</b>") + " &nbsp; guns " + guns + "/" + s.turrets.length + (G.canMove(s) ? "" : " &nbsp; <span class='bad'>cannot move</span>") + (s.power ? "" : " &nbsp; <span class='bad'>no power</span>") + "<br>" + rooms;
-  if (html !== stat.was) $("stat").innerHTML = stat.was = html;
+function said(e) { const r = e.room, nm = r ? "<b>" + r.label.toLowerCase() + "</b>" : "";
+  const t = e.what === "blown" ? "Her " + nm + " has gone up." : e.what === "airless" ? "Her " + nm + " has lost its air." : e.what === "fire" ? "Fire in her " + nm + "." : e.what === "dark" ? "Her <b>reactor</b> is dead: no power, and it will breach." : e.what === "breach" ? "<b>Reactor breach.</b> Her back is broken." : e.what === "destroyed" ? "<b>She is destroyed.</b> Repair brings her back." : e.what === "piece" && e.piece.n > 150 ? "A piece of her has been <b>cut loose</b>." : "";
+  if (t) $("last").innerHTML = t; }
+
+// ---------- the page round the stage ----------
+function head() {
+  const q = shipOf(), fac = G.FACTIONS[s.faction], tags = $("tags"); $("name").textContent = q.name; tags.textContent = "";
+  tags.append(el("span", "tag", (Math.round(q.len * 10) / 10) + " m"), el("span", "tag", q.role));
+  if (s.livery && G.LIVERIES[s.livery]) tags.append(el("span", "tag", G.LIVERIES[s.livery].label + " livery")); else if (fac) { const t = el("span", "tag"), dot = el("i"); dot.style.background = fac.colour; t.append(dot, fac.label); tags.append(t); }
+  tags.append(el("span", "tag", "seed " + (st.seed || 1)), el("span", "tag", s.w + " x " + s.h + " px"));
+  for (const c of document.querySelectorAll(".cardx")) c.classList.toggle("on", c.dataset.key === st.ship);
+  seg("scale", st.scale); seg("weapon", st.hit ? "" : st.weapon); seg("mark", st.hit ? "" : st.mark); seg("tough", st.tough); $("gear").classList.toggle("on", st.gear); $("dither").classList.toggle("on", st.dither); $("seed").value = st.seed || 1;
+  for (const c of $("hits").children) c.classList.toggle("on", c.dataset.v === st.hit);
+  const own = !isType(); for (const c of $("factions").children) { c.disabled = own; c.classList.toggle("on", !own && !st.livery && c.dataset.v === st.faction); } for (const c of $("liveries").children) { c.disabled = own; c.classList.toggle("on", !own && c.dataset.v === st.livery); }
+  $("fachelp").textContent = own ? "A cockpit ship is in her own paint whoever flies her." : "A side decides her lines (rounded or straight), her door and her paint. Her cockpit glass is her type's.";
+  hint();
 }
-let lastT = performance.now(), acc = 0;
+const seg = (id, v) => { for (const b of $(id).children) b.classList.toggle("on", b.dataset.v === String(v)); };
+function hint() { cv.classList.toggle("turned", !side()); $("hint").textContent = !side() ? "She is turned: bring her back to 90 to shoot her." : roundOf().kind === "beam" ? "Hold the beam on her and drag it to cut." : "Click her to fire, hold to keep firing."; }
+const barOf = (v, dead) => { const b = el("span", "bar"), i = el("b", dead ? "gone" : v < 0.45 ? "fail" : v < 0.78 ? "low" : ""); i.style.width = Math.round(Math.max(0, Math.min(1, v)) * 100) + "%"; b.append(i); return b; };
+function status() {
+  const box = $("status"), left = G.hullLeft(s), lost = G.destroyed(s), guns = s.turrets.filter((t) => G.canFire(s, t)).length, key = [Math.round(left * 100), lost, guns, s.power, G.canMove(s), s.rooms.filter((r) => r && r.fire > 0).length].join();
+  if (key === status.was) return; status.was = key; box.textContent = "";
+  const m = el("span", "meter"), em = el("em", "", Math.round(left * 100) + "%"); m.append("Hull", barOf((left - G.DESTROYED_AT) / (1 - G.DESTROYED_AT), lost), em); box.append(m);
+  if (s.turrets.length) { const c = el("span", "count"); c.append("Guns ", el("b", "", guns + "/" + s.turrets.length)); box.append(c); }
+  box.append(el("span", "pill " + (s.power ? "on" : "end"), s.power ? "Power on" : "No power"), el("span", "pill " + (G.canMove(s) ? "on" : "warn"), G.canMove(s) ? "Under way" : "Dead in space"));
+  const fires = s.rooms.filter((r) => r && r.fire > 0).length; if (fires) box.append(el("span", "pill warn", fires + (fires > 1 ? " fires" : " fire")));
+  if (lost) box.append(el("span", "pill end", "Destroyed"));
+}
+function panes() {
+  for (const c of $("blow").children) c.classList.toggle("dead", !!s.rooms[+c.dataset.v].dead);
+  if ($("tabs").querySelector(".on").dataset.v !== "rooms") return;
+  const rows = (box, list) => { box.textContent = ""; for (const [name, v, text, lv, off, col] of list) { const r = el("div", "r" + (off ? " off" : "")), a = el("span", "", name); if (col) a.style.color = col; r.append(a, barOf(v, off), el("em", lv ? "s" + lv : "", text)); box.append(r); } if (!list.length) box.append(el("p", "help", "None.")); };
+  rows($("rooms"), s.rooms.filter(Boolean).map((r) => { const v = r.left / r.total; return [cap(r.label), v, r.dead ? "dead" : r.fire > 0 ? "fire" : r.airless ? "no air" : r.hurt ? "hurt" : "whole", r.dead ? 3 : r.fire > 0 ? 2 : r.airless || r.hurt ? 1 : 0, r.dead]; }));
+  rows($("guns"), s.turrets.map((t) => { const v = t.hp / t.hp0, ok = G.canFire(s, t); return [cap(t.kind) + " " + (t.side === "top" ? "top" : "belly"), v, t.gone ? "torn off" : t.hp <= 0 ? "wrecked" : ok ? "ready" : "no crew", t.hp <= 0 ? 3 : ok ? 0 : 1, t.hp <= 0, { cannon: "var(--slug)", beam: "var(--beam)", missile: "var(--missile)" }[t.kind]]; }));
+  rows($("works"), [["Power", s.power ? 1 : 0, s.power ? "on" : "out", s.power ? 0 : 3, !s.power], ["Engines", G.canMove(s) ? 1 : 0, G.canMove(s) ? "running" : "stopped", G.canMove(s) ? 0 : 3, !G.canMove(s)], ["Bridge", G.anyWorks(s, "bridge") ? 1 : 0, G.anyWorks(s, "bridge") ? "manned" : "lost", G.anyWorks(s, "bridge") ? 0 : 3, !G.anyWorks(s, "bridge")]]);
+}
+function blowChips() { const box = $("blow"); box.textContent = ""; s.rooms.forEach((r, i) => { if (!r) return; const c = el("button", "chip", cap(r.label)); c.dataset.v = i; c.title = "Shoot her " + r.label.toLowerCase() + " out"; box.append(c); }); }
+function code() { const o = optOf(), parts = Object.entries(o).map(([k, v]) => k + ": " + (typeof v === "string" ? JSON.stringify(v) : v)); $("code").textContent = 'import { buildShip } from "./ship-gen.mjs";\n\nconst ship = buildShip({ ' + parts.join(", ") + " });"; }
+let toastT = 0; function toast(t) { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), 1600); }
+const copy = (text, said) => navigator.clipboard ? navigator.clipboard.writeText(text).then(() => toast(said), () => toast("Could not copy: select it by hand.")) : toast("Could not copy: select it by hand.");
+function png(z) { const c = document.createElement("canvas"), t = new OffscreenCanvas(s.w, s.h); t.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(s.img), s.w, s.h), 0, 0); c.width = s.w * z; c.height = s.h * z; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, c.width, c.height);
+  const a = document.createElement("a"); a.download = shipOf().name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-seed" + (st.seed || 1) + (z > 1 ? "@" + z + "x" : "") + ".png"; a.href = c.toDataURL("image/png"); a.click(); }
+/** Shoot a room out from inside: rounds through it until it is under half, as a fight would leave it. */
+function shootOut(r) { if (!r || r.dead) return; for (let k = 0; k < 4000 && r.left >= r.total * 0.45; k++) G.punch(s, r.x0 + rnd() * (r.x1 - r.x0), r.y0 + rnd() * (r.y1 - r.y0), 3 * s.scale, 9, rnd, null, 1); }
+function lightFire() { const ok = s.rooms.filter((r) => r && !r.dead && r.fire <= 0 && r.air > 0.15); if (!ok.length) return toast("Nothing left aboard that will burn."); const r = ok[(rnd() * ok.length) | 0]; r.fire = 0.35; fx.call("FIRE", PADX * s.scale + (r.x0 + r.x1) / 2, PADT * s.scale + (r.y0 + r.y1) / 2 - 8, "#ff8a3a"); $("last").innerHTML = "Fire in her <b>" + r.label.toLowerCase() + "</b>."; }
+function breachNow() { const r = G.roomsOf(s, "reactor")[0]; if (!r || s.breached) return; if (r.dead) return toast("Her reactor is dead already."); shootOut(r); }
+function fireSalvo() { salvo = Array.from({ length: 12 }, (_, i) => [s.w * (0.08 + 0.84 * ((i * 7) % 12) / 11), s.h * (0.3 + 0.4 * rnd())]); }
+
+// ---------- the picture ----------
+let lastT = performance.now(), acc = 0, Z = 1;
 function frame(now) {
   requestAnimationFrame(frame); if (!s) return; acc += Math.min(0.1, (now - lastT) / 1000); lastT = now;
   while (acc >= STEP) { step(); acc -= STEP; }
-  Z = Math.max(1, Math.min(6, Math.floor((innerWidth - 40) / W))); if (cv.width !== W * Z || cv.height !== H * Z) { cv.width = W * Z; cv.height = H * Z; }
+  // As big as she fits: the room round her for smoke and wreckage may run off the stage.
+  const wrap = $("wrap"); Z = Math.max(1, Math.min(6, Math.floor(Math.min(wrap.clientWidth / (s.w + 56 * s.scale), wrap.clientHeight / (s.h + 64 * s.scale))))); if (cv.width !== W * Z || cv.height !== H * Z) { cv.width = W * Z; cv.height = H * Z; }
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, cv.width, cv.height);
   if (!side()) { const A = +$("angle").value, v = G.project(s, A), t = new OffscreenCanvas(v.W, v.h); t.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(v.data), v.W, v.h), 0, 0); g.drawImage(t, (PADX * s.scale + (s.w - v.W) / 2) * Z, PADT * s.scale * Z, v.W * Z, v.h * Z); return; }
   sc.clearRect(0, 0, W, H); fx.draw(sc, s); g.drawImage(scene, 0, 0, W * Z, H * Z);
@@ -98,12 +271,46 @@ function frame(now) {
   for (const c of fx.calls) { const a = Math.max(0, Math.min(1, (c.life - c.t) / 0.4, c.t / 0.1)), y = (c.y - Math.min(1, c.t / 0.25) * 4) * Z; g.globalAlpha = a; g.fillStyle = "#04050b"; g.fillText(c.text, c.x * Z + 1, y + 1); g.fillStyle = c.col; g.fillText(c.text, c.x * Z, y); }
   g.globalAlpha = 1;
 }
-const at = (e) => { const r = cv.getBoundingClientRect(), k = s.scale; return [(e.clientX - r.left) / Z - PADX * k, (e.clientY - r.top) / Z - PADT * k]; };
-cv.addEventListener("pointerdown", (e) => { if (!side()) return; aim = at(e); held = true; cut = null; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+const at = (e) => { const r = cv.getBoundingClientRect(), k = s.scale; return [((e.clientX - r.left) / r.width) * W - PADX * k, ((e.clientY - r.top) / r.height) * H - PADT * k]; };
+cv.addEventListener("pointerdown", (e) => { if (!side() || e.button > 0) return; aim = at(e); held = true; cut = null; cv.setPointerCapture(e.pointerId); e.preventDefault(); cv.focus({ preventScroll: true }); });
 cv.addEventListener("pointermove", (e) => { if (held) aim = at(e); });
 for (const ev of ["pointerup", "pointercancel"]) cv.addEventListener(ev, () => { held = false; });
-$("angle").oninput = () => { $("adeg").textContent = $("angle").value; };
-for (const id of ["type", "faction", "seed", "scale", "dither", "gear", "reset"]) $(id)[id === "reset" ? "onclick" : "onchange"] = build;
+
+// ---------- the controls ----------
+const pick = (o) => { Object.assign(st, o); build(); };
+const soft = (o) => { Object.assign(st, o); saveHash(); head(); }; // a weapon: nothing is rebuilt
+$("roll").onclick = () => pick({ seed: 1 + ((Math.random() * 9998) | 0) });
+$("seed").onchange = () => pick({ seed: Math.max(1, +$("seed").value | 0) });
+$("repair").onclick = $("repair2").onclick = build;
+$("scale").onclick = (e) => e.target.dataset.v && pick({ scale: +e.target.dataset.v });
+$("tough").onclick = (e) => e.target.dataset.v && pick({ tough: +e.target.dataset.v });
+$("weapon").onclick = (e) => e.target.dataset.v && soft({ weapon: e.target.dataset.v, hit: "" });
+$("mark").onclick = (e) => e.target.dataset.v && soft({ mark: +e.target.dataset.v, hit: "" });
+$("gear").onclick = () => pick({ gear: !st.gear }); $("dither").onclick = () => pick({ dither: !st.dither });
+$("angle").oninput = () => { $("adeg").textContent = $("angle").value; hint(); };
+$("tabs").onclick = (e) => { const v = e.target.dataset.v; if (!v) return; for (const b of $("tabs").children) b.classList.toggle("on", b === e.target); for (const p of document.querySelectorAll(".pane")) p.hidden = p.dataset.pane !== v; panes(); };
+$("blow").onclick = (e) => { if (e.target.dataset.v) shootOut(s.rooms[+e.target.dataset.v]); };
+$("fire").onclick = lightFire; $("putout").onclick = () => { for (const r of s.rooms) if (r) r.fire = 0; };
+$("breach").onclick = breachNow; $("salvo").onclick = fireSalvo;
+$("copycode").onclick = () => copy($("code").textContent, "Code copied."); $("copylink").onclick = () => copy(location.href, "Link copied.");
+$("png1").onclick = () => png(1); $("png4").onclick = () => png(4);
+for (const [id, w] of Object.entries(G.HITS)) { const c = el("button", "chip", id); c.dataset.v = id; c.title = w.kind === "missile" ? "A warhead " + w.warhead + " px across" : w.kind === "beam" ? "A cut " + w.cut + " px wide" : "A hole " + w.hole + " px, punch " + w.punch; $("hits").append(c); }
+$("hits").onclick = (e) => e.target.dataset.v && soft({ hit: st.hit === e.target.dataset.v ? "" : e.target.dataset.v });
+{ const add = (box, v, label, colour) => { const c = el("button", "chip"); c.dataset.v = v; if (colour) { const i = el("i"); i.style.background = colour; c.append(i); } c.append(label); box.append(c); };
+  add($("factions"), "", "Her own"); for (const [id, f] of Object.entries(G.FACTIONS)) add($("factions"), id, f.label, f.colour);
+  add($("liveries"), "", "None"); for (const [id, l] of Object.entries(G.LIVERIES)) add($("liveries"), id, l.label); }
+$("factions").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ faction: c.dataset.v, livery: "" }); };
+$("liveries").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ livery: c.dataset.v }); };
+addEventListener("keydown", (e) => { if (e.target.matches("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
+  if (k === "1" || k === "2" || k === "3") soft({ weapon: ["gun", "beam", "missile"][+k - 1], hit: "" }); else if (k === "m") soft({ mark: (st.mark + 1) % 3, hit: "" }); else if (k === "r") build(); else if (k === "n") $("roll").click(); else if (k === "b") breachNow(); else if (k === "f") lightFire(); else return; e.preventDefault(); });
+
+// ---------- the hangar: a picture of every ship, drawn a few at a time so the page opens at once ----------
+{ const box = $("cards"), todo = []; let group = "", grid = null;
+  for (const q of SHIPS) { if (q.group !== group) { group = q.group; box.append(el("h3", "", group)); grid = el("div", "grid"); box.append(grid); }
+    const c = el("button", "cardx"), ph = el("span", "ph"), tx = el("span", "tx"); c.dataset.key = q.key; tx.append(el("b", "", q.name), el("i", "", (Math.round(q.len * 10) / 10) + " m, " + q.role.toLowerCase())); c.append(ph, tx); c.onclick = () => pick({ ship: q.key }); grid.append(c); todo.push([q, c, ph]); }
+  const next = () => { const job = todo.shift(); if (!job) return; const [q, , ph] = job, t = G.buildShip({ ...q.opt, seed: 3 }), c = document.createElement("canvas"); c.width = t.w; c.height = t.h; c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(t.img), t.w, t.h), 0, 0);
+    const img = new Image(); img.alt = ""; img.src = c.toDataURL(); ph.replaceWith(img); setTimeout(next, 0); };
+  setTimeout(next, 30); }
 build(); requestAnimationFrame(frame);
 </script>
 </body>

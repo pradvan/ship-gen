@@ -49,14 +49,20 @@ export function project(s, A, into) {
   // The nearest slice first, and a pixel is painted once: what a nearer slice covers is never worked out for the far ones.
   // Every paint is opaque over whatever was there, so this is the same picture as far to near, without the work thrown away
   // (end on, most of her is behind something). Each paint has alpha, so "not painted yet" is a zero.
-  let work = 0; for (let k = w - 1; k >= 0; k--) { const x = cs > 0 ? w - 1 - k : k, xc = W / 2 + (x + 0.5 - w / 2) * sn;
-    for (let y = 0; y < h; y++) { const p = y * w + x, c = src[p]; if (!(c >>> 24)) continue; const hf = hz[p] * acs + t, x1 = Math.round(xc - hf), x2 = Math.max(x1 + 1, Math.round(xc + hf)), row = y * W;
-      if (x2 - x1 < 3) { for (let q = x1; q < x2; q++) if (!u32[row + q]) u32[row + q] = c; continue; }
-      if (!u32[row + x1]) u32[row + x1] = c; if (!u32[row + x2 - 1]) u32[row + x2 - 1] = c;
+  // A hole is not painted, but it is remembered: what shows through it is the inside of her, so a slice seen through a hole
+  // a few slices nearer is painted dark, not as the bright cut edge of her plating. Her scorch stays where it was, on her skin.
+  const gap = o.gap || (o.gap = new Uint16Array(n)), deep = Math.round(8 * (s.scale || 1)); gap.fill(0);
+  const dark = (c, u) => { const m = 0.2 - 0.07 * Math.abs(u); return 0xff000000 | (((((c >> 16) & 255) * m + 9) | 0) << 16) | (((((c >> 8) & 255) * m + 5) | 0) << 8) | (((c & 255) * m + 4) | 0); };
+  let work = 0; for (let k = w - 1; k >= 0; k--) { const x = cs > 0 ? w - 1 - k : k, xc = W / 2 + (x + 0.5 - w / 2) * sn, kk = w - k;
+    for (let y = 0; y < h; y++) { const p = y * w + x, c = src[p], row = y * W;
+      if (!(c >>> 24)) { if (hz[p] > 0) { const hf = hz[p] * acs + t, x1 = Math.round(xc - hf), x2 = Math.max(x1 + 1, Math.round(xc + hf)); for (let q = x1; q < x2; q++) if (!u32[row + q]) gap[row + q] = kk; } continue; }
+      const hf = hz[p] * acs + t, x1 = Math.round(xc - hf), x2 = Math.max(x1 + 1, Math.round(xc + hf)), thru = (q) => { const f = gap[row + q]; return f && kk - f <= deep; };
+      if (x2 - x1 < 3) { for (let q = x1; q < x2; q++) if (!u32[row + q]) u32[row + q] = thru(q) ? dark(c, 0) : c; continue; }
+      if (!u32[row + x1]) u32[row + x1] = thru(x1) ? dark(c, 1) : c; if (!u32[row + x2 - 1]) u32[row + x2 - 1] = thru(x2 - 1) ? dark(c, 1) : c;
       let q = x1 + 1; const qe = x2 - 1; while (q < qe && u32[row + q]) q++; if (q >= qe) continue; // all of it is behind something
-      let ci = c; for (let j = Math.round(3 * acs); j > 0; j--) { const xi = x + (cs > 0 ? j : -j); if (xi >= 0 && xi < w && src[p + xi - x] >>> 24) { ci = src[p + xi - x]; break; } } // facing us she shows what is just inside her outline there, not the outline
+      let ci = c; for (let j = Math.round(3 * acs); j > 0; j--) { const xi = x + (cs > 0 ? j : -j); if (xi >= 0 && xi < w && src[p + xi - x] >>> 24) { ci = src[p + xi - x]; break; } } // facing us she shows what is just inside her outline there,
       const r = ci & 255, g = (ci >> 8) & 255, b = (ci >> 16) & 255;
-      for (; q < qe; q++) { if (u32[row + q]) continue; work++; const u = (q + 0.5 - xc) / hf, m = 1 - acs * (0.3 * u + 0.14 * u * u), R = Math.min(255, r * m), G = Math.min(255, g * m), Bl = Math.min(255, b * m); u32[row + q] = 0xff000000 | (Bl << 16) | (G << 8) | R; } } }
+      for (; q < qe; q++) { if (u32[row + q]) continue; work++; const u = (q + 0.5 - xc) / hf; if (thru(q)) { u32[row + q] = dark(ci, u); continue; } const m = 1 - acs * (0.3 * u + 0.14 * u * u), R = Math.min(255, r * m), G = Math.min(255, g * m), Bl = Math.min(255, b * m); u32[row + q] = 0xff000000 | (Bl << 16) | (G << 8) | R; } } }
   o.work = work; // pixels shaded: never more than she has (test/perf.test.mjs)
   return o;
 }

@@ -3,9 +3,20 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.4.1 (2026-12-23)
+
+- **Her damage keeps its depth when she turns.** Seen from an angle, a hole used to fill with the bright cut edge of
+  the plating behind it, so a shot-up ship looked smeared the moment she left side on. `project()` now paints what
+  shows through a hole as the dark inside of her; the scorch round it stays on her skin. A whole ship is drawn as
+  before.
+- **The playground is a lab now,** in the same layout as the cockpit-gen and avatar-gen labs: every ship as a picture
+  on the left, the stage in the middle with her hull, guns and power, and tabs on the right for damage, her rooms and
+  guns, her build (side, livery, landing gear, armour) and export (the `buildShip` call, a link to this ship, a PNG).
+  Keys: 1 2 3 weapon, M mark, R repair, N new seed, B breach, F fire.
+
 ## 0.4.0 (2026-12-23)
 
-- **What damage looks like is in the kit too: `createFx()`.** Canopy Down's effects, ported from its renderer
+- **What damage looks like is in the kit too: `createFx()`.** The effects my own space combat game draws, ported from its renderer
   (`src/fx.js`): sparks, debris, flame and smoke out of her holes, tanks that bleed, air jets and her crew going out
   with the air, fireballs by what blew, shock rings and rays, the reactor's white-out, lightning as her power goes,
   pieces tumbling away, engine flames, her guns on their mounts, and your own rounds (tracer, missile on its smoke,
@@ -21,7 +32,7 @@ version you copy before you swap it in.
 ## 0.3.0 (2026-12-23)
 
 - **The damage rule book is in the kit.** Until now the kit had the pixels (`punch`, `blast`, `shed`, `tickRooms`)
-  and each game wrote its own rules on top. The rules Canopy Down fights by are now here, in `src/damage.js`:
+  and each game wrote its own rules on top. The rules my own space combat game fights by are now here, in `src/damage.js`:
   `strike` (a slug glances off plating as thick as its punch, a beam cuts, a warhead craters), `hitTurrets`, `ignite`,
   `blowRoom` (a room that dies goes up by what was in it), `breach` (the reactor's end), and the two that put them
   together: `land` (one round arrives) and `stepDamage` (time aboard). Tables: `ROUNDS` (gun, beam and missile by

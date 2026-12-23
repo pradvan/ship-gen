@@ -1,5 +1,5 @@
 // The damage rules: what a round does to a ship, and what she does as she comes apart. ship.js holds the pixels (punch, blast,
-// shed, tickRooms); this is the rule book on top of them, the one Canopy Down fights by: a slug glances off plating too thick
+// shed, tickRooms); this is the rule book on top of them, the one the game fights by: a slug glances off plating too thick
 // for it, a beam cuts, a warhead craters; a hit near a gun hurts the gun; a round inside may start a fire; a room that dies
 // goes up and takes what is round it; a dead reactor breaches a moment later and breaks her back.
 //

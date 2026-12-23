@@ -70,19 +70,34 @@ function project(s, A, into) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) u32[y * W + off + (sn < 0 ? w - 1 - x : x)] = src[y * w + x];
     return o;
   }
+  const gap = o.gap || (o.gap = new Uint16Array(n)), deep = Math.round(8 * (s.scale || 1));
+  gap.fill(0);
+  const dark = (c, u) => {
+    const m = 0.2 - 0.07 * Math.abs(u);
+    return 4278190080 | ((c >> 16 & 255) * m + 9 | 0) << 16 | ((c >> 8 & 255) * m + 5 | 0) << 8 | ((c & 255) * m + 4 | 0);
+  };
   let work = 0;
   for (let k = w - 1; k >= 0; k--) {
-    const x = cs > 0 ? w - 1 - k : k, xc = W / 2 + (x + 0.5 - w / 2) * sn;
+    const x = cs > 0 ? w - 1 - k : k, xc = W / 2 + (x + 0.5 - w / 2) * sn, kk = w - k;
     for (let y = 0; y < h; y++) {
-      const p = y * w + x, c = src[p];
-      if (!(c >>> 24)) continue;
-      const hf = hz[p] * acs + t, x1 = Math.round(xc - hf), x2 = Math.max(x1 + 1, Math.round(xc + hf)), row = y * W;
-      if (x2 - x1 < 3) {
-        for (let q2 = x1; q2 < x2; q2++) if (!u32[row + q2]) u32[row + q2] = c;
+      const p = y * w + x, c = src[p], row = y * W;
+      if (!(c >>> 24)) {
+        if (hz[p] > 0) {
+          const hf2 = hz[p] * acs + t, x12 = Math.round(xc - hf2), x22 = Math.max(x12 + 1, Math.round(xc + hf2));
+          for (let q2 = x12; q2 < x22; q2++) if (!u32[row + q2]) gap[row + q2] = kk;
+        }
         continue;
       }
-      if (!u32[row + x1]) u32[row + x1] = c;
-      if (!u32[row + x2 - 1]) u32[row + x2 - 1] = c;
+      const hf = hz[p] * acs + t, x1 = Math.round(xc - hf), x2 = Math.max(x1 + 1, Math.round(xc + hf)), thru = (q2) => {
+        const f = gap[row + q2];
+        return f && kk - f <= deep;
+      };
+      if (x2 - x1 < 3) {
+        for (let q2 = x1; q2 < x2; q2++) if (!u32[row + q2]) u32[row + q2] = thru(q2) ? dark(c, 0) : c;
+        continue;
+      }
+      if (!u32[row + x1]) u32[row + x1] = thru(x1) ? dark(c, 1) : c;
+      if (!u32[row + x2 - 1]) u32[row + x2 - 1] = thru(x2 - 1) ? dark(c, 1) : c;
       let q = x1 + 1;
       const qe = x2 - 1;
       while (q < qe && u32[row + q]) q++;
@@ -99,7 +114,12 @@ function project(s, A, into) {
       for (; q < qe; q++) {
         if (u32[row + q]) continue;
         work++;
-        const u = (q + 0.5 - xc) / hf, m = 1 - acs * (0.3 * u + 0.14 * u * u), R = Math.min(255, r * m), G = Math.min(255, g * m), Bl = Math.min(255, b * m);
+        const u = (q + 0.5 - xc) / hf;
+        if (thru(q)) {
+          u32[row + q] = dark(ci, u);
+          continue;
+        }
+        const m = 1 - acs * (0.3 * u + 0.14 * u * u), R = Math.min(255, r * m), G = Math.min(255, g * m), Bl = Math.min(255, b * m);
         u32[row + q] = 4278190080 | Bl << 16 | G << 8 | R;
       }
     }

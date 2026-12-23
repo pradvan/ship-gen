@@ -1,4 +1,4 @@
-// What damage looks like (src/fx.js): Canopy Down's effects, on a real canvas (node-canvas).
+// What damage looks like (src/fx.js): the game's effects, on a real canvas (node-canvas).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCanvas } from "canvas";
@@ -54,4 +54,14 @@ test("stepDamage says once when she is past saving, and by what", () => {
   for (let n = 0; n < 400 && !s.lost; n++) { land(s, ROUNDS.missile[2], s.w * rnd(), s.h * (0.2 + 0.6 * rnd()), rnd); all.push(...stepDamage(s, 0.1, rnd)); }
   for (let n = 0; n < 30; n++) all.push(...stepDamage(s, 0.1, rnd));
   const end = all.filter((e) => e.what === "destroyed"); assert.equal(end.length, 1); assert.ok(["hull", "reactor"].includes(end[0].by)); assert.ok(s.lost);
+});
+
+test("turned, what shows through a hole is the dark inside of her, not the bright cut edge of her plating", async () => {
+  const { project, blast } = await import("../src/index.js"), lum = (d, i) => 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2];
+  const whole = buildShip({ type: "corvette", seed: 3 }), v0 = project(whole, 105); assert.ok(!v0.gap.some((f) => f), "a whole ship has no holes to see through");
+  const s = buildShip({ type: "corvette", seed: 3 }), rnd = mulberry(5); for (let n = 0; n < 12; n++) blast(s, s.w * (0.15 + 0.06 * n), s.h * 0.5, 5, 9, rnd);
+  for (const A of [105, 60, -120]) { const v = project(s, A), deep = 8; let seen = 0, dark = 0;
+    for (let p = 0; p < v.W * v.h; p++) if (v.gap[p] && v.data[p * 4 + 3]) { seen++; if (lum(v.data, p * 4) < 70) dark++; }
+    assert.ok(seen > 40, `at ${A} we look into her (${seen})`); assert.ok(dark > seen * 0.6, `and it is dark in there at ${A} (${dark} of ${seen})`); }
+  const side = project(s, 90); assert.deepEqual([...side.data.slice(0, s.w * 4 * 3)].length, s.w * 12, "side on she is her own picture");
 });
