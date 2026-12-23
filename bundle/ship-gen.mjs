@@ -306,8 +306,8 @@ function paintId(type, side) {
 function cabinPaint(type, side) {
   const id = paintId(type, side);
   if (!id) return null;
-  const rgb3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const mix = (a, b, t) => "#" + rgb3(a).map((v, i) => Math.round(v + (rgb3(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+  const rgb4 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => "#" + rgb4(a).map((v, i) => Math.round(v + (rgb4(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
   const p = SHIP_PAINT[id], tint = TYPE_COCKPITS[type].tint, walls = SHIP_PAINT[LIVERIES[id] ? LIVERIES[id].base : id].plating;
   const d = walls.map((c) => tint ? mix(c, mix(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
   return {
@@ -2067,40 +2067,6 @@ HULLS.hardtop = {
   guns: [],
   style: { hull: CAR_PAINT.hull.slice(), accent: [CAR_PAINT.frame[2], CAR_PAINT.frame[4], CAR_PAINT.frame[6]], win: "#bfe8e0", family: "round", glass: "wrap", door: "hinged" }
 };
-var GROUND = {
-  buggy: { w: 23, h: 17, deck: [0.24, 0.62], sec: [[0, 0.3, 0.34, 0.3, 0.56, 0.62], [0.3, 0.42, 0.3, 0.1, 0.62, 0.62], [0.42, 0.58, 0.1, 0.1, 0.62, 0.62], [0.58, 0.72, 0.1, 0.4, 0.62, 0.62], [0.72, 1, 0.4, 0.46, 0.62, 0.56]], rows: [[["engine", 0.34], ["bridge", 0.36], ["reactor", 0.3]]], wheels: [[0.2, 4], [0.8, 4]], plainRoof: true },
-  groundcar: { w: 28, h: 15, deck: [0.26, 0.74], sec: [[0, 0.06, 0.48, 0.4, 0.66, 0.74], [0.06, 0.22, 0.4, 0.38, 0.74, 0.74], [0.22, 0.34, 0.38, 0.1, 0.74, 0.74], [0.34, 0.6, 0.1, 0.1, 0.74, 0.74], [0.6, 0.76, 0.1, 0.4, 0.74, 0.74], [0.76, 0.96, 0.4, 0.44, 0.74, 0.74], [0.96, 1, 0.44, 0.52, 0.74, 0.66]], rows: [[["engine", 0.24], ["bridge", 0.46], ["reactor", 0.3]]], wheels: [[0.19, 3], [0.8, 3]] },
-  van: { w: 34, h: 19, deck: [0.2, 0.78], sec: [[0, 0.04, 0.2, 0.12, 0.74, 0.78], [0.04, 0.68, 0.12, 0.12, 0.78, 0.78], [0.68, 0.82, 0.12, 0.42, 0.78, 0.78], [0.82, 0.97, 0.42, 0.48, 0.78, 0.78], [0.97, 1, 0.48, 0.56, 0.78, 0.72]], rows: [[["engine", 0.14], ["cargo", 0.42], ["bridge", 0.26], ["reactor", 0.18]]], wheels: [[0.18, 3], [0.8, 3]], plainRoof: true }
-};
-var CIVIL = ["#c8483a", "#d99a2b", "#3f7fbf", "#4f9a6a", "#8a8f98", "#d8d2c0", "#7a4fa0", "#2f8f96"].map(rgb);
-var CHROME = ["#5a6068", "#aab2bc", "#eef2f6"];
-var hex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
-var ramp7 = (c) => [0.16, 0.34, 0.52, 0.72, 0.9, 1.08, 1.3].map((m, i) => hex(c.map((v) => i < 5 ? v * m : v + (255 - v) * (m - 1) * 1.6)));
-function buildVehicle(id, opt = {}) {
-  const v = VEHICLES[id];
-  if (!v) throw new Error("ship-gen: no vehicle " + id);
-  if (!v.ground) return buildShip(v.ship === "car" ? { ...opt, cockpit: "car" } : { ...opt, type: v.ship });
-  const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tech = opt.tech || 1, paint2 = opt.paint ? rgb(opt.paint) : CIVIL[mulberry2(seed ^ 20973)() * CIVIL.length | 0];
-  const s = buildShip({ seed, scale: opt.scale, type: {
-    ...GROUND[id],
-    id,
-    name: v.name,
-    len: v.len,
-    car: true,
-    ground: true,
-    drive: v.drive[tech],
-    armor: 1,
-    sag: 0,
-    bells: [],
-    fin: 0,
-    skeg: 0,
-    guns: [],
-    style: { hull: ramp7(paint2), accent: CHROME, win: "#bfe8e0", family: "round", glass: "wrap", door: "hinged" }
-  } });
-  s.vehicle = id;
-  s.drive = v.drive[tech];
-  return s;
-}
 for (const id in TYPES) {
   const c = SHIP_TYPES[id];
   TYPES[id].id = id;
@@ -2173,6 +2139,7 @@ function buildShip(opt = {}) {
     rooms: [null],
     turrets: [],
     bells: [],
+    wheels: [],
     solid: 0,
     solid0: 0,
     power: true,
@@ -2306,16 +2273,21 @@ function buildShip(opt = {}) {
         const y = by + j;
         if (x < 0 || x >= w || y >= h) continue;
         part[P(x, y)] = 6;
-        shade[P(x, y)] = j >= 2 * k ? 2 : 1.5;
+        shade[P(x, y)] = j >= 2 * k && !sp.dead ? 2 : 1.5;
       }
+      s.wheels.push({ x: cx, y: by + (3 * k >> 1), r: r + k, pad: true });
+      s.foot = Math.max(s.foot || 0, Math.min(h, by + 3 * k) - 1);
       continue;
     }
-    const cy = by + Math.round(r * 0.35);
-    for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) {
-      const d = Math.hypot(x - cx, y - cy) / (r + 0.3);
+    const cy = sp.axle ? Math.round(h * sp.axle) : by + Math.round(r * 0.35), low = cy + r - (sp.dead ? k : 0);
+    s.wheels.push({ x: cx, y: cy, r, pad: false });
+    s.foot = Math.max(s.foot || 0, Math.min(h - 1, low));
+    for (let y = cy - r; y <= low; y++) for (let x = cx - r; x <= cx + r; x++) {
+      let d = Math.hypot(x - cx, y - cy) / (r + 0.3);
+      if (sp.dead && y > low - 2 * k && Math.abs(x - cx) <= r) d = Math.min(d, 0.95);
       if (d > 1 || x < 0 || x >= w || y < 0 || y >= h) continue;
       part[P(x, y)] = 6;
-      shade[P(x, y)] = d;
+      shade[P(x, y)] = r0 < 3 && d <= 0.55 ? Math.hypot(x - cx, y - cy) <= 0.75 * k ? 0.3 : 0.56 : d;
     }
   }
   let mastTop = null;
@@ -2355,7 +2327,7 @@ function buildShip(opt = {}) {
     arr[p * 3 + 1] = c[1];
     arr[p * 3 + 2] = c[2];
   };
-  const gl = glassAt(s, part, P, CUT[sp.glass] || GLASS2[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
+  const gl = glassAt(s, part, P, CUT[sp.glass] || sp.glassCut || GLASS2[fac.glass], sp.gearF || 1), hatch = hatchAt(s, part, P, gl, fac.door);
   if (hatch && !hatch.side) for (let x = hatch.x; x < hatch.x + hatch.w; x++) for (let y = hatch.y + (x === hatch.x || x === hatch.x + hatch.w - 1 ? 1 : 0); y < hatch.top[x]; y++) {
     const p = P(x, y);
     if (part[p]) continue;
@@ -2410,7 +2382,7 @@ function buildShip(opt = {}) {
       c = C2[v > 0.8 ? 0 : v < 0.1 ? 3 : v < 0.4 ? 2 : 1];
       hp = 1;
     } else {
-      const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line2 = hull && (sp.car ? Math.abs(y - h * 0.665 * (sp.gearF || 1)) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3);
+      const band = hull && (Math.abs(x - stripe[0]) < 3 || Math.abs(x - stripe[1]) < 2), line2 = hull && (sp.car ? Math.abs(y - h * (sp.spear ?? 0.665) * (sp.gearF || 1)) < k / 2 + 0.01 && x > tx(0.08) && x < tx(0.96) : Math.abs(v0 - 0.56) < 0.03 && x > tx(0.24) && x < tx(0.76) && hash(x >> 4, 3, seed) > 0.3);
       if (band || line2) c = A[clamp(lv - 3, 0, 2)];
       else if (pt === 2 && hash(pid, 9, seed) > 0.8) c = A[clamp(lv - 3, 0, 2)];
       if (hull && sp.armor > 2 && v0 > 0.3 && v0 < 0.72) {
@@ -2455,7 +2427,8 @@ function buildShip(opt = {}) {
   }
   paintGlass(s, gl, H, WIN, seed);
   if (hatch) paintHatch(s, hatch, H, A);
-  if (sp.car) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
+  if (sp.car && !sp.ownTrim) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
+  if (sp.art) sp.art(s, { part, P, gl, hatch, topY, botY, H, A, k, seed });
   if (mastTop) {
     const p = P(mastTop[0], mastTop[1]);
     put(s.pc, p, [255, 70, 50]);
@@ -4567,6 +4540,154 @@ function createFx(o = {}) {
   };
 }
 
+// src/vehicle.js
+var rgb2 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+var hex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+var GROUND = {
+  // 2.9 m: an open runabout: a tub on big tyres, a roll cage over two seats, a short flat hood, a bar across her nose
+  buggy: {
+    w: 23,
+    h: 16,
+    deck: [0.2, 0.7],
+    sec: [[0, 0.12, 0.5, 0.44, 0.62, 0.7], [0.12, 0.2, 0.44, 0.06, 0.7, 0.7], [0.2, 0.56, 0.06, 0.06, 0.7, 0.7], [0.56, 0.72, 0.06, 0.44, 0.7, 0.7], [0.72, 0.95, 0.44, 0.47, 0.7, 0.7], [0.95, 1, 0.47, 0.54, 0.7, 0.62]],
+    rows: [[["engine", 0.14], ["bridge", 0.58], ["reactor", 0.28]]],
+    wheels: [[0.19, 3], [0.81, 3]],
+    axle: 0.75,
+    plainRoof: true,
+    ownTrim: true,
+    spear: -1,
+    glass: { cols: [0, 1.01], rows: [0, 1.01], noseRows: [0, 1.01], r: 0, belt: 0.44, end: 0.72, min: 2 },
+    open: true,
+    seat: 0.45,
+    head: [0.5, 2],
+    tail: [0.5, 1]
+  },
+  // 3.6 m: a three-box saloon: a boot, a cabin with a raked screen front and back, a hood, chrome at both ends
+  groundcar: {
+    w: 28,
+    h: 15,
+    deck: [0.24, 0.8],
+    sec: [[0, 0.05, 0.54, 0.48, 0.7, 0.8], [0.05, 0.2, 0.48, 0.47, 0.8, 0.8], [0.2, 0.33, 0.47, 0.07, 0.8, 0.8], [0.33, 0.55, 0.07, 0.07, 0.8, 0.8], [0.55, 0.72, 0.07, 0.47, 0.8, 0.8], [0.72, 0.95, 0.47, 0.5, 0.8, 0.8], [0.95, 1, 0.5, 0.57, 0.8, 0.72]],
+    rows: [[["engine", 0.16], ["bridge", 0.56], ["reactor", 0.28]]],
+    wheels: [[0.19, 2], [0.8, 2]],
+    axle: 0.8,
+    plainRoof: true,
+    ownTrim: true,
+    chrome: true,
+    spear: -1,
+    crease: 0.64,
+    glass: { cols: [0, 0.3, 0.62, 1.01], rows: [0, 1.01], noseRows: [0, 1.01], r: 0, belt: 0.47, end: 0.72, min: 2 },
+    seat: 0.52,
+    head: [0.55, 2],
+    tail: [0.55, 2]
+  },
+  // 4.4 m: a panel van, one box from her tail to her screen
+  van: { w: 34, h: 19, deck: [0.2, 0.78], sec: [[0, 0.04, 0.2, 0.12, 0.74, 0.78], [0.04, 0.68, 0.12, 0.12, 0.78, 0.78], [0.68, 0.82, 0.12, 0.42, 0.78, 0.78], [0.82, 0.97, 0.42, 0.48, 0.78, 0.78], [0.97, 1, 0.48, 0.56, 0.78, 0.72]], rows: [[["engine", 0.14], ["cargo", 0.42], ["bridge", 0.26], ["reactor", 0.18]]], wheels: [[0.18, 3], [0.8, 3]], plainRoof: true, head: [0.52, 2], tail: [0.3, 2] }
+};
+var CIVIL = ["#c8483a", "#d99a2b", "#3f7fbf", "#4f9a6a", "#8a8f98", "#d8d2c0", "#7a4fa0", "#2f8f96"].map(rgb2);
+var CHROME = ["#5a6068", "#aab2bc", "#eef2f6"];
+var ramp7 = (c) => [0.16, 0.34, 0.52, 0.72, 0.9, 1.08, 1.3].map((m, i) => hex(c.map((v) => i < 5 ? v * m : v + (255 - v) * (m - 1) * 1.6)));
+var GLS2 = [[9, 14, 26], [14, 24, 44], [22, 38, 66], [34, 58, 94]];
+var OPEN = [[30, 28, 30], [18, 18, 22]];
+var SEAT = [[58, 48, 44], [104, 88, 76], [146, 126, 108]];
+var LAMP = { head: [255, 246, 204], tail: [255, 64, 48] };
+var TRIM = [[16, 17, 21], [34, 36, 43], [62, 66, 76]];
+function art(s, c) {
+  const { part, P, gl, H, A, k } = c, { w, h } = s, T2 = s.type, wheeled = s.wheels.some((q) => !q.pad);
+  const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] > 0, body = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
+  const rim = (x, y) => !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1);
+  const put = (x, y, col, fl) => {
+    if (!body(x, y)) return false;
+    const p = P(x, y);
+    s.pc[p * 3] = col[0];
+    s.pc[p * 3 + 1] = col[1];
+    s.pc[p * 3 + 2] = col[2];
+    if (fl != null) s.flag[p] = fl;
+    return true;
+  };
+  const at = (u) => Math.round(u * (w - 1)), row = (v) => Math.round(v * h);
+  const first = (y) => {
+    for (let x = 0; x < w; x++) if (body(x, y)) return x;
+    return -1;
+  }, last = (y) => {
+    for (let x = w - 1; x >= 0; x--) if (body(x, y)) return x;
+    return -1;
+  };
+  s.glow = new Uint8Array(w * h);
+  if (T2.ownTrim) {
+    if (gl) {
+      const sx = gl.x0 + Math.round((gl.x1 - gl.x0) * (T2.seat ?? 0.45));
+      for (let y = 0; y < h; y++) for (let x = gl.x0; x <= gl.x1; x++) {
+        const p = P(x, y);
+        if (gl.kind[p] !== 2) continue;
+        const up = gl.sill - y, tall = Math.max(1, gl.sill - gl.top[x] - k);
+        let col = T2.open ? OPEN[up > tall * 0.5 ? 1 : 0] : GLS2[Math.max(0, Math.min(3, Math.floor(up / tall * 3.2)))];
+        if (x >= sx && x < sx + k && up < Math.round(tall * 0.78)) col = up >= Math.round(tall * 0.78) - k ? SEAT[2] : SEAT[1];
+        else if (x >= sx - k && x < sx && up < k) col = SEAT[0];
+        s.pc[p * 3] = col[0];
+        s.pc[p * 3 + 1] = col[1];
+        s.pc[p * 3 + 2] = col[2];
+        s.flag[p] = 4;
+      }
+    }
+    if (wheeled) for (const q of s.wheels) for (let y = q.y - q.r - 2 * k; y <= q.y + q.r; y++) for (let x = q.x - q.r - 2 * k; x <= q.x + q.r + 2 * k; x++) {
+      const d = Math.hypot(x - q.x, y - q.y) - q.r - 0.3;
+      if (d > 0 && d <= k && y < q.y && body(x, y) && !rim(x, y)) put(x, y, H[1]);
+    }
+    if (T2.crease) {
+      const y = row(T2.crease);
+      for (let x = at(0.04); x <= at(0.95); x++) if (body(x, y) && !rim(x, y) && !s.wheels.some((q) => !q.pad && Math.hypot(x - q.x, y - q.y) <= q.r + 0.3 + k)) put(x, y, H[2]);
+    }
+    const bar = T2.chrome ? [A[1], A[2]] : [TRIM[1], TRIM[2]];
+    for (const [u0, u1] of [[0.94, 1.01], [0, 0.07]]) for (let x = at(u0); x <= Math.min(w - 1, at(u1)); x++) {
+      const by = c.botY[x];
+      for (let y = by - 2 * k + 1; y <= by; y++) if (body(x, y) && (!rim(x, y) || y === by)) put(x, y, y === by - 2 * k + 1 ? bar[1] : bar[0]);
+    }
+  }
+  for (const [key, g] of [["head", 1], ["tail", 2]]) {
+    const L = T2[key];
+    if (!L) continue;
+    const y0 = row(L[0]);
+    for (let y = y0; y < y0 + L[1] * k; y++) {
+      const e = g === 1 ? last(y) : first(y);
+      if (e < 0) continue;
+      for (let i = 0; i < k; i++) {
+        const x = g === 1 ? e - 1 - i : e + 1 + i;
+        if (put(x, y, LAMP[key], 1)) s.glow[P(x, y)] = g;
+      }
+    }
+  }
+  for (let p = 0; p < w * h; p++) if (part[p] === 6 && s.flag[p] === 2) s.glow[p] = 3;
+}
+function buildVehicle(id, opt = {}) {
+  const v = VEHICLES[id];
+  if (!v) throw new Error("ship-gen: no vehicle " + id);
+  if (!v.ground) return buildShip(v.ship === "car" ? { ...opt, cockpit: "car" } : { ...opt, type: v.ship });
+  const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tech = opt.tech || 1, paint2 = opt.paint ? rgb2(opt.paint) : CIVIL[mulberry2(seed ^ 20973)() * CIVIL.length | 0];
+  const G = GROUND[id], s = buildShip({ seed, scale: opt.scale, type: {
+    ...G,
+    glass: void 0,
+    glassCut: G.glass,
+    id,
+    name: v.name,
+    len: v.len,
+    car: true,
+    ground: true,
+    drive: v.drive[tech],
+    armor: 1,
+    sag: 0,
+    bells: [],
+    fin: 0,
+    skeg: 0,
+    guns: [],
+    art,
+    style: { hull: ramp7(paint2), accent: CHROME, win: "#bfe8e0", family: "round", glass: "wrap", door: "hinged" }
+  } });
+  s.vehicle = id;
+  s.drive = v.drive[tech];
+  return s;
+}
+
 // src/model.js
 function modelOf(s, address) {
   if (s.capital) return capitalModel(s, address);
@@ -4631,7 +4752,7 @@ function small(s, n = 3) {
 }
 
 // src/capital.js
-var rgb2 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+var rgb3 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 var hash2 = (x, y, s = 0) => {
   let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177);
   h ^= h >>> 13;
@@ -4708,7 +4829,7 @@ var CAPITAL_HULLS = {
 };
 var T = { HULL: 0, DARK: 1, ISLE: 2, POD: 3, HOUSE: 4, GUN: 5, BARB: 6, TUB: 7, SPON: 8, STRAKE: 9, CELL: 10, VENT: 11, FAR: 12, BARREL: 13, MAST: 14, STACK: 15, MOUTH: 16 };
 var BASE = { [T.DARK]: 2.6, [T.ISLE]: 4.2, [T.HOUSE]: 4.8, [T.GUN]: 4.2, [T.BARB]: 2.8, [T.TUB]: 2.8, [T.SPON]: 4.4, [T.STRAKE]: 3, [T.CELL]: 2.6, [T.VENT]: 3, [T.FAR]: 2.2, [T.BARREL]: 3.6, [T.MAST]: 3.4, [T.STACK]: 2.6 };
-var GLS2 = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]];
+var GLS3 = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]];
 var COWL2 = [3, 4, 8];
 function buildCapital(id = "kestrel", opt = {}) {
   const rec = CAPITALS[id], sp = CAPITAL_HULLS[id];
@@ -4871,7 +4992,7 @@ function buildCapital(id = "kestrel", opt = {}) {
   };
   for (const r of lifts) claim(r);
   for (const r of s.rooms) if (r && !r.lift) claim(r);
-  const H = fac.hull.map(rgb2), A = fac.accent.map(rgb2), WIN = rgb2(fac.win), put = (arr, p, c) => {
+  const H = fac.hull.map(rgb3), A = fac.accent.map(rgb3), WIN = rgb3(fac.win), put = (arr, p, c) => {
     arr[p * 3] = c[0];
     arr[p * 3 + 1] = c[1];
     arr[p * 3 + 2] = c[2];
@@ -4919,7 +5040,7 @@ function buildCapital(id = "kestrel", opt = {}) {
       const fx = (ux + 2) % 2.5, fr = fx < 0.28 || uy > 55.6 || uy < 50.4 || Math.abs(uy - 53.6) < 0.14 || ux > 19.7 || ux < -1.7;
       if (fr) c = H[uy > 55.6 || fx < 0.14 ? 5 : 3];
       else {
-        c = GLS2[clamp2(Math.floor((uy - 50.4) / 5.2 * 4), 0, 3)];
+        c = GLS3[clamp2(Math.floor((uy - 50.4) / 5.2 * 4), 0, 3)];
         hp = 1;
         lit = 4;
         panes++;
@@ -5016,7 +5137,7 @@ function buildCapital(id = "kestrel", opt = {}) {
           const fr = (ux - 48) % 2.4 < 0.2 || uy > 24.95 || uy < 22.2;
           if (fr) c = H[4];
           else {
-            c = GLS2[clamp2(Math.floor((uy - 22) / 3.2 * 4), 0, 3)];
+            c = GLS3[clamp2(Math.floor((uy - 22) / 3.2 * 4), 0, 3)];
             hp = 1;
             lit = 4;
             if (uy < 22.9 && Math.floor(ux * 2.5) % 4 === 0) {
@@ -5069,10 +5190,10 @@ function buildCapital(id = "kestrel", opt = {}) {
       s.flag[q] = 3;
     }
   }
-  const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb2).map((c, i) => {
+  const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb3).map((c, i) => {
     const hc = H[Math.min(6, i + 1)];
     return [Math.round(c[0] * 0.72 + hc[0] * 0.28), Math.round(c[1] * 0.72 + hc[1] * 0.28), Math.round(c[2] * 0.72 + hc[2] * 0.28)];
-  }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb2);
+  }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb3);
   const WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
   const RIB = 20, TIER = 30, deckRows = [Y(18), Y(8)];
   const frameAt = (x, y, p) => {
