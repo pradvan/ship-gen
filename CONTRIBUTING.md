@@ -7,7 +7,7 @@ Thank you for wanting to help. Bug reports, ideas, new ship types, new factions 
 ```
 npm install          # node-canvas for the sheets, esbuild for the bundle
 npm test             # builds the bundle, then runs the tests
-npm run sheet -- out/types.png types 2   # draw a sheet to look at (types, factions, hulls, vehicles, traffic, damage, cutaway, aspects)
+npm run sheet -- out/types.png types 2   # draw a sheet to look at (types, factions, hulls, vehicles, traffic, carrier, damage, inside, rooms, cutaway, aspects)
 npm run showcase     # redraw the README pictures in docs/
 ```
 

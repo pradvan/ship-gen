@@ -90,7 +90,7 @@ const only = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null, wan
 
 function gifs(out) {
   fs.mkdirSync(out, { recursive: true });
-  for (const [file, name, seconds] of [["yard.gif", "yard", 5], ["factions.gif", "factions", 4], ["hulls.gif", "hulls", 5], ["shot.gif", "shot", 5], ["apart.gif", "apart", 5], ["turn.gif", "turn", 5], ["frame.gif", "frame", 4]]) {
+  for (const [file, name, seconds] of [["yard.gif", "yard", 5], ["factions.gif", "factions", 4], ["hulls.gif", "hulls", 5], ["shot.gif", "shot", 5], ["apart.gif", "apart", 5], ["turn.gif", "turn", 5], ["frame.gif", "frame", 4], ["inside.gif", "inside", 6]]) {
     if (!want(file.replace(".gif", ""))) continue;
     const s = scene(name, seconds), frames = [];
     for (let i = 0; i < s.frames; i++) { const f = s.frame(i); if (i % 3 === 0) frames.push(f.getContext("2d").getImageData(0, 0, W, H).data); }

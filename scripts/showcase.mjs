@@ -11,5 +11,6 @@ run("docs/carrier.png", "carrier", 1);
 run("docs/aspects.png", "aspects", 2);
 run("docs/damage.png", "damage", 2);
 run("docs/frame.png", "cutaway", 2, "corvette", "takoma");
+run("docs/inside.png", "rooms", 2, "corvette");
 // and the moving ones
 console.log(execFileSync(process.execPath, ["scripts/film.mjs", "docs"]).toString().trim());

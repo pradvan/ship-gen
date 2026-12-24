@@ -1,4 +1,4 @@
-// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|vehicles|traffic|carrier|damage|frame|inside|cutaway|aspects|big] [zoom] [names...]
+// Draws a sheet of ships to a PNG, to look at: node scripts/sheet.mjs <out.png> [types|factions|hulls|car|vehicles|traffic|carrier|damage|frame|inside|rooms|cutaway|aspects|big] [zoom] [names...]
 import fs from "node:fs";
 import { createCanvas } from "canvas";
 import { buildShip, buildCapital, buildVehicle, glowImage, VEHICLES, GROUND, VEHICLE_VIEWS, WEAR, small, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, mulberry, paint, peel, project, makeView } from "../src/index.js";
@@ -25,6 +25,7 @@ const cutaway = (s) => { for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; 
 const cooled = (s) => { for (let i = 0; i < 40; i++) cool(s); paint(s, 0, 0, s.w, s.h); return s; };
 if (what === "cutaway") for (const t of process.argv.slice(5).length ? process.argv.slice(5) : ["shuttle", "corvette", "freighter", "cruiser"]) cells.push({ s: cutaway(buildShip(HULLS[t] ? { hull: t, seed: 3, scale: 2 } : { type: t, seed: 3, scale: 2 })), label: t + " x2, plating and rooms cut away" });
 if (what === "inside") for (const t of process.argv.slice(5).length ? process.argv.slice(5) : ["corvette", "freighter"]) for (const lv of [0, 1, 2]) { const o = HULLS[t] ? { hull: t } : { type: t }, sc = +process.env.SCALE || 2, sd = +process.env.SEED || 3; cells.push({ s: peel(buildShip({ ...o, seed: sd, scale: sc }), lv), label: t + " seed " + sd + " x" + sc + ["", ", plates off", ", frame"][lv] }); }
+if (what === "rooms") for (const t of process.argv.slice(5).length ? process.argv.slice(5) : ["corvette"]) [[3, 0], [3, 1], [8, 1], [14, 1]].forEach(([seed, lv]) => cells.push({ s: peel(buildShip({ ...(HULLS[t] ? { hull: t } : { type: t }), seed, scale: 2 }), lv), label: t + " seed " + seed + " x2" + (lv ? ", plates off" : "") })); // one ship whole, then her rooms by three seeds
 if (what === "damage" || what === "frame") for (const t of what === "frame" ? ["shuttle", "corvette", "cruiser"] : Object.keys(TYPES)) cells.push({ s: holed(buildShip({ type: t, seed: 3, scale: what === "frame" ? 2 : 1 })), label: t + " holed" });
 
 if (what === "aspects") for (const t of ["corvette", "takoma"]) for (const A of [90, 60, 30, 0, -30, -60, -90, 180]) { const s = buildShip(HULLS[t] ? { hull: t, seed: 3 } : { type: t, seed: 3 }), v = project(s, A); cells.push({ s: { w: v.W, h: v.h, img: v.data }, label: t + " " + A + " deg" }); }
