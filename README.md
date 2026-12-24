@@ -141,7 +141,7 @@ The ship carries her picture (`ship.img`), her rooms (`ship.rooms`: bridge, reac
 
 ### Shoot her
 
-Two layers. The pixels: `punch` (a hole), `blast` (a crater and shrapnel), `strip` (a cutter), `shed` (what is cut free comes away), `tickRooms` (air, fire, power). And the rule book on top of them, the one the game Canopy Down fights by, so a ship comes apart the same way wherever she is used:
+Two layers. The pixels: `punch` (a hole), `blast` (a crater and shrapnel), `strip` (a cutter), `shed` (what is cut free comes away), `tickRooms` (air, fire, power). And the rule book on top of them, the one [MultiPirates](https://multipirates.com/canopy-down?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme), the game you travel the universe in, fights by, so a ship comes apart the same way wherever she is used:
 
 | Call | What it does |
 |---|---|
@@ -158,7 +158,7 @@ A hole is not only a picture: a breached room loses its air, a fire spreads, and
 
 ### Show the damage
 
-`createFx()` is the picture of all that, the effects Canopy Down draws round a ship: sparks, debris in her own colours, flame and smoke out of her holes, air jetting from a holed room, fireballs by what blew (the explosion kit is a copy of cockpit-gen's), shock rings, the white-out of a reactor, pieces tumbling away, her engine flames, her guns on their mounts, and your own rounds: a tracer, a missile on its smoke, a beam. It needs a canvas; nothing else in the kit does.
+`createFx()` is the picture of all that, the effects that game draws round a ship: sparks, debris in her own colours, flame and smoke out of her holes, air jetting from a holed room, fireballs by what blew (the explosion kit is a copy of cockpit-gen's), shock rings, the white-out of a reactor, pieces tumbling away, her engine flames, her guns on their mounts, and your own rounds: a tracer, a missile on its smoke, a beam. It needs a canvas; nothing else in the kit does.
 
 ```js
 import { buildShip, land, stepDamage, cool, createFx, ROUNDS, mulberry } from "./ship-gen.mjs";
