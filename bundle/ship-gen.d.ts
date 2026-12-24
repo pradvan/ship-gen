@@ -178,8 +178,8 @@ export const COCKPIT: { len: number; tall: number };
 export function smoothSec(sec: number[][], n?: number): number[][];
 
 // ---- the shared list (universe-gen), as every kit of the family exports it ----
-export type PlaceKind = "region" | "station" | "planet" | "deck";
-export interface Place { name: string; kind: PlaceKind; in: string | null; owner: FactionId | null; about: string; ships?: string[] }
+export type PlaceKind = "region" | "station" | "planet" | "deck" | "ship";
+export interface Place { name: string; kind: PlaceKind; in: string | null; system?: string; over?: string; owner: FactionId | null; about: string; ships?: string[] }
 export interface ListedShip { name: string; len: number; role: RoleId; maker: FactionId; field: FactionId[]; livery?: LiveryId }
 /** The list's VERSION this kit was built against. */
 export const UNIVERSE_VERSION: number;

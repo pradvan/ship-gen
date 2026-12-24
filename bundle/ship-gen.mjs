@@ -180,7 +180,7 @@ function hzOf(s, part) {
 }
 
 // src/universe.mjs
-var VERSION = 15;
+var VERSION = 18;
 var FACTIONS = {
   settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
   corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -364,7 +364,7 @@ var WORMHOLES = {
   tidewar: { from: "stormlight", to: "fleetwater" },
   crush: { from: "sixnames", to: "homewaters" }
 };
-var PLACE_KINDS = ["region", "station", "planet", "deck"];
+var PLACE_KINDS = ["region", "station", "planet", "deck", "ship"];
 var PLACES = {
   // the regions of space
   deep: { name: "Open Space", kind: "region", in: null, owner: null, about: "Empty space between the lanes." },
@@ -396,7 +396,9 @@ var PLACES = {
   icestation: { name: "Ice Station", kind: "deck", in: "frost", owner: null, about: "A station on Frost." },
   breakwater: { name: "Breakwater", kind: "deck", in: "tide", owner: null, about: "A landing camp on an island of Tide, behind its sea wall." },
   foundry: { name: "Foundry", kind: "deck", in: "cinder", owner: null, about: "A foundry on Cinder, cast beside a river of fire." },
-  greenwater: { name: "Greenwater", kind: "deck", in: "verdance", owner: null, about: "A water works in the fens of Verdance." }
+  greenwater: { name: "Greenwater", kind: "deck", in: "verdance", owner: null, about: "A water works in the fens of Verdance." },
+  // the big ships that are places of their own
+  kestrel: { name: "HSC-07 Kestrel", kind: "ship", in: null, system: "ochre", over: "dust", owner: null, about: "A drop carrier, at home over Dust, her walkers in the hangar. She sails to wherever the drop is." }
 };
 var WORLD_TYPES = ["temperate", "gas_giant", "rocky", "water", "desert", "ice", "jungle", "toxic", "volcanic", "swamp", "tundra", "savanna", "ash"];
 var AIRS = ["none", "rain", "snow", "sand", "toxic_rain", "dust", "embers", "spores"];
@@ -464,6 +466,11 @@ var own = (o, id) => typeof id === "string" && Object.prototype.hasOwnProperty.c
 function systemOf(place) {
   const id = whereIs(place).find((p) => PLACES[p].system);
   return id ? PLACES[id].system : null;
+}
+function universeOf(key) {
+  const sys = own(SYSTEMS, key) ? key : own(GALAXIES, key) ? null : systemOf(key);
+  const gal = sys ? SYSTEMS[sys].galaxy : own(GALAXIES, key) ? key : null;
+  return gal ? GALAXIES[gal].universe : null;
 }
 var VEHICLES = {
   buggy: { name: "Buggy", len: 2.9, ground: true, drive: { 1: "wheels", 2: "hover", 3: "hover" }, ship: null, paint: "civil" },
@@ -575,9 +582,9 @@ var BUILDINGS = {
 var fixturesIn = (trade) => own(BUILDINGS, trade) ? [...BUILDINGS[trade].fixtures, ...Object.keys(FIXTURES).filter((f) => FIXTURES[f].common)] : [];
 var PARKED = { hangar: SHIP_IDS, shipbreakers: ["courier"] };
 var MAPS = {
-  "hardstep/dust": { game: "hardstep", place: "dust", sure: true },
-  "hardstep/frost": { game: "hardstep", place: "frost", sure: true },
-  "hardstep/night": { game: "hardstep", place: "dust", hour: 23, sure: false }
+  "hardstep/dust": { game: "hardstep", place: "dust", at: "hardstep-dust", sure: true },
+  "hardstep/frost": { game: "hardstep", place: "frost", at: "hardstep-frost", sure: true },
+  "hardstep/night": { game: "hardstep", place: "dust", at: "hardstep-night", hour: 23, sure: true }
 };
 var SEED = 19792;
 function addressOf(place, thing, n) {
@@ -623,9 +630,20 @@ function entryOf(address) {
   if (!a) return null;
   const planet = a.places.find((p) => PLACES[p].kind === "planet");
   const out = { address: a.address, seed: seedOf(a.address), system: a.system, place: a.place, placeRec: PLACES[a.place], world: planet && own(WORLDS, planet) ? { id: planet, ...WORLDS[planet] } : null, kind: "place", thing: a.thing, n: a.n, rec: null };
-  if (a.thing == null) return out;
-  const t = a.thing;
-  if (own(BUILDINGS, t)) {
+  const cap = own(CAPITALS, a.place) ? CAPITALS[a.place] : null;
+  if (a.thing == null) {
+    if (cap) out.rec = cap;
+    return out;
+  }
+  const t = a.thing, room2 = cap && cap.rooms.find((r) => r[0] === t);
+  if (room2) {
+    out.kind = "room";
+    out.rec = { id: room2[0], kind: room2[1], deck: room2[2], ...BIG_ROOMS[room2[1]] };
+  } else if (Object.keys(MAPS).some((id) => MAPS[id].place === a.place && MAPS[id].at === t)) {
+    const id = Object.keys(MAPS).find((k) => MAPS[k].place === a.place && MAPS[k].at === t);
+    out.kind = "map";
+    out.rec = { id, ...MAPS[id] };
+  } else if (own(BUILDINGS, t)) {
     out.kind = "building";
     out.rec = BUILDINGS[t];
   } else if (own(VEHICLES, t)) {
@@ -692,7 +710,83 @@ function checkModel(m) {
   }
   return bad;
 }
-var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS };
+var VIEWS = { street: "canopy-down", space: "canopy-down", deck: "deckfire", aboard: "hardstep", ground: "hardstep" };
+var DOOR_KINDS = {
+  enter: { name: "Enter", views: ["street", "deck"], about: "A building's door on the street, into the deck that is its inside." },
+  board: { name: "Board", views: ["deck", "space"], about: "A ship parked in a spaceport, out into the space over the place." },
+  dock: { name: "Dock", views: ["space", "aboard"], about: "Alongside a big ship, where she stands today, in through her airlock." },
+  drop: { name: "Drop", views: ["aboard", "ground"], about: "From a carrier's hangar, down onto a map of the world she stands over." }
+};
+var BERTH_KINDS = ["planet", "station"];
+function stationsOf(capital) {
+  if (!own(CAPITALS, capital) || !own(PLACES, capital)) return [];
+  const home = PLACES[capital].over || null, uni = universeOf(capital);
+  return [...home ? [home] : [], ...Object.keys(PLACES).filter((id) => id !== home && BERTH_KINDS.includes(PLACES[id].kind) && universeOf(id) === uni)];
+}
+function missionAt(capital, address) {
+  const e = entryOf(address);
+  if (!e) return null;
+  if (e.kind === "map") return { map: e.rec.id };
+  if (e.place === capital) return e.thing == null ? {} : null;
+  const all = stationsOf(capital), world = parseAddress(address).places.find((p) => all.includes(p));
+  return world ? { world } : null;
+}
+function stationOf(capital, mission) {
+  const all = stationsOf(capital);
+  if (!all.length) return null;
+  if (mission && typeof mission === "object" && mission.world === null && mission.to != null) return null;
+  let m = mission && typeof mission === "object" ? mission : own(MAPS, mission) ? { map: mission } : mission == null || mission === "" ? {} : typeof mission === "string" && mission.includes("/") ? { address: mission } : { world: mission };
+  if (m.address != null) {
+    const at = missionAt(capital, m.address);
+    if (!at || m.map != null && m.map !== at.map || m.world != null && at.world != null && m.world !== at.world) return null;
+    m = { ...m, ...at };
+  }
+  let world = all[0], map = null;
+  if (m.map != null) {
+    if (!own(MAPS, m.map) || MAPS[m.map].game !== CAPITALS[capital].game || !MAPS[m.map].sure) return null;
+    map = m.map;
+    world = MAPS[map].place;
+    if (m.world != null && m.world !== world) return null;
+  } else if (m.world != null) world = m.world;
+  if (!all.includes(world)) return null;
+  const home = world === all[0];
+  return { capital, world, system: systemOf(world), home, berth: home ? addressOf(capital) : addressOf(world, capital), map };
+}
+var EPOCH_MS = 17672256e5;
+var DAY_MS = 864e5;
+var doorSeed = (kind, from, far) => seedOf(kind + ":" + from + ">" + far);
+function buildDoors() {
+  const out = [];
+  const pair = (kind, from, to, more, why) => {
+    const [near, far] = DOOR_KINDS[kind].views, seed = doorSeed(kind, from, more.map || to), shut = why ? { open: false, why } : { open: true };
+    out.push({ kind, back: false, from, to, views: [near, far], game: VIEWS[far], seed, ...more, ...shut });
+    out.push({ kind, back: true, from: to, to: from, views: [far, near], game: VIEWS[near], seed, ...more, ...shut });
+  };
+  const flown = (place) => whereIs(place).find((p) => PLACES[p].kind !== "deck");
+  const open = Object.keys(BUILDINGS).filter((t) => BUILDINGS[t].open && BUILDINGS[t].deck);
+  for (const w of Object.keys(WORLDS)) for (const t of SETTLEMENTS[WORLDS[w].settlement].trades) if (open.includes(t)) pair("enter", addressOf(w, t), addressOf(w, t), { deck: BUILDINGS[t].deck });
+  for (const t of open) {
+    const deck = BUILDINGS[t].deck;
+    if (!own(PARKED, deck) || !PARKED[deck].length) continue;
+    for (const w of Object.keys(WORLDS)) if (SETTLEMENTS[WORLDS[w].settlement].trades.includes(t)) pair("board", addressOf(w, t), addressOf(w), { deck });
+    pair("board", addressOf(deck), addressOf(flown(deck)), { deck });
+  }
+  for (const c of Object.keys(CAPITALS)) {
+    if (!own(PLACES, c)) continue;
+    const her = addressOf(c);
+    for (const w of stationsOf(c)) pair("dock", stationOf(c, { world: w }).berth, her, { capital: c, over: w });
+    for (const id of Object.keys(MAPS)) {
+      const m = MAPS[id];
+      if (m.game !== CAPITALS[c].game) continue;
+      const world = m.sure ? PLACES[m.place].name : null;
+      pair("drop", her, world ? addressOf(m.place, m.at) : null, { capital: c, map: id, ...world ? { over: m.place } : {} }, world && m.at ? null : world ? "The list puts this map on " + world + " and does not say where on " + world + " the drop lands." : "Which world this map is on is not settled.");
+    }
+  }
+  return out;
+}
+var DOORWAYS = /* @__PURE__ */ buildDoors();
+var PILOT_FIELDS = ["name", "face", "side", "record", "scrap"];
+var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS, VIEWS, DOOR_KINDS, BERTH_KINDS, EPOCH_MS, DAY_MS, DOORWAYS, PILOT_FIELDS };
 
 // src/cuts.js
 var SILL = 0.8;
