@@ -3,6 +3,14 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.9.1 (2026-12-24)
+
+- **The shared list at version 18: doors between places and the carrier's round.** `src/universe.mjs` is the new
+  copy, and the bundles carry it. The list now holds the doors between places (`UNIVERSE.DOORWAYS`, `UNIVERSE.VIEWS`),
+  and the carrier Kestrel is a place of her own, of kind `ship`, that sails a round between the worlds. The typings
+  know the new kind. Nothing a ship is built from changed: every ship, vehicle and the carrier are the same pixels
+  as in 0.9.0.
+
 ## 0.9.0 (2026-12-23)
 
 - **The buggy and the ground car are redrawn.** The buggy is a tall cab on big tyres with a flat hood and a bar
