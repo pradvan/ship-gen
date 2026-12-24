@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createCanvas, ImageData } from "canvas";
-import { buildShip, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, tickRooms, paint, project, peel, mulberry } from "../src/index.js";
+import { buildShip, buildCapital, buildVehicle, glowImage, small, GROUND, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, tickRooms, paint, project, peel, mulberry } from "../src/index.js";
 import { gif } from "./gif.mjs";
 
 const W = 640, H = 360, BG = "#070a12";
@@ -82,6 +82,18 @@ const SCENES = {
   /** Seed after seed with her plating off: the same ship, furnished another way each time. */
   seeds(seconds = 6, type = "corvette") { const ships = [3, 8, 11, 14, 21, 27].map((seed) => peel(buildShip({ type, seed, scale: 2 }), 1)), each = seconds * 60 / ships.length;
     return { frames: seconds * 60, frame(i) { const [cv, g] = stage(i), s = ships[Math.min(ships.length - 1, Math.floor(i / each))]; put(g, s, fit(s, 620, 340)); return cv; } }; },
+  /** The carrier: all of her at a quarter of her size, whole and then with her plating off, then a pass along her decks at true size, stern to bow. */
+  carrier(seconds = 14) { const s = buildCapital("kestrel", { seed: 3 }), whole = pic(small(s, 4)); peel(s, 1); const off = pic(small(s, 4)), big = pic(s), n = seconds * 60, a = Math.round(n * 0.18), b = Math.round(n * 0.32);
+    const y = -(s.h - H + 8), x0 = 60, x1 = s.w - W - 380; // her keel just over the foot of the stage: the supply, hangar and crew decks
+    return { frames: n, frame(i) { const [cv, g] = stage(i);
+      if (i < b) { const p = i < a ? whole : off; g.drawImage(p, Math.round(W / 2 - p.width / 2), Math.round(H / 2 - p.height / 2)); }
+      else { const k = (i - b) / (n - 1 - b), e = k * k * (3 - 2 * k); g.drawImage(big, -Math.round(x0 + e * (x1 - x0)), y); } return cv; } }; },
+  /** The street: the buggy, the ground car and the van on one kerb, on wheels and on pads, clean, worn, wrecked, then by night with only their glow lit. */
+  traffic(seconds = 7) { const z = 5, ids = Object.keys(GROUND), dark = (v) => { const gl = glowImage(v).img, img = new Uint8ClampedArray(v.img.length); for (let q = 0; q < img.length; q += 4) { if (!v.img[q + 3]) continue; const lit = gl[q + 3] > 0; for (let c = 0; c < 3; c++) img[q + c] = lit ? gl[q + c] : v.img[q + c] * 0.22; img[q + 3] = 255; } return { w: v.w, h: v.h, foot: v.foot, img }; };
+    const rows = [[1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 0, true], [1, 0, true]].map(([tech, wear, night]) => ids.map((id, k) => { const v = buildVehicle(id, { seed: [4, 7, 12][k], tech, wear }); return night ? dark(v) : v; })), each = seconds * 60 / rows.length;
+    const wide = rows[0].reduce((t, v) => t + v.w * z, 0) + 60 * (ids.length - 1), kerb = 236;
+    return { frames: seconds * 60, frame(i) { const [cv, g] = stage(i), k = Math.min(rows.length - 1, Math.floor(i / each)), night = k >= 5; g.fillStyle = night ? "#0c1018" : "#1a2130"; g.fillRect(0, kerb, W, H - kerb); g.fillStyle = night ? "#161c28" : "#2a3346"; g.fillRect(0, kerb, W, 2);
+      let x = Math.round(W / 2 - wide / 2); for (const v of rows[k]) { g.drawImage(pic(v), x, kerb - (v.foot ?? v.h) * z, v.w * z, v.h * z); x += v.w * z + 60; } return cv; } }; },
 };
 const scene = (name, seconds) => { const [base, arg] = name.split(":"); return SCENES[base](seconds, arg); };
 
@@ -109,9 +121,9 @@ async function video(file, parts) {
   ff.stdin.end(); await done; console.log(file, (fs.statSync(file).size / 1024 | 0) + " KB");
 }
 const CUTS = {
-  "ship-gen-main": [["yard", 5], ["factions", 4], ["shot", 5], ["frame", 4], ["turn", 4], ["apart", 5]],
+  "ship-gen-main": [["inside", 5], ["shot", 5], ["carrier", 11], ["traffic", 5], ["yard", 5], ["turn", 4], ["apart", 5]],
   "ship-gen-shot": [["shot", 5]], "ship-gen-apart": [["apart", 5]], "ship-gen-turn": [["turn", 5]],
-  "ship-gen-inside": [["inside", 6], ["rooms", 8], ["frame", 4]], "ship-gen-rooms": [["rooms", 8]], "ship-gen-peel": [["inside", 6]], "ship-gen-seeds": [["seeds", 6]],
+  "ship-gen-inside": [["inside", 6], ["rooms", 8], ["frame", 4]], "ship-gen-rooms": [["rooms", 8]], "ship-gen-peel": [["inside", 6]], "ship-gen-seeds": [["seeds", 6]], "ship-gen-carrier": [["carrier", 14]], "ship-gen-traffic": [["traffic", 7]],
   "ship-gen-yard": [["yard", 5]], "ship-gen-factions": [["factions", 4]], "ship-gen-hulls": [["hulls", 5]], "ship-gen-frame": [["frame", 4]],
 };
 
