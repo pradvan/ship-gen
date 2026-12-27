@@ -5,9 +5,9 @@ version you copy before you swap it in.
 
 ## 0.10.0 (2026-12-26)
 
-- **Every ship's cockpit glass is cut from cockpit-gen's new wrapped cockpits.** `CUTS` keeps its shape and its keys; the
-  panes in it are the ones her pilot sees (cockpit-gen 0.5.0, `layout: "wrap"`). A game that shows the older box cockpit
-  beside these ships sees the older windows inside.
+- **Every ship's cockpit glass is cut from cockpit-gen's new windows.** `CUTS` keeps its shape and its keys; the
+  panes in it are the ones her pilot sees (cockpit-gen 0.5.0). A game with an older cockpit-gen
+  beside these ships sees the older windows inside: take both.
 - **PC-17, DE-32, FF-37, PG-27 and the carrier wear their own windows** in place of their faction's kind of glass: the new
   `COCKPIT_CUTS`, by cockpit id. Their pictures change round the glass; hulls, rooms, guns and damage are as they were.
 
