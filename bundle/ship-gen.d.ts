@@ -170,6 +170,8 @@ export const GLASS: Record<GlassId, Record<string, unknown>>;
  * the whole fleet. A type wears her own cut whoever flies her; a faction's glass (GLASS) is for a hull with no type. Generated: a copy of cockpit-gen's src/cuts.js.
  */
 export const CUTS: Record<string, { w: number; h: number; sill: number; rows: string }>;
+/** The same for the four cockpit ships and the carrier's bridge, by cockpit id. */
+export const COCKPIT_CUTS: Record<string, { w: number; h: number; sill: number; rows: string }>;
 export const ROOMS: Record<RoomType, Record<string, unknown>>;
 /** Pixels a metre at scale 1. */
 export const PX_PER_M: number;

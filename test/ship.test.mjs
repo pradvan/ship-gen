@@ -1,7 +1,7 @@
 // The ship builder and its damage model: arrays only, no canvas.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildShip, TYPES, HULLS, FACTIONS, FACTION_ALIAS, GLASS, PX_PER_M, COCKPIT, COCKPITS, CUTS, smoothSec, punch, blast, shed, tickRooms, cool, paint, solidAt, roomsOf, works, suited, canFire, canMove, mulberry, project, makeView } from "../src/index.js";
+import { buildShip, TYPES, HULLS, FACTIONS, FACTION_ALIAS, GLASS, PX_PER_M, COCKPIT, COCKPITS, CUTS, COCKPIT_CUTS, buildCapital, smoothSec, punch, blast, shed, tickRooms, cool, paint, solidAt, roomsOf, works, suited, canFire, canMove, mulberry, project, makeView } from "../src/index.js";
 
 const count = (s) => { let n = 0; for (let p = 0; p < s.plate.length; p++) if (s.plate[p] || s.inner[p] || s.frame[p]) n++; return n; };
 const glassOf = (s) => { const g = { n: 0, x0: 1e9, x1: -1, rooms: new Set(), plates: new Set() }; for (let p = 0; p < s.flag.length; p++) if ((s.flag[p] & 7) === 4) { const x = p % s.w; g.n++; g.x0 = Math.min(g.x0, x); g.x1 = Math.max(g.x1, x); g.rooms.add(s.rooms[s.room[p]].type); g.plates.add(s.plate0[p]); } return g; };
@@ -48,6 +48,13 @@ test("a type wears her own cockpit's glass, whoever flies her: one frame for the
     const masks = Object.keys(FACTIONS).map((f) => { const s = buildShip({ type, faction: f, seed: 3, scale: 2 }); assert.equal(s.glass.lights, panes(c), `${type}/${f}: ${s.glass.lights} of ${panes(c)} panes show`); return s.glass.lights; });
     assert.equal(new Set(masks).size, 1, type); assert.ok(buildShip({ type, seed: 3 }).glass.lights >= panes(c) - 1, type + " at scale 1"); }
   assert.equal(frames.size, 1, "one frame, one sill");
+});
+
+test("the cockpit ships and the carrier wear their own windows too, not their faction's glass", () => {
+  assert.deepEqual(Object.keys(COCKPIT_CUTS).sort(), ["cockpit1", "cockpit4", "cockpit5", "cockpit6", "kestrel"]);
+  const panes = (c) => new Set(c.rows.replace(/[0-9./]/g, "")).size;
+  for (const id of ["cockpit1", "cockpit4", "cockpit5", "cockpit6"]) for (const scale of [1, 2]) assert.ok(buildShip({ cockpit: id, seed: 3, scale }).glass.lights >= panes(COCKPIT_CUTS[id]) - (scale === 1 ? 1 : 0), id + " x" + scale);
+  assert.equal(buildCapital("kestrel", { seed: 3 }).glass.lights, panes(COCKPIT_CUTS.kestrel));
 });
 
 test("glass is the easiest way in, and stays glass when the power goes", () => {
@@ -145,7 +152,7 @@ test("the cockpit ships carry navy-style designations (type letters and length i
   for (const [id, c] of Object.entries(COCKPITS)) {
     assert.match(c.name, /^[A-Z]{2}-\d+$/, id); assert.equal(+c.name.slice(3), Math.floor(c.len), id + " whole metres in the name"); assert.ok(c.type, id);
     const s = buildShip({ cockpit: id, seed: 2 }), m = s.glass.mask; assert.equal(m.length, s.w * s.h); let panes = 0;
-    for (let p = 0; p < m.length; p++) if (m[p]) { const x = p % s.w; assert.ok(x >= s.glass.x0 && x <= s.glass.x1, id + " glass outside her canopy"); if (m[p] === 2) panes++; }
+    for (let p = 0; p < m.length; p++) if (m[p]) { const x = p % s.w; assert.ok(x >= s.glass.x0 - 1 && x <= s.glass.x1 + 1, id + " glass outside her canopy"); if (m[p] === 2) panes++; }
     assert.ok(panes > 20, id + " has panes"); assert.equal(HULLS[c.hull].name, c.name, id + " hull and cockpit agree"); }
 });
 

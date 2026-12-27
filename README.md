@@ -129,7 +129,7 @@ The ship carries her picture (`ship.img`), her rooms (`ship.rooms`: bridge, reac
 
 ![Three types in all six factions](docs/factions.png)
 
-**Glass.** Her cockpit glass is her type's, whoever flies her: each of the fifteen types has a cockpit of her own in [cockpit-gen](https://github.com/pradvan/cockpit-gen), and her canopy here is cut from the same window shapes, pane for pane. The tug shows her five arches and the cruiser her bridge in three rows.
+**Glass.** Her cockpit glass is her type's, whoever flies her: each of the fifteen types has a cockpit of her own in [cockpit-gen](https://github.com/pradvan/cockpit-gen), and her canopy here is cut from the same window shapes, pane for pane. The tug shows her arches and the cruiser her bridge in three rows. The four cockpit ships and the carrier wear their own windows the same way.
 
 **The cockpit ships, and a car.** The PC-17 patrol craft, PG-27 patrol gunboat, DE-32 destroyer escort and FF-37 frigate (the type's letters and her length in metres), each in her own colours, with the glass you see from inside her cockpit and the door you board her by. And the HC-5 hardtop cruiser, 5.4 m, the one that is not a ship: a fifties hardtop with fins, a two-tone roof, wrap-round glass and a chrome spear. No guns.
 

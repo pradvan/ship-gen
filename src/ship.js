@@ -10,7 +10,7 @@
 
 import { prepEnds } from "./view.js";
 import * as U from "./universe.mjs";
-import { CUTS } from "./cuts.js";
+import { CUTS, COCKPIT_CUTS } from "./cuts.js";
 import { dress } from "./inside.js";
 export function mulberry(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y, s = 0) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -215,8 +215,9 @@ for (const id in TYPES) { const c = U.SHIP_TYPES[id]; TYPES[id].id = id; if (c) 
  * A type's own cockpit glass (src/cuts.js): cut from her cockpit as it is from inside, so she wears it whoever flies her. Each
  * is a grid of pane ids ("." hull, a letter a pane); glassAt lays it along her canopy and draws a frame where panes meet.
  */
-const CUT = Object.fromEntries(Object.entries(CUTS).map(([id, c]) => [id, { grid: c.rows.split("/").map((r) => r.replace(/(\d+)(.)/g, (_, n, ch) => ch.repeat(+n))), gw: c.w, gh: c.h, sill: c.sill }]));
+const CUT = Object.fromEntries(Object.entries({ ...CUTS, ...COCKPIT_CUTS }).map(([id, c]) => [id, { grid: c.rows.split("/").map((r) => r.replace(/(\d+)(.)/g, (_, n, ch) => ch.repeat(+n))), gw: c.w, gh: c.h, sill: c.sill }]));
 for (const id in CUT) if (TYPES[id]) TYPES[id].glass = id; // glass: the id of her cut
+for (const id in HULLS) if (CUT[HULLS[id].cockpit]) HULLS[id].glass = HULLS[id].cockpit; // the cockpit ships wear their own windows too
 for (const id in HULLS) { const c = U.COCKPITS[HULLS[id].cockpit]; if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() }); }
 /** cockpit id to her hull in HULLS: every cockpit of the shared list that has one (the four ships and the space car). */
 export const HULL_OF = Object.fromEntries(Object.keys(U.COCKPITS).filter((id) => U.COCKPITS[id].hull).map((id) => [id, U.COCKPITS[id].hull]));

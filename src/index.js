@@ -11,6 +11,6 @@ export { modelOf, small, roomAs } from "./model.js";
 export { buildCapital, CAPITAL_HULLS } from "./capital.js";
 export { VEHICLES, CAPITALS, BIG_ROOMS, FIXTURES, BUILDINGS, MAPS, addressOf, parseAddress, seedOf, entryOf, checkModel } from "./universe.mjs";
 export { COCKPITS } from "./cockpits.js";
-export { CUTS } from "./cuts.js";
+export { CUTS, COCKPIT_CUTS } from "./cuts.js";
 // The shared list this kit is held to (factions, cockpit ships, ship types, rooms, places), as every kit of the family exports it.
 export { UNIVERSE, VERSION as UNIVERSE_VERSION, PLACES, SHIP_TYPES, SHIP_IDS, SHIP_COCKPITS, COCKPIT_PAINT, SHIP_PAINT, TYPE_COCKPITS, cabinPaint, paintId, ROLES, factionId, factionOf, shipOf, placesOf, decksIn, whereIs, regionOf, upper } from "./universe.mjs";

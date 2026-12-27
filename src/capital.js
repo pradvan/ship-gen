@@ -9,6 +9,7 @@
 // (-2) to her mast (72). We look at her starboard side, so the island, the stack and the bridge's glass face us and her
 // bow is to the right; the port outrigger shows only where it runs out past her stern.
 
+import { COCKPIT_CUTS } from "./cuts.js";
 import { paint, mulberry, PX_PER_M } from "./ship.js";
 import { prepEnds } from "./view.js";
 import { dress } from "./inside.js";
@@ -56,6 +57,14 @@ const T = { HULL: 0, DARK: 1, ISLE: 2, POD: 3, HOUSE: 4, GUN: 5, BARB: 6, TUB: 7
 const BASE = { [T.DARK]: 2.6, [T.ISLE]: 4.2, [T.HOUSE]: 4.8, [T.GUN]: 4.2, [T.BARB]: 2.8, [T.TUB]: 2.8, [T.SPON]: 4.4, [T.STRAKE]: 3, [T.CELL]: 2.6, [T.VENT]: 3, [T.FAR]: 2.2, [T.BARREL]: 3.6, [T.MAST]: 3.4, [T.STACK]: 2.6 };
 const GLS = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]], COWL = [3, 4, 8];
 
+/**
+ * The pane of the carrier's bridge at a point of its glass box (ux -2 to 20, uy 50 to 56), or -1 for its edge. From her cut:
+ * where her posts stand along her side, and how high the rail runs. The box is drawn far larger than the cut's grid, so its
+ * lines are ruled, not stepped.
+ */
+const pane = (() => { const rows = COCKPIT_CUTS.kestrel.rows.split("/").map((r) => r.replace(/(\d+)(.)/g, (_, n, ch) => ch.repeat(+n))).filter((r) => /[a-z]/.test(r)), W = rows[0].length, foot = rows[Math.floor(rows.length * 0.7)];
+  const posts = [...foot].flatMap((ch, x) => (x && ch !== "." && foot[x - 1] !== "." && ch !== foot[x - 1] ? [x / W] : [])), mid = Math.floor(((posts[posts.length - 1] + 1) / 2) * W), col = rows.map((r) => r[mid]).filter((ch) => ch !== "."), rail = col.lastIndexOf(col[0]) / col.length;
+  return (ux, uy) => { const u = (ux + 1.7) / 21.4, v = (55.6 - uy) / 5.2; return u < 0 || u >= 1 || v < 0 || v >= 1 ? -1 : posts.filter((p) => u >= p).length * 2 + (v > rail ? 1 : 0); }; })();
 /**
  * Build a capital ship of the shared list's CAPITALS ("kestrel"). opt: seed or address (her seed is the address's),
  * tough (extra hit points on her plate). She is built at scale 1 only: true size. A ship like any other comes back
@@ -131,16 +140,16 @@ export function buildCapital(id = "kestrel", opt = {}) {
   const lockNo = (x, y) => { for (let i = 0; i < 3; i++) { const u = Math.floor((x - 35.4) / 0.45), v = Math.floor((locks[i][3] - 0.9 - y) / 0.45); if (u >= 0 && u < 3 && v >= 0 && v < 5 && GLYPH[i + 1][v][u] === "1") return true; } return false; };
   const strake = (x, y) => { for (let i = 0; i < 5; i++) { const x0 = 44 + 5.5 * i, yy = 19.2 + 0.15 * i; if (x >= x0 && x < x0 + 9 && Math.abs(y - yy) < 0.6) return true; } return false; };
   const tub = (x, y) => (Math.abs(x - 38) < 5 || Math.abs(x + 62) < 5) && y >= 26 && y < 28.5;
-  let panes = 0;
+  let panes = 0; const lights = new Set();
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = P(x, y), pt = part[p]; if (!pt) continue;
     const ux = x / Q + BX0, uy = BY1 - y / Q, tg = tag[p], v = shade[p]; let c, hp = sp.armor + Math.min(2, tier), lit = 0;
     const out = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1);
     if (pt === 4) { const [cy, face, r] = drv[tg - 1], t = (uy - cy) / r; // a drive: a ringed bell, its face lit
       c = H[clamp(Math.round(4.7 - (t + 1) * 1.6 - (tg === 1 ? 1 : 0)), 1, 5)]; if ((ux - BX0) % 1.5 < 0.17) c = H[1]; hp = 2; if (ux < face + 0.5 && Math.abs(t) < 0.74) { c = Math.abs(t) < 0.45 ? [214, 248, 255] : [150, 220, 250]; lit = 2; } }
-    else if (tg === T.POD) { // the bridge's glass: frames every two and a half units, the consoles' light low behind it
-      const fx = (ux + 2) % 2.5, fr = fx < 0.28 || uy > 55.6 || uy < 50.4 || Math.abs(uy - 53.6) < 0.14 || ux > 19.7 || ux < -1.7;
-      if (fr) c = H[uy > 55.6 || fx < 0.14 ? 5 : 3]; else { c = GLS[clamp(Math.floor(((uy - 50.4) / 5.2) * 4), 0, 3)]; hp = 1; lit = 4; panes++;
+    else if (tg === T.POD) { // the bridge's glass: her own windows as her pilot sees them (COCKPIT_CUTS), the consoles' light low behind it
+      const id = pane(ux, uy), left = pane(ux - 3 / Q, uy), up = pane(ux, uy + 3 / Q), fr = id < 0 || (left >= 0 && left !== id) || (up >= 0 && up !== id);
+      if (fr) c = H[uy > 55.6 || (id >= 0 && pane(ux - 1 / Q, uy) !== id) || (id >= 0 && pane(ux, uy + 1 / Q) !== id) ? 5 : 3]; else { lights.add(id); c = GLS[clamp(Math.floor(((uy - 50.4) / 5.2) * 4), 0, 3)]; hp = 1; lit = 4; panes++;
         if (uy < 51.9) { const cw = (ux + 2) % 5; if (cw > 1.2 && cw < 4.4) { c = COWL; if (uy > 51.5 && Math.floor(ux * 3) % 3 === 0) { c = hash(x, y, seed) < 0.6 ? WIN : [127, 216, 255]; lit = 1; } } } } }
     else if (pt === 3) { c = H[clamp(Math.round(BASE[tg] + 1 - v * 2), 1, 5)]; hp = 1; if (tg === T.BARREL) { const mk2 = ["mount-a", "mount-b", "mount-x"].map((k) => m[k]).find((q) => Math.abs(ux - q.x) < 19 && Math.abs(uy - 32.1 - q.up) < 1); if (mk2 && (ux - mk2.x) * mk2.dir > 17.9) c = H[1]; } }
     else if (pt === 2) { // what is built on her: lit from above, each kind its own steel
@@ -233,7 +242,7 @@ export function buildCapital(id = "kestrel", opt = {}) {
   s.fixtures = Object.entries(rec.fixtures || {}).flatMap(([room, list]) => list.map((kind) => ({ id: room + "-" + kind, kind, room })));
   paint(s, 0, 0, w, h);
   const mask = new Uint8Array(n); for (let p = 0; p < n; p++) if (tag[p] === T.POD && part[p]) mask[p] = s.flag[p] === 4 || s.flag[p] === 1 ? 2 : 1;
-  s.glass = { x0: X(-2), x1: X(20) - 1, sill: Y(50) - 1, panes, lights: 16, mask };
+  s.glass = { x0: X(-2), x1: X(20) - 1, sill: Y(50) - 1, panes, lights: lights.size, mask };
   prepEnds(s, part);
   return s;
 }
