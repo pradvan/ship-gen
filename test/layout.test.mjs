@@ -52,3 +52,8 @@ test("her hatch and her guns are in her model: the hatch on a real deck, a gun o
 test("modulesOf: shares of her length, stern to nose, no gap", () => {
   for (const id of SHIP_IDS) for (let d = 0; d < decksOf(id); d++) { const row = modulesOf(typeOf(id).rows).filter((m) => m.deck === d); assert.equal(row[0].t0, 0); assert.ok(Math.abs(row.at(-1).t1 - 1) < 1e-3); for (let i = 1; i < row.length; i++) assert.equal(row[i].t0, row[i - 1].t1); }
 });
+
+test("her glass is cockpit-gen's own windows: the fingerprint of the cuts is the one that kit's tests hold too", async () => {
+  const { createHash } = await import("node:crypto"), K = await import("../src/cuts.js");
+  assert.equal(createHash("sha1").update(JSON.stringify([K.CUTS, K.COCKPIT_CUTS])).digest("hex").slice(0, 16), "36bccf6a12d069c4", "copy src/cuts.js from cockpit-gen, and change this in both");
+});
