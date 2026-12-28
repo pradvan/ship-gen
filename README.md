@@ -242,6 +242,13 @@ const plan = modelOf(hers);   // decks, rooms in metres, links, a lift: no pixel
 const far = small(hers, 3);   // her picture three times smaller, lit pixels kept, for traffic far off
 ```
 
+A ship is a stack of decks, and a deck a row of modules. `layout` moves them, and her outside follows:
+
+```js
+const sister = buildShip({ type: "frigate", layout: 7 });          // the same type, another plan, another silhouette
+const hers = buildShip({ type: "frigate", address: "ochre/dust/ship", layout: "seed" }); // the plan her address gives her
+```
+
 An address is the shared list's way of naming a place and a thing in it; the same address gives the same seed in every kit and game. A model is a plain description of the same ship, so a game that draws decks from above or in voxels lays out what the side picture shows.
 
 ## One list with the other kits

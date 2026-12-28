@@ -9,7 +9,7 @@
 // game prints capitals. Ids never change: saves and code key on them.
 
 /** Bumped by one on every change to this file's data. A copy says which it is. */
-export const VERSION = 18;
+export const VERSION = 19;
 
 /**
  * The six factions. colour: the one colour a side is known by everywhere (flags, names, standings). emblem: its sign in
@@ -56,38 +56,39 @@ export const ROOMS = {
 /**
  * The cockpits: four ships and a space car. craft: "ship" or "car" (a car is not a ship: SHIP_COCKPITS and SHIP_IDS
  * leave it out). name: her designation (the type's letters and her length in metres). type: the designation spelled
- * out. trim: her cockpit's fit. hull: her hull's id in ship-gen (the car's too: ship-gen draws her from outside). len: metres. family,
+ * out. decks: as a ship type's. trim: her cockpit's fit. hull: her hull's id in ship-gen (the car's too: ship-gen draws her from outside). len: metres. family,
  * glass, door: as a faction's. ink: the colour of her instruments. maker: whose lines she has. field: who flies her.
  * In the order a picker shows them.
  */
 export const COCKPITS = {
-  cockpit1: { craft: "ship", name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
-  cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
-  cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
-  cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] },
-  car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: "hardtop", len: 5.4, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] },
+  cockpit1: { craft: "ship", name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, decks: 1, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
+  cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, decks: 2, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
+  cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, decks: 2, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
+  cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, decks: 1, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] },
+  car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: "hardtop", len: 5.4, decks: 1, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] },
 };
 
 /**
- * The ship types, smallest first. len: metres. role: a key of ROLES. maker: who builds her (the paint and lines she
+ * The ship types, smallest first. len: metres. decks: how many decks she has, one over another: every kit that draws
+ * her and every game you walk her in has this many. role: a key of ROLES. maker: who builds her (the paint and lines she
  * wears unless someone else flies her). field: who flies her, the maker first. livery: paint she always wears.
  */
 export const SHIP_TYPES = {
-  shuttle: { name: "Shuttle", len: 8, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
-  courier: { name: "Courier", len: 10, role: "trade", maker: "nomads", field: ["nomads", "independent"] },
-  tug: { name: "Tug", len: 13, role: "trade", maker: "pirates", field: ["pirates", "nomads"] },
-  fighter: { name: "Fighter", len: 15, role: "war", maker: "pirates", field: ["pirates", "cult", "corp"] },
-  cutter: { name: "Cutter", len: 15, role: "law", maker: "corp", field: ["corp"], livery: "police" },
-  interceptor: { name: "Interceptor", len: 19, role: "law", maker: "corp", field: ["corp"], livery: "police" },
-  hauler: { name: "Hauler", len: 20, role: "trade", maker: "pirates", field: ["pirates", "nomads", "settlers"] },
-  gunship: { name: "Gunship", len: 21, role: "war", maker: "pirates", field: ["pirates", "corp", "cult"] },
-  freighter: { name: "Freighter", len: 26, role: "trade", maker: "nomads", field: ["nomads", "settlers"] },
-  corvette: { name: "Corvette", len: 27, role: "war", maker: "corp", field: ["corp", "cult"] },
-  destroyer: { name: "Destroyer", len: 30, role: "war", maker: "corp", field: ["corp", "cult"] },
-  tanker: { name: "Tanker", len: 30, role: "trade", maker: "nomads", field: ["nomads", "corp"] },
-  bulker: { name: "Bulker", len: 33, role: "trade", maker: "settlers", field: ["settlers", "nomads"] },
-  frigate: { name: "Frigate", len: 35, role: "war", maker: "corp", field: ["corp", "cult"] },
-  cruiser: { name: "Cruiser", len: 42, role: "war", maker: "cult", field: ["cult", "corp"] },
+  shuttle: { name: "Shuttle", len: 8, decks: 1, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
+  courier: { name: "Courier", len: 10, decks: 1, role: "trade", maker: "nomads", field: ["nomads", "independent"] },
+  tug: { name: "Tug", len: 13, decks: 1, role: "trade", maker: "pirates", field: ["pirates", "nomads"] },
+  fighter: { name: "Fighter", len: 15, decks: 1, role: "war", maker: "pirates", field: ["pirates", "cult", "corp"] },
+  cutter: { name: "Cutter", len: 15, decks: 1, role: "law", maker: "corp", field: ["corp"], livery: "police" },
+  interceptor: { name: "Interceptor", len: 19, decks: 1, role: "law", maker: "corp", field: ["corp"], livery: "police" },
+  hauler: { name: "Hauler", len: 20, decks: 1, role: "trade", maker: "pirates", field: ["pirates", "nomads", "settlers"] },
+  gunship: { name: "Gunship", len: 21, decks: 1, role: "war", maker: "pirates", field: ["pirates", "corp", "cult"] },
+  freighter: { name: "Freighter", len: 26, decks: 2, role: "trade", maker: "nomads", field: ["nomads", "settlers"] },
+  corvette: { name: "Corvette", len: 27, decks: 2, role: "war", maker: "corp", field: ["corp", "cult"] },
+  destroyer: { name: "Destroyer", len: 30, decks: 2, role: "war", maker: "corp", field: ["corp", "cult"] },
+  tanker: { name: "Tanker", len: 30, decks: 2, role: "trade", maker: "nomads", field: ["nomads", "corp"] },
+  bulker: { name: "Bulker", len: 33, decks: 2, role: "trade", maker: "settlers", field: ["settlers", "nomads"] },
+  frigate: { name: "Frigate", len: 35, decks: 3, role: "war", maker: "corp", field: ["corp", "cult"] },
+  cruiser: { name: "Cruiser", len: 42, decks: 3, role: "war", maker: "cult", field: ["cult", "corp"] },
 };
 
 /**

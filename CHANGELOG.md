@@ -3,6 +3,24 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.11.0 (2026-12-28)
+
+- **Every ship has a number of decks, and the shared list says it.** `UNIVERSE.SHIP_TYPES[id].decks` and
+  `UNIVERSE.COCKPITS[id].decks` (list version 19): one for the small ships, two from the freighter up, three for the
+  frigate and the cruiser, which were drawn with two. A built ship carries them as `ship.decks`, and each room its `deck`.
+- **Layouts: `buildShip({ layout })`.** 0, the default, is the type's own plan. Any other whole number is another ship of
+  the type: her modules change places along a deck and between decks, and what they put on her outside goes with them, her
+  guns, her deckhouse, her mast, her belly blocks and her windows. `"seed"` takes the layout her seed or her address
+  gives. `layoutOf`, `modulesOf` and `layoutFrom` give the plan without building her.
+- **A module shows on the plating.** A reactor's radiator, a fuel tank's caps, a cargo door and a magazine's loading hatch are
+  drawn where the module stands, in her own paint.
+- **Every gun stands on a weapons module.** Some stood over another room before: those guns have moved. The PC-17 and the
+  PG-27, which had none, have a small one, cut out of their crew space.
+- **`modelOf` gives her true plan from above**: `size.beam`, and for each level how tall it is and its `outline`, half
+  her width every half metre (`OUTLINE_STEP`), measured on the solid she is drawn from. Also `layout` and `bridge` (where
+  her glass runs and how many panes). Her lift now stands clear of every bulkhead it passes.
+- Pictures and rooms change: a saved ship with holes in it from 0.10 does not carry over.
+
 ## 0.10.0 (2026-12-26)
 
 - **Every ship's cockpit glass is cut from cockpit-gen's new windows.** `CUTS` keeps its shape and its keys; the

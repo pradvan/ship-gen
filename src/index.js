@@ -7,7 +7,8 @@ export { strike, land, hitTurrets, ignite, blowRoom, breach, stepDamage, hullLef
 export { createFx, roomBlast, endOf, cookOff, ROOM_BLAST, BLAST_RADII, POP_EVERY, POP_GAP, MAX_BLASTS } from "./fx.js";
 export { makeView, project, prepEnds } from "./view.js";
 export { buildVehicle, glowImage, GROUND, VEHICLE_VIEWS, GLOW, WEAR } from "./vehicle.js";
-export { modelOf, small, roomAs } from "./model.js";
+export { modelOf, small, roomAs, OUTLINE_STEP } from "./model.js";
+export { layoutOf, modulesOf, layoutFrom } from "./layout.js";
 export { buildCapital, CAPITAL_HULLS } from "./capital.js";
 export { VEHICLES, CAPITALS, BIG_ROOMS, FIXTURES, BUILDINGS, MAPS, addressOf, parseAddress, seedOf, entryOf, checkModel } from "./universe.mjs";
 export { COCKPITS } from "./cockpits.js";

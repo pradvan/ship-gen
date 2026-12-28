@@ -41,9 +41,11 @@ export interface BuildOptions {
   tough?: number;
   /** Landing legs under her, for a floor to stand her on; ship.foot is the row her feet stand on. */
   gear?: boolean;
+  /** How her decks are laid out: 0 (default) is her type's own plan, any other whole number another ship of the type, her modules in other places and her guns, deckhouse and hatches with them. "seed": the one her seed (or her address) gives her, the same in every game. */
+  layout?: number | "seed";
 }
 
-export interface Room { id: number; type: RoomType; label: string; air: number; open: number; x0: number; x1: number; y0: number; y1: number; total: number; left: number; dead: boolean; airless: boolean; crewed: boolean; hurt: boolean; fire: number }
+export interface Room { id: number; type: RoomType; label: string; air: number; open: number; x0: number; x1: number; y0: number; y1: number; total: number; left: number; dead: boolean; airless: boolean; crewed: boolean; hurt: boolean; fire: number; /** Which of her decks it is on, 0 the top one. */ deck?: number }
 export interface Turret { kind: "cannon" | "beam" | "missile"; x: number; y: number; side: "top" | "bot"; room: number; hp: number; hp0: number; charge: number; stun: number; flash: number }
 
 /** What a ground vehicle stands on: a wheel (its axle at x, y, its radius r) or a hover pad (pad: true; x, y its middle, r its half length). */
@@ -58,6 +60,12 @@ export interface Ship {
   rooms: (Room | null)[]; turrets: Turret[]; bells: unknown[]; wheels: Wheel[]; solid: number; solid0: number; power: boolean; changed: boolean;
   /** The rectangle of img changed since you last read it: [x0, y0, x1, y1]. */
   dirty: [number, number, number, number];
+  /** Her decks, top first: the rows of pixels each fills. */
+  decks?: { y0: number; y1: number }[];
+  /** Which layout of her type she is, and her modules as that layout has them. */
+  layout?: number; rows?: ShipType["rows"];
+  /** Her beam in pixels; hz above is half her width at every side pixel, hull 1 where that pixel is hull and not something built on it. */
+  beam?: number; hull?: Uint8Array;
   /** Her canopy: from x0 to x1, the sill row, how many panes (and `lights`, the panes of her cut that show at this scale, for a type with one); mask per pixel (w*h): 2 a pane, 1 a glazing bar, 0 not glass. */
   glass: { x0: number; x1: number; sill: number; panes: number; lights?: number; mask: Uint8Array };
   hatch: { x: number; y: number; w: number; h: number; kind: DoorKind; side: boolean } | null;
@@ -158,7 +166,7 @@ export const TYPES: Record<TypeId, ShipType>;
 export const HULLS: Record<HullId, ShipType & { cockpit: CockpitId; style: Omit<Faction, "name"> }>;
 export const HULL_OF: Record<CockpitId | "car", HullId>;
 /** name: a navy-style designation, the type's letters and her length in metres (PC-17); type spells it out; trim is her cockpit's fit; ink her instruments' colour; role, maker and field as a type's. From the shared list. */
-export const COCKPITS: Record<CockpitId, { name: string; type: string; trim: Trim; hull: HullId; len: number; family: "round" | "straight"; glass: GlassId; door: DoorKind; ink: string; role: RoleId; maker: FactionId; field: FactionId[] }>;
+export const COCKPITS: Record<CockpitId, { name: string; type: string; trim: Trim; hull: HullId; len: number; decks: number; family: "round" | "straight"; glass: GlassId; door: DoorKind; ink: string; role: RoleId; maker: FactionId; field: FactionId[] }>;
 /** Paint worn over a faction's hulls: the shared list's livery plus its colours. */
 export const LIVERIES: Record<LiveryId, { name: string; label: string; short: string; colour: string; base: FactionId; hull: string[]; accent: string[]; win: string }>;
 export const FACTIONS: Record<FactionId, Faction>;
@@ -182,7 +190,7 @@ export function smoothSec(sec: number[][], n?: number): number[][];
 // ---- the shared list (universe-gen), as every kit of the family exports it ----
 export type PlaceKind = "region" | "station" | "planet" | "deck" | "ship";
 export interface Place { name: string; kind: PlaceKind; in: string | null; system?: string; over?: string; owner: FactionId | null; about: string; ships?: string[] }
-export interface ListedShip { name: string; len: number; role: RoleId; maker: FactionId; field: FactionId[]; livery?: LiveryId }
+export interface ListedShip { name: string; len: number; decks: number; role: RoleId; maker: FactionId; field: FactionId[]; livery?: LiveryId }
 /** The list's VERSION this kit was built against. */
 export const UNIVERSE_VERSION: number;
 /** The whole list: FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, PLACE_KINDS, PLACES. */
@@ -246,9 +254,18 @@ export function glowImage(ship: Ship): { w: number; h: number; img: Uint8Clamped
 /** A ground vehicle's shape: w, h her side picture in px at scale 1; sec, deck, rows as a ship type's; wheels [where along her, radius]; axle the row of her axles (a share of her height); wide her width in metres; head, tail her lamps [row as a share of her height, rows tall]; glass her own cabin cut, if she has one. */
 export interface GroundVehicle { w: number; h: number; deck: [number, number]; sec: number[][]; rows: [RoomType, number][][]; wheels: [number, number][]; wide: number; axle?: number; head?: [number, number]; tail?: [number, number]; glass?: Record<string, unknown>; seat?: number; [key: string]: unknown }
 export const GROUND: Record<"buggy" | "groundcar" | "van", GroundVehicle>;
-export interface ShipModel { kind: "ship"; id: string; name: string; seed: number; address?: string; size: { w: number; h: number }; levels: { id: number; name: string }[]; rooms: { id: string; kind: string; level: number; x: number; y: number; w: number; h: number }[]; links: [string, string][]; lifts: { id: string; levels: number[]; x: number }[]; fixtures: unknown[] }
+export interface ShipModel { kind: "ship"; id: string; name: string; seed: number; address?: string; layout?: number; size: { w: number; h: number; beam?: number }; levels: { id: number; name: string; tall?: number; outline?: number[] }[]; bridge?: { room: string; x: number; w: number; panes: number }; rooms: { id: string; kind: string; level: number; x: number; y: number; w: number; h: number }[]; links: [string, string][]; lifts: { id: string; levels: number[]; x: number }[]; fixtures: unknown[] }
 /** A built ship as a plain description with no pixels: decks, rooms in metres, links, a lift where she has decks. */
 export function modelOf(ship: Ship, address?: string): ShipModel;
+/** Metres between two entries of a level's outline. */
+export const OUTLINE_STEP: number;
+export interface ShipModule { id: string; type: RoomType; deck: number; t0: number; t1: number }
+/** The modules of a list of decks: t0 and t1 are shares of her length. */
+export function modulesOf(rows: ShipType["rows"]): ShipModule[];
+/** The layout a seed gives a ship: what layout "seed" builds. Never 0. */
+export function layoutFrom(seed: number): number;
+/** A type laid out: 0 is her own plan, any other whole number another ship of the type, her guns and blocks moved with their modules. */
+export function layoutOf(type: ShipType, n?: number): ShipType & { layout: number; modules: ShipModule[] };
 export function roomAs(kind: string): string;
 /** A capital ship's hull as the kit draws it: her box in her own units, her paint, where each room, shaft, drive and mount of the shared list stands. */
 export const CAPITAL_HULLS: Record<string, { box: { x: [number, number]; y: [number, number] }; unit: number; armor: number; style: Omit<Faction, "name">; decks: Record<number, [number, number]>; rooms: Record<string, number[][]>; tiers: Record<string, number>; shafts: Record<string, number[]>; links: [string, string][]; drives: number[][]; mounts: Record<string, { x: number; up?: number; dir?: number; near?: boolean }>; number: string }>;

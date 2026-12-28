@@ -130,6 +130,8 @@ function project(s, A, into) {
 function prepEnds(s, part) {
   s.beam = Math.max(12, Math.round(s.h * 0.6));
   hzOf(s, part);
+  s.hull = new Uint8Array(s.w * s.h);
+  for (let p = 0; p < s.hull.length; p++) s.hull[p] = !part || part[p] === 1 ? 1 : 0;
   const by = {};
   for (const q of s.turrets) {
     const n = (by[q.side] = (by[q.side] | 0) + 1) - 1;
@@ -180,7 +182,7 @@ function hzOf(s, part) {
 }
 
 // src/universe.mjs
-var VERSION = 18;
+var VERSION = 19;
 var FACTIONS = {
   settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
   corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -208,28 +210,28 @@ var ROOMS = {
   crew: { name: "Crew", label: "CREW", crewed: true }
 };
 var COCKPITS = {
-  cockpit1: { craft: "ship", name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
-  cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
-  cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
-  cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] },
-  car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: "hardtop", len: 5.4, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] }
+  cockpit1: { craft: "ship", name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, decks: 1, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
+  cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, decks: 2, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
+  cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, decks: 2, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
+  cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, decks: 1, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] },
+  car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: "hardtop", len: 5.4, decks: 1, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] }
 };
 var SHIP_TYPES = {
-  shuttle: { name: "Shuttle", len: 8, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
-  courier: { name: "Courier", len: 10, role: "trade", maker: "nomads", field: ["nomads", "independent"] },
-  tug: { name: "Tug", len: 13, role: "trade", maker: "pirates", field: ["pirates", "nomads"] },
-  fighter: { name: "Fighter", len: 15, role: "war", maker: "pirates", field: ["pirates", "cult", "corp"] },
-  cutter: { name: "Cutter", len: 15, role: "law", maker: "corp", field: ["corp"], livery: "police" },
-  interceptor: { name: "Interceptor", len: 19, role: "law", maker: "corp", field: ["corp"], livery: "police" },
-  hauler: { name: "Hauler", len: 20, role: "trade", maker: "pirates", field: ["pirates", "nomads", "settlers"] },
-  gunship: { name: "Gunship", len: 21, role: "war", maker: "pirates", field: ["pirates", "corp", "cult"] },
-  freighter: { name: "Freighter", len: 26, role: "trade", maker: "nomads", field: ["nomads", "settlers"] },
-  corvette: { name: "Corvette", len: 27, role: "war", maker: "corp", field: ["corp", "cult"] },
-  destroyer: { name: "Destroyer", len: 30, role: "war", maker: "corp", field: ["corp", "cult"] },
-  tanker: { name: "Tanker", len: 30, role: "trade", maker: "nomads", field: ["nomads", "corp"] },
-  bulker: { name: "Bulker", len: 33, role: "trade", maker: "settlers", field: ["settlers", "nomads"] },
-  frigate: { name: "Frigate", len: 35, role: "war", maker: "corp", field: ["corp", "cult"] },
-  cruiser: { name: "Cruiser", len: 42, role: "war", maker: "cult", field: ["cult", "corp"] }
+  shuttle: { name: "Shuttle", len: 8, decks: 1, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
+  courier: { name: "Courier", len: 10, decks: 1, role: "trade", maker: "nomads", field: ["nomads", "independent"] },
+  tug: { name: "Tug", len: 13, decks: 1, role: "trade", maker: "pirates", field: ["pirates", "nomads"] },
+  fighter: { name: "Fighter", len: 15, decks: 1, role: "war", maker: "pirates", field: ["pirates", "cult", "corp"] },
+  cutter: { name: "Cutter", len: 15, decks: 1, role: "law", maker: "corp", field: ["corp"], livery: "police" },
+  interceptor: { name: "Interceptor", len: 19, decks: 1, role: "law", maker: "corp", field: ["corp"], livery: "police" },
+  hauler: { name: "Hauler", len: 20, decks: 1, role: "trade", maker: "pirates", field: ["pirates", "nomads", "settlers"] },
+  gunship: { name: "Gunship", len: 21, decks: 1, role: "war", maker: "pirates", field: ["pirates", "corp", "cult"] },
+  freighter: { name: "Freighter", len: 26, decks: 2, role: "trade", maker: "nomads", field: ["nomads", "settlers"] },
+  corvette: { name: "Corvette", len: 27, decks: 2, role: "war", maker: "corp", field: ["corp", "cult"] },
+  destroyer: { name: "Destroyer", len: 30, decks: 2, role: "war", maker: "corp", field: ["corp", "cult"] },
+  tanker: { name: "Tanker", len: 30, decks: 2, role: "trade", maker: "nomads", field: ["nomads", "corp"] },
+  bulker: { name: "Bulker", len: 33, decks: 2, role: "trade", maker: "settlers", field: ["settlers", "nomads"] },
+  frigate: { name: "Frigate", len: 35, decks: 3, role: "war", maker: "corp", field: ["corp", "cult"] },
+  cruiser: { name: "Cruiser", len: 42, decks: 3, role: "war", maker: "cult", field: ["cult", "corp"] }
 };
 var COCKPIT_PAINT = {
   cockpit1: {
@@ -307,12 +309,12 @@ function cabinPaint(type, side) {
   const id = paintId(type, side);
   if (!id) return null;
   const rgb4 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const mix2 = (a, b, t) => "#" + rgb4(a).map((v, i) => Math.round(v + (rgb4(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+  const mix3 = (a, b, t) => "#" + rgb4(a).map((v, i) => Math.round(v + (rgb4(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
   const p = SHIP_PAINT[id], tint = TYPE_COCKPITS[type].tint, walls = SHIP_PAINT[LIVERIES[id] ? LIVERIES[id].base : id].plating;
-  const d = walls.map((c) => tint ? mix2(c, mix2(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
+  const d = walls.map((c) => tint ? mix3(c, mix3(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
   return {
-    hull: [mix2(d[0], "#000000", 0.45), d[0], mix2(d[0], d[1], 0.5), d[1], mix2(d[1], d[2], 0.5), d[2], mix2(d[2], d[3], 0.6)],
-    frame: tint ? p.plating.map((c) => mix2(c, tint[0], tint[1])) : [...p.plating],
+    hull: [mix3(d[0], "#000000", 0.45), d[0], mix3(d[0], d[1], 0.5), d[1], mix3(d[1], d[2], 0.5), d[2], mix3(d[2], d[3], 0.6)],
+    frame: tint ? p.plating.map((c) => mix3(c, tint[0], tint[1])) : [...p.plating],
     steel: [...CABIN_STEEL],
     accent: [...p.trim],
     face: CABIN_FACE
@@ -1712,6 +1714,125 @@ function room(s, r, { part, k: U, seed, skin, bell, guns = [] }) {
   }
 }
 
+// src/layout.js
+var mix = (a, b, c) => {
+  let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177) | 0;
+  h = Math.imul(h ^ h >>> 13, 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+};
+var fix = (v) => Math.round(v * 1e4) / 1e4;
+var word = (s) => {
+  let h = 7;
+  for (const c of String(s)) h = Math.imul(h, 31) + c.charCodeAt(0) | 0;
+  return h;
+};
+var EDGE = 0.7;
+var APART = 2.4;
+var layoutFrom = (seed) => 1 + (seed >>> 0) % 9973;
+function modulesOf(rows) {
+  const out = [];
+  rows.forEach((row, deck) => {
+    const sum = row.reduce((a, r) => a + r[1], 0);
+    let t = 0;
+    row.forEach(([type, share, id], n) => {
+      const t1 = t + share / sum;
+      out.push({ id: id || deck + "." + n, type, deck, t0: fix(t), t1: fix(t1) });
+      t = t1;
+    });
+  });
+  return out;
+}
+var free = (type) => type !== "engine" && type !== "bridge";
+function shuffled(type, n) {
+  const seed = word(type.id || type.name), need = (rows) => {
+    const last = rows.length - 1, has = (r, d) => r[d].some((m) => m[0] === "weapons");
+    return (!has(type.rows, 0) || has(rows, 0)) && (!has(type.rows, last) || has(rows, last));
+  };
+  const own2 = type.rows.map((row, d) => row.map(([t, share], i) => [t, share, d + "." + i])), twins = (row) => row.reduce((a, m, i) => a + (i && m[0] === row[i - 1][0] ? 1 : 0), 0), same = (row, d) => row.every((m, i) => m[2] === d + "." + i);
+  let best = null, score = 1e9;
+  for (let go = 0; go < 10; go++) {
+    let at = go * 97;
+    const r = () => mix(seed, n, at++), rows = own2.map((row) => row.map((m) => m.slice()));
+    for (const row of rows) {
+      const where = row.map((m, i) => i).filter((i) => free(row[i][0])), pool = where.map((i) => row[i]);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(r() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      where.forEach((i, k) => row[i] = pool[k]);
+    }
+    for (let d = 1; d < rows.length; d++) {
+      const a = rows[d - 1], b = rows[d], i = Math.floor(r() * a.length), j = Math.floor(r() * b.length);
+      if (free(a[i][0]) && free(b[j][0]) && a[i][0] !== b[j][0] && Math.abs(a[i][1] - b[j][1]) < 0.07) {
+        const q = a[i];
+        a[i] = b[j];
+        b[j] = q;
+        if (!need(rows)) {
+          b[j] = a[i];
+          a[i] = q;
+        }
+      }
+    }
+    for (const row of rows) {
+      const kept = row.filter((m) => !free(m[0])).reduce((a, m) => a + m[1], 0), all = row.reduce((a, m) => a + m[1], 0);
+      let sum = 0;
+      for (const m of row) if (free(m[0])) {
+        m[1] *= 0.86 + r() * 0.28;
+        sum += m[1];
+      }
+      for (const m of row) if (free(m[0])) m[1] = fix(m[1] * (all - kept) / sum);
+    }
+    const bad = rows.reduce((a, row, d) => a + twins(row) * 2 + (row.filter((m) => free(m[0])).length > 1 && same(row, d) ? 1 : 0), 0);
+    if (bad < score) {
+      score = bad;
+      best = rows;
+    }
+    if (!bad) break;
+  }
+  return best;
+}
+function layoutOf(type, n = 0) {
+  n = Math.floor(Math.abs(+n || 0));
+  const was = modulesOf(type.rows);
+  if (type.car || type.wheels) return { ...type, layout: 0, modules: was };
+  const rows = n ? shuffled(type, n) : type.rows, now = modulesOf(rows), last = rows.length - 1;
+  const slide = (t0, t1, side) => {
+    if (!n) return 0;
+    const deck = side === "bot" ? last : 0, mid = (t0 + t1) / 2, on = was.find((m) => m.deck === deck && mid >= m.t0 && mid <= m.t1);
+    if (!on || !free(on.type)) return 0;
+    const to = now.find((m) => m.id === on.id && m.deck === deck) || now.filter((m) => m.deck === deck)[was.filter((m) => m.deck === deck).indexOf(on)];
+    if (!to || !free(to.type)) return 0;
+    const nose = now.find((m) => m.type === "bridge"), stern = now.find((m) => m.deck === deck && m.type === "engine"), half = (t1 - t0) / 2, pods = Math.max(0, ...(type.pods || []).filter((p) => p[4] === side).map((p) => p[1] + 0.03)), lo = Math.min(Math.max(stern ? stern.t1 : 0, pods) + half, mid), hi = Math.max((nose && nose.deck === deck ? nose.t0 : 0.88) - half, mid);
+    return Math.max(lo, Math.min(hi, (to.t0 + to.t1) / 2 + (mid - (on.t0 + on.t1) / 2) * 0.5)) - mid;
+  };
+  const move = (list, side) => list && list.map((b) => {
+    const d = slide(b[0], b[1], side);
+    return d ? [fix(b[0] + d), fix(b[1] + d), ...b.slice(2)] : b;
+  });
+  const taken = [], guns = (type.guns || []).map(([t, side, kind]) => {
+    const deck = side === "bot" ? last : 0, all = now.filter((m2) => m2.type === "weapons");
+    if (!all.length) return [t, side, kind];
+    const mine = all.filter((m2) => m2.deck === deck), pool = mine.length ? mine : all, at = t + slide(t, t, side), room2 = (m2) => (m2.t1 - m2.t0) * type.len - 2 * EDGE, load = (m2) => taken.filter((q) => q[0] === m2.id && q[2] === side).length;
+    const cost = (m2) => Math.max(0, m2.t0 - at, at - m2.t1) + (load(m2) * APART > room2(m2) ? 1 : 0) + load(m2) * 0.12, m = pool.reduce((a, b) => cost(b) < cost(a) - 1e-9 ? b : a), e = Math.min(EDGE / type.len, (m.t1 - m.t0) / 2), lo = m.t0 + e, hi = m.t1 - e;
+    let x = Math.max(lo, Math.min(hi, at)), gap = -1, spot = x;
+    for (let i = 0; i <= 24; i++) {
+      const q = i ? lo + (hi - lo) * (i - 1) / 23 : x, near = Math.min(99, ...taken.filter((o) => o[2] === side).map((o) => Math.abs(o[1] - q) * type.len));
+      if (near >= APART && (gap < APART || Math.abs(q - x) < Math.abs(spot - x))) {
+        spot = q;
+        gap = near;
+      } else if (gap < APART && near > gap) {
+        spot = q;
+        gap = near;
+      }
+    }
+    taken.push([m.id, spot, side]);
+    return [fix(spot), side, kind, m.id];
+  });
+  const mast = type.mast && fix(type.mast + slide(type.mast, type.mast, "top"));
+  return { ...type, rows, guns, mast, blocks: move(type.blocks, "top"), under: move(type.under, "bot"), cont: type.cont && type.cont.map((b) => move([b], b[3])[0]), layout: n, modules: now };
+}
+
 // src/ship.js
 function mulberry2(a) {
   return () => {
@@ -2038,7 +2159,7 @@ var TYPES = {
     deck: [0.27, 0.77],
     sec: [[0, 0.04, 0.38, 0.3, 0.66, 0.76], [0.04, 0.24, 0.3, 0.3, 0.76, 0.76], [0.24, 0.28, 0.3, 0.27, 0.76, 0.78], [0.28, 0.6, 0.27, 0.27, 0.78, 0.78], [0.6, 0.66, 0.27, 0.31, 0.78, 0.74], [0.66, 0.93, 0.31, 0.31, 0.74, 0.72], [0.93, 0.98, 0.31, 0.39, 0.72, 0.63], [0.98, 1, 0.39, 0.47, 0.63, 0.56]],
     bells: [0.3, 0.5, 0.7],
-    rows: [[["engine", 0.16], ["weapons", 0.14], ["crew", 0.14], ["weapons", 0.14], ["crew", 0.12], ["weapons", 0.12], ["bridge", 0.18]], [["engine", 0.16], ["fuel", 0.11], ["reactor", 0.17], ["cargo", 0.16], ["weapons", 0.14], ["fuel", 0.1], ["cargo", 0.16]]],
+    rows: [[["engine", 0.16], ["weapons", 0.14], ["crew", 0.14], ["weapons", 0.14], ["crew", 0.12], ["weapons", 0.12], ["bridge", 0.18]], [["engine", 0.16], ["reactor", 0.2], ["crew", 0.24], ["cargo", 0.2], ["crew", 0.2]], [["engine", 0.16], ["fuel", 0.14], ["weapons", 0.18], ["cargo", 0.18], ["weapons", 0.16], ["fuel", 0.18]]],
     blocks: [[0.42, 0.6, 10, 3, 6], [0.46, 0.56, 18, 1, 4], [0.3, 0.38, 4, 1, 1], [0.68, 0.76, 4, 1, 2]],
     under: [[0.32, 0.52, 6, 2, 2], [0.56, 0.66, 4, 2, 3]],
     pods: [[0, 0.16, 4, 8, "top"], [0, 0.16, 4, 8, "bot"]],
@@ -2057,7 +2178,7 @@ var TYPES = {
     deck: [0.27, 0.79],
     sec: [[0, 0.05, 0.4, 0.31, 0.66, 0.76], [0.05, 0.2, 0.31, 0.31, 0.76, 0.76], [0.2, 0.24, 0.31, 0.27, 0.76, 0.79], [0.24, 0.6, 0.27, 0.27, 0.79, 0.79], [0.6, 0.66, 0.27, 0.31, 0.79, 0.74], [0.66, 0.93, 0.31, 0.31, 0.74, 0.72], [0.93, 1, 0.31, 0.48, 0.72, 0.58, 1]],
     bells: [0.2, 0.4, 0.6, 0.8],
-    rows: [[["engine", 0.14], ["weapons", 0.12], ["crew", 0.12], ["weapons", 0.12], ["crew", 0.1], ["weapons", 0.12], ["cargo", 0.1], ["bridge", 0.18]], [["engine", 0.14], ["fuel", 0.1], ["reactor", 0.16], ["weapons", 0.12], ["cargo", 0.14], ["fuel", 0.08], ["weapons", 0.12], ["cargo", 0.14]]],
+    rows: [[["engine", 0.14], ["weapons", 0.12], ["crew", 0.12], ["weapons", 0.12], ["crew", 0.1], ["weapons", 0.12], ["cargo", 0.1], ["bridge", 0.18]], [["engine", 0.14], ["reactor", 0.2], ["crew", 0.18], ["cargo", 0.16], ["crew", 0.16], ["cargo", 0.16]], [["engine", 0.14], ["fuel", 0.1], ["weapons", 0.18], ["cargo", 0.14], ["weapons", 0.12], ["fuel", 0.1], ["weapons", 0.22]]],
     blocks: [[0.4, 0.6, 12, 3, 7], [0.44, 0.56, 22, 2, 5], [0.26, 0.36, 5, 1, 1], [0.68, 0.8, 5, 1, 3]],
     under: [[0.28, 0.5, 8, 2, 2], [0.54, 0.64, 5, 2, 3]],
     pods: [[0, 0.14, 4, 9, "top"], [0, 0.14, 4, 9, "bot"]],
@@ -2078,7 +2199,7 @@ var HULLS = {
     deck: [0.3, 0.75],
     sec: [[0, 0.24, 0.46, 0.44, 0.6, 0.62], [0.24, 0.48, 0.44, 0.19, 0.62, 0.8], [0.48, 0.76, 0.19, 0.18, 0.8, 0.8], [0.76, 1, 0.18, 0.43, 0.8, 0.63, 1]],
     bells: [0.5],
-    rows: [[["engine", 0.22], ["reactor", 0.12], ["crew", 0.26], ["bridge", 0.4]]],
+    rows: [[["engine", 0.22], ["reactor", 0.12], ["crew", 0.14], ["weapons", 0.12], ["bridge", 0.4]]],
     blocks: [[0.3, 0.44, 4, 2, 3]],
     under: [[0.5, 0.74, 3, 2, 2]],
     pods: [[0, 0.24, 3, 7, "bot"]],
@@ -2140,7 +2261,7 @@ var HULLS = {
     deck: [0.36, 0.72],
     sec: [[0, 0.08, 0.45, 0.36, 0.62, 0.72], [0.08, 0.56, 0.36, 0.3, 0.72, 0.76], [0.56, 0.84, 0.3, 0.28, 0.76, 0.74], [0.84, 1, 0.28, 0.5, 0.74, 0.62]],
     bells: [0.5],
-    rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.14], ["crew", 0.22], ["bridge", 0.34]]],
+    rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.12], ["weapons", 0.12], ["crew", 0.12], ["bridge", 0.34]]],
     blocks: [[0.14, 0.46, 6, 4, 9], [0.22, 0.36, 10, 2, 4]],
     under: [[0.24, 0.4, 5, 3, 5]],
     fin: 15,
@@ -2180,6 +2301,12 @@ for (const id in HULLS) {
   const c = COCKPITS[HULLS[id].cockpit];
   if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() });
 }
+var MARKS = {
+  reactor: ["11111111111", "15*5*5*5*51", "14141414141", "15*5*5*5*51", "11111111111"],
+  fuel: ["..111.....111..", ".15541...15541.", "15bb31.1.15bb31", "14bb31.1.14bb31", ".13321...13321.", "..111.....111.."],
+  cargo: ["1111111111111", "1444144414441", "1333133313331", "1333133313331", "1333133313331", "1bb1bb1bb1bb1", "1111111111111"],
+  weapons: ["1111111", "1bccbb1", "1333331", "1311131", "1222221", "1111111"]
+};
 var HULL_OF = Object.fromEntries(Object.keys(COCKPITS).filter((id) => COCKPITS[id].hull).map((id) => [id, COCKPITS[id].hull]));
 var CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
 var STRAP = [[26, 24, 24], [214, 180, 60], [240, 236, 220]];
@@ -2211,7 +2338,7 @@ function buildShip(opt = {}) {
   if (!base.style && !own2 && !FACTIONS2[fid]) throw new Error("ship-gen: no faction " + opt.faction);
   const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own2 ? { ...FACTIONS2[opt.faction.base || "independent"], ...opt.faction } : liv ? { ...FACTIONS2[fid], ...liv } : FACTIONS2[fid];
   const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
-  const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = sp.ground ? 0 : BELL_PX * k, rnd = mulberry2(seed), w = sp.w, h = sp.h, n = w * h;
+  const laid = layoutOf(base, opt.layout === "seed" ? layoutFrom(seed) : opt.layout), geared = opt.gear ? withGear(laid) : laid, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = sp.ground ? 0 : BELL_PX * k, rnd = mulberry2(seed), w = sp.w, h = sp.h, n = w * h;
   const s = {
     type: base,
     typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null),
@@ -2227,6 +2354,8 @@ function buildShip(opt = {}) {
     len: sp.len,
     tough: tier,
     seed,
+    layout: laid.layout,
+    rows: laid.rows,
     plate: new Uint8Array(n),
     plate0: new Uint8Array(n),
     inner: new Uint8Array(n),
@@ -2466,13 +2595,14 @@ function buildShip(opt = {}) {
   }
   const decks = sp.rows.length, deckY = [];
   for (let d = 0; d <= decks; d++) deckY.push(Math.round(yT + (yB - yT) * d / decks));
+  s.decks = sp.rows.map((_, d) => ({ y0: deckY[d], y1: deckY[d + 1] - 1 }));
   sp.rows.forEach((row, d) => {
     let t = 0;
     const sum = row.reduce((a, r) => a + r[1], 0);
     for (const [type, share] of row) {
       const x0 = d === 0 || t > 0 ? tx(t) : BELL, x1 = tx(t + share / sum);
       t += share / sum;
-      const r = { id: s.rooms.length, type, label: ROOMS2[type].label, crewed: ROOMS2[type].crewed, x0: t - share / sum < 1e-6 ? 0 : x0, x1: t > 0.999 ? w - 1 : x1 - 1, y0: d === 0 ? 0 : deckY[d], y1: d === decks - 1 ? h - 1 : deckY[d + 1] - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
+      const r = { id: s.rooms.length, deck: d, type, label: ROOMS2[type].label, crewed: ROOMS2[type].crewed, x0: t - share / sum < 1e-6 ? 0 : x0, x1: t > 0.999 ? w - 1 : x1 - 1, y0: d === 0 ? 0 : deckY[d], y1: d === decks - 1 ? h - 1 : deckY[d + 1] - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
       s.rooms.push(r);
       for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (part[P(x, y)]) s.room[P(x, y)] = r.id;
     }
@@ -2616,6 +2746,40 @@ function buildShip(opt = {}) {
       for (let i = 0; i < port; i++) if (inPort(i, 0)) put(s.pc, P(x + i, y - 1), H[1]);
     }
   }
+  if (!sp.car && !sp.wheels) {
+    for (const r of s.rooms) if (r && MARKS[r.type]) {
+      const rows = MARKS[r.type], mw = rows[0].length * k, mh = rows.length * k, D = s.decks[r.deck], mx = Math.round((Math.max(r.x0, BELL) + r.x1 - mw) / 2), my = Math.round((D.y0 + D.y1 - mh) / 2) + 1;
+      const fits = (x02) => {
+        if (x02 < r.x0 + 2 * k || x02 + mw > r.x1 - k || !clear(x02 - k, my - k, x02 + mw + k, my + mh + k)) return false;
+        for (let y = my - k; y < my + mh + k; y++) for (let x = x02 - k; x < x02 + mw + k; x++) {
+          const p = P(x, y);
+          if (part[p] !== 1 || edge(x, y - 1) || edge(x, y + 1)) return false;
+        }
+        return true;
+      };
+      let x0 = null;
+      for (let i = 0; i <= r.x1 - r.x0 && x0 == null; i++) for (const q of [mx - i, mx + i]) if (fits(q)) {
+        x0 = q;
+        break;
+      }
+      if (x0 == null) continue;
+      for (let y = my - k; y < my + mh + k; y++) for (let x = x0 - k; x < x0 + mw + k; x++) {
+        const q = P(x, y);
+        if (s.flag[q]) {
+          s.flag[q] = 0;
+          put(s.pc, q, H[3]);
+        }
+      }
+      for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+        const c = rows[Math.floor(y / k)][Math.floor(x / k)], q = P(x0 + x, my + y);
+        if (c === ".") continue;
+        if (c === "*") {
+          put(s.pc, q, [255, 150, 60]);
+          s.flag[q] = 1;
+        } else put(s.pc, q, c >= "a" ? A[c.charCodeAt(0) - 97] : H[+c]);
+      }
+    }
+  }
   paintGlass(s, gl, H, WIN, seed);
   if (hatch) paintHatch(s, hatch, H, A);
   if (sp.car && !sp.ownTrim) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
@@ -2723,7 +2887,7 @@ function buildShip(opt = {}) {
     }
   }
   s.solid0 = s.solid;
-  for (const [t, side, kind] of sp.guns) {
+  for (const [t, side, kind, mod] of sp.guns) {
     const x = tx(t);
     let y;
     if (side === "top") {
@@ -2741,6 +2905,13 @@ function buildShip(opt = {}) {
       if (d < best) {
         best = d;
         room2 = r.id;
+      }
+    }
+    if (mod) {
+      const m = sp.modules.find((q) => q.id === mod);
+      if (m) {
+        const i = sp.modules.indexOf(m) + 1;
+        if (s.rooms[i] && s.rooms[i].type === "weapons") room2 = i;
       }
     }
     if (!room2) for (const ty of ["bridge", "crew", "reactor"]) {
@@ -4741,7 +4912,7 @@ var hash2 = (x, y, s = 0) => {
   h = Math.imul(h, 1103515245);
   return ((h ^ h >>> 16) >>> 0) / 4294967296;
 };
-var mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+var mix2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 var GROUND = {
   // 2.9 m: an open runabout: a tub on big tyres, a roll cage over two seats, a short flat hood, a bar across her nose
   buggy: {
@@ -5068,7 +5239,7 @@ function wearDown(s, lv) {
   const is = (X, Y, t) => X >= 0 && Y >= 0 && X < W1 && Y < H1 && mat[Y * k * w + X * k] === t, tone = (p, m) => {
     if (line2[p]) return;
     for (let c = 0; c < 3; c++) s.pc[p * 3 + c] = Math.min(255, s.pc[p * 3 + c] * m);
-  }, to = (p, c, t) => !line2[p] && s.pc.set(mix([s.pc[p * 3], s.pc[p * 3 + 1], s.pc[p * 3 + 2]], c, t).map(Math.round), p * 3);
+  }, to = (p, c, t) => !line2[p] && s.pc.set(mix2([s.pc[p * 3], s.pc[p * 3 + 1], s.pc[p * 3 + 2]], c, t).map(Math.round), p * 3);
   const spot = (t = 1) => {
     for (let q = 0; q < 60; q++) {
       const X = 1 + (rnd() * (W1 - 2) | 0), Y = 1 + (rnd() * (H1 - 2) | 0);
@@ -5208,21 +5379,39 @@ function buildVehicle(id, opt = {}) {
 }
 
 // src/model.js
+var OUTLINE_STEP = 0.5;
 function modelOf(s, address) {
   if (s.capital) return capitalModel(s, address);
+  const outline = (D) => Array.from({ length: Math.round(s.len / OUTLINE_STEP) + 1 }, (_, i) => {
+    const at = s.bell + i * OUTLINE_STEP * m;
+    let half = 0;
+    for (let x = Math.max(s.bell, Math.floor(at - 1)); x <= Math.min(s.w - 1, Math.floor(at + 1)); x++) for (let y = D.y0; y <= D.y1; y++) if (s.hull[y * s.w + x]) half = Math.max(half, s.hz[y * s.w + x]);
+    return fix2(half / m);
+  });
   const m = (s.w - s.bell) / s.len, rooms = s.rooms.filter(Boolean), tops = [...new Set(rooms.map((r) => r.y0))].sort((a, b) => a - b);
-  const level = (r) => tops.indexOf(r.y0), fix = (v) => Math.round(v * 100) / 100;
-  const out = rooms.map((r) => ({ id: "room-" + r.id, kind: r.type, level: level(r), x: fix(Math.max(0, r.x0 - s.bell) / m), y: 0, w: fix((r.x1 - Math.max(r.x0, s.bell) + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) }));
+  const level = (r) => tops.indexOf(r.y0), fix2 = (v) => Math.round(v * 100) / 100;
+  const out = rooms.map((r) => ({ id: "room-" + r.id, kind: r.type, level: level(r), x: fix2(Math.max(0, r.x0 - s.bell) / m), y: 0, w: fix2((r.x1 - Math.max(r.x0, s.bell) + 1) / m), h: fix2((r.y1 - r.y0 + 1) / m) }));
   const links = [], lifts = [];
   for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.y0 === b.y0 && (a.x1 + 1 === b.x0 || b.x1 + 1 === a.x0)) links.push(["room-" + a.id, "room-" + b.id]);
-  if (tops.length > 1) {
+  if (s.decks && tops.length > 1) {
+    let best = null;
+    for (let q = 0.2; q <= 0.8; q += 0.01) {
+      const x = s.bell + q * (s.w - s.bell);
+      let room2 = 1e9;
+      for (const r of rooms) if (x >= r.x0 && x <= r.x1 + 1) room2 = Math.min(room2, x - r.x0, r.x1 + 1 - x, r.type === "engine" || r.type === "bridge" ? 0 : 1e9);
+      const v = Math.min(room2, 1.6 * m) - Math.abs(q - 0.5) * m * 0.5;
+      if (!best || v > best[0]) best = [v, x];
+    }
+    lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix2((best[1] - s.bell) / m) });
+  } else if (tops.length > 1) {
     const up = rooms.filter((r) => r.y0 === tops[0]).sort((a, b) => a.x0 - b.x0), mid = up[up.length >> 1];
-    lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix(Math.max(0, mid.x0 - s.bell) / m) });
+    lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix2(Math.max(0, mid.x0 - s.bell) / m) });
   }
-  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...address ? { address } : null, size: { w: fix(s.len), h: fix(s.h / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1) })), rooms: out, links, lifts, fixtures: [] };
+  const seat = rooms.filter((r) => r.type === "bridge").pop(), bridge = seat && s.glass && s.glass.lights ? { room: "room-" + seat.id, x: fix2(Math.max(0, s.glass.x0 - s.bell) / m), w: fix2((s.glass.x1 - s.glass.x0 + 1) / m), panes: s.glass.lights } : null;
+  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...address ? { address } : null, layout: s.layout || 0, size: { w: fix2(s.len), h: fix2(s.h / m), beam: fix2((s.beam || 0) / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1), ...s.decks && s.hz && s.hull ? { tall: fix2((s.decks[i].y1 - s.decks[i].y0 + 1) / m), outline: outline(s.decks[i]) } : null })), rooms: out, links, lifts, fixtures: [], ...bridge ? { bridge } : null };
 }
 function capitalModel(s, address) {
-  const m = s.w / s.len, fix = (v) => Math.round(v * 100) / 100, rooms = s.rooms.filter((r) => r && r.kind && !r.lift), top = {};
+  const m = s.w / s.len, fix2 = (v) => Math.round(v * 100) / 100, rooms = s.rooms.filter((r) => r && r.kind && !r.lift), top = {};
   for (const r of rooms) top[r.level] = Math.min(top[r.level] ?? 1e9, r.y0);
   return {
     kind: "ship",
@@ -5230,11 +5419,11 @@ function capitalModel(s, address) {
     name: s.name,
     seed: s.seed >>> 0,
     ...address ? { address } : null,
-    size: { w: fix(s.len), h: fix(s.h / m) },
+    size: { w: fix2(s.len), h: fix2(s.h / m) },
     levels: s.levels.map((l) => ({ ...l })),
-    rooms: rooms.map((r) => ({ id: r.key, kind: r.kind, level: r.level, x: fix(r.x0 / m), y: fix((r.y0 - top[r.level]) / m), w: fix((r.x1 - r.x0 + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) })),
+    rooms: rooms.map((r) => ({ id: r.key, kind: r.kind, level: r.level, x: fix2(r.x0 / m), y: fix2((r.y0 - top[r.level]) / m), w: fix2((r.x1 - r.x0 + 1) / m), h: fix2((r.y1 - r.y0 + 1) / m) })),
     links: s.links.map((l) => l.slice()),
-    lifts: s.lifts.map((l) => ({ id: l.id, levels: l.levels.slice(), x: fix(l.x0 / m), w: fix((l.x1 - l.x0 + 1) / m) })),
+    lifts: s.lifts.map((l) => ({ id: l.id, levels: l.levels.slice(), x: fix2(l.x0 / m), w: fix2((l.x1 - l.x0 + 1) / m) })),
     fixtures: s.fixtures.map((f) => ({ ...f })),
     mounts: s.mounts.map((q) => ({ ...q }))
   };
@@ -5830,7 +6019,7 @@ function buildCapital(id = "kestrel", opt = {}) {
 }
 
 // src/cockpits.js
-var COCKPITS2 = Object.fromEntries(SHIP_COCKPITS.map((id) => [id, COCKPITS[id]]).map(([id, c]) => [id, { name: c.name, type: upper(c.type), trim: c.trim, hull: c.hull, len: c.len, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field.slice() }]));
+var COCKPITS2 = Object.fromEntries(SHIP_COCKPITS.map((id) => [id, COCKPITS[id]]).map(([id, c]) => [id, { name: c.name, type: upper(c.type), trim: c.trim, hull: c.hull, len: c.len, decks: c.decks, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field.slice() }]));
 export {
   BIG_ROOMS,
   BLAST_RADII,
@@ -5860,6 +6049,7 @@ export {
   LIVERIES2 as LIVERIES,
   MAPS,
   MAX_BLASTS,
+  OUTLINE_STEP,
   PLACES,
   POP_EVERY,
   POP_GAP,
@@ -5905,8 +6095,11 @@ export {
   hullLeft,
   ignite,
   land,
+  layoutFrom,
+  layoutOf,
   makeView,
   modelOf,
+  modulesOf,
   mulberry2 as mulberry,
   paint,
   paintId,

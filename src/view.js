@@ -70,7 +70,7 @@ export function project(s, A, into) {
 /** Get her ready to be seen from anywhere, once, after buildShip: her beam B, how thick she is at every side pixel (hz), and
  *  where her turrets sit across the beam. part: the build's part map. */
 export function prepEnds(s, part) {
-  s.beam = Math.max(12, Math.round(s.h * 0.6)); hzOf(s, part);
+  s.beam = Math.max(12, Math.round(s.h * 0.6)); hzOf(s, part); s.hull = new Uint8Array(s.w * s.h); for (let p = 0; p < s.hull.length; p++) s.hull[p] = !part || part[p] === 1 ? 1 : 0; // hull: where she is hull and not what is built on it
   const by = {}; for (const q of s.turrets) { const n = (by[q.side] = (by[q.side] | 0) + 1) - 1; q.z = s.beam / 2 + ((n % 3) - 1) * s.beam * 0.28; } // counted per side as buildShip names them ("top", "bot")
 }
 /** How thick she is across the beam at every side pixel (s.hz, half widths): her hull is round in section and tapers with her

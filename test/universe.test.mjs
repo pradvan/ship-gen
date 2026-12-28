@@ -45,7 +45,7 @@ test("cockpit ships: the list's four, each with her hull drawn to the list's len
   for (const id of U.SHIP_COCKPITS) {
     const c = U.COCKPITS[id];
     const k = K.COCKPITS[id], h = K.HULLS[c.hull];
-    assert.deepEqual(k, { name: c.name, type: U.upper(c.type), trim: c.trim, hull: c.hull, len: c.len, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field });
+    assert.deepEqual(k, { name: c.name, type: U.upper(c.type), trim: c.trim, hull: c.hull, len: c.len, decks: c.decks, family: c.family, glass: c.glass, door: c.door, ink: c.ink, role: c.role, maker: c.maker, field: c.field });
     assert.equal(K.HULL_OF[id], c.hull); assert.equal(h.cockpit, id); assert.equal(h.name, c.name); assert.equal(h.len, c.len);
     assert.equal(h.style.family, c.family); assert.equal(h.style.glass, c.glass); assert.equal(h.style.door, c.door);
     assert.deepEqual(h.style.hull, U.COCKPIT_PAINT[id].frame, id + ": her plating is her cockpit's frame ramp"); assert.deepEqual(h.style.accent, U.COCKPIT_PAINT[id].accent, id + ": her trim the cockpit's hazard stripes");

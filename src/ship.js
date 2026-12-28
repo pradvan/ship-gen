@@ -12,6 +12,7 @@ import { prepEnds } from "./view.js";
 import * as U from "./universe.mjs";
 import { CUTS, COCKPIT_CUTS } from "./cuts.js";
 import { dress } from "./inside.js";
+import { layoutOf, layoutFrom } from "./layout.js";
 export function mulberry(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y, s = 0) => { let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177); h ^= h >>> 13; h = Math.imul(h, 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
@@ -82,7 +83,7 @@ export const ROOMS = {
 /**
  * The types. len: her length in metres (w is len at PX_PER_M). sec: the hull as straight-edged sections stern to nose, each
  * [from, to, top at from, top at to, bottom at from, bottom at to, cap] (heights as shares of h; cap rounds a nose on a
- * rounded hull). deck: where the decks run. rows: the decks, top first; each a list of [room, share of the length].
+ * rounded hull). deck: where the decks run: they share that height evenly, and how many she has is the list's (SHIP_TYPES decks). rows: the decks, top first; each a list of [room, share of the length].
  * blocks / under: [from, to, height, lean astern, lean forward] built on the back / belly. pods: engine pods on pylons
  * [from, to, gap, height, "top" | "bot"]. cont: cargo containers [from, to, height, side]. sag: px the belly drops
  * mid-length. skeg: a fin under the stern. skids: [from, to, drop] landing legs. cut: [from, to, y from, y to] a notch
@@ -156,13 +157,13 @@ export const TYPES = {
   // 35 m: a line warship, an armour belt, five guns, pods above and below
   frigate: { name: "FRIGATE", fac: "corp", len: 35, w: 273, h: 112, armor: 3, sag: 2, deck: [0.27, 0.77],
     sec: [[0, 0.04, 0.38, 0.3, 0.66, 0.76], [0.04, 0.24, 0.3, 0.3, 0.76, 0.76], [0.24, 0.28, 0.3, 0.27, 0.76, 0.78], [0.28, 0.6, 0.27, 0.27, 0.78, 0.78], [0.6, 0.66, 0.27, 0.31, 0.78, 0.74], [0.66, 0.93, 0.31, 0.31, 0.74, 0.72], [0.93, 0.98, 0.31, 0.39, 0.72, 0.63], [0.98, 1, 0.39, 0.47, 0.63, 0.56]], bells: [0.3, 0.5, 0.7],
-    rows: [[["engine", 0.16], ["weapons", 0.14], ["crew", 0.14], ["weapons", 0.14], ["crew", 0.12], ["weapons", 0.12], ["bridge", 0.18]], [["engine", 0.16], ["fuel", 0.11], ["reactor", 0.17], ["cargo", 0.16], ["weapons", 0.14], ["fuel", 0.1], ["cargo", 0.16]]],
+    rows: [[["engine", 0.16], ["weapons", 0.14], ["crew", 0.14], ["weapons", 0.14], ["crew", 0.12], ["weapons", 0.12], ["bridge", 0.18]], [["engine", 0.16], ["reactor", 0.2], ["crew", 0.24], ["cargo", 0.2], ["crew", 0.2]], [["engine", 0.16], ["fuel", 0.14], ["weapons", 0.18], ["cargo", 0.18], ["weapons", 0.16], ["fuel", 0.18]]],
     blocks: [[0.42, 0.6, 10, 3, 6], [0.46, 0.56, 18, 1, 4], [0.3, 0.38, 4, 1, 1], [0.68, 0.76, 4, 1, 2]], under: [[0.32, 0.52, 6, 2, 2], [0.56, 0.66, 4, 2, 3]], pods: [[0, 0.16, 4, 8, "top"], [0, 0.16, 4, 8, "bot"]], mast: 0.51,
     guns: [[0.2, "top", "cannon"], [0.34, "top", "missile"], [0.74, "top", "beam"], [0.36, "bot", "cannon"], [0.72, "bot", "cannon"]] },
   // 42 m: the biggest: seven guns, a tall citadel, a notch cut in her nose
   cruiser: { name: "CRUISER", fac: "cult", len: 42, w: 328, h: 132, armor: 3, sag: 2, deck: [0.27, 0.79],
     sec: [[0, 0.05, 0.4, 0.31, 0.66, 0.76], [0.05, 0.2, 0.31, 0.31, 0.76, 0.76], [0.2, 0.24, 0.31, 0.27, 0.76, 0.79], [0.24, 0.6, 0.27, 0.27, 0.79, 0.79], [0.6, 0.66, 0.27, 0.31, 0.79, 0.74], [0.66, 0.93, 0.31, 0.31, 0.74, 0.72], [0.93, 1, 0.31, 0.48, 0.72, 0.58, 1]], bells: [0.2, 0.4, 0.6, 0.8],
-    rows: [[["engine", 0.14], ["weapons", 0.12], ["crew", 0.12], ["weapons", 0.12], ["crew", 0.1], ["weapons", 0.12], ["cargo", 0.1], ["bridge", 0.18]], [["engine", 0.14], ["fuel", 0.1], ["reactor", 0.16], ["weapons", 0.12], ["cargo", 0.14], ["fuel", 0.08], ["weapons", 0.12], ["cargo", 0.14]]],
+    rows: [[["engine", 0.14], ["weapons", 0.12], ["crew", 0.12], ["weapons", 0.12], ["crew", 0.1], ["weapons", 0.12], ["cargo", 0.1], ["bridge", 0.18]], [["engine", 0.14], ["reactor", 0.2], ["crew", 0.18], ["cargo", 0.16], ["crew", 0.16], ["cargo", 0.16]], [["engine", 0.14], ["fuel", 0.1], ["weapons", 0.18], ["cargo", 0.14], ["weapons", 0.12], ["fuel", 0.1], ["weapons", 0.22]]],
     blocks: [[0.4, 0.6, 12, 3, 7], [0.44, 0.56, 22, 2, 5], [0.26, 0.36, 5, 1, 1], [0.68, 0.8, 5, 1, 3]], under: [[0.28, 0.5, 8, 2, 2], [0.54, 0.64, 5, 2, 3]], pods: [[0, 0.14, 4, 9, "top"], [0, 0.14, 4, 9, "bot"]], mast: 0.5,
     guns: [[0.18, "top", "cannon"], [0.33, "top", "missile"], [0.72, "top", "beam"], [0.3, "bot", "cannon"], [0.58, "bot", "beam"], [0.75, "bot", "missile"]] },
 };
@@ -177,7 +178,7 @@ export const HULLS = {
   // PC-17 (cockpit1, was Civix): a cab-forward runabout: a slim tail boom, a tall cabin, a slung engine pod, a tail fin
   civix: { name: "PC-17", cockpit: "cockpit1", len: 17.7, w: 138, h: 68, armor: 1, deck: [0.3, 0.75],
     sec: [[0, 0.24, 0.46, 0.44, 0.6, 0.62], [0.24, 0.48, 0.44, 0.19, 0.62, 0.8], [0.48, 0.76, 0.19, 0.18, 0.8, 0.8], [0.76, 1, 0.18, 0.43, 0.8, 0.63, 1]], bells: [0.5],
-    rows: [[["engine", 0.22], ["reactor", 0.12], ["crew", 0.26], ["bridge", 0.4]]], blocks: [[0.3, 0.44, 4, 2, 3]], under: [[0.5, 0.74, 3, 2, 2]], pods: [[0, 0.24, 3, 7, "bot"]], fin: 13, mast: 0.36,
+    rows: [[["engine", 0.22], ["reactor", 0.12], ["crew", 0.14], ["weapons", 0.12], ["bridge", 0.4]]], blocks: [[0.3, 0.44, 4, 2, 3]], under: [[0.5, 0.74, 3, 2, 2]], pods: [[0, 0.24, 3, 7, "bot"]], fin: 13, mast: 0.36,
     guns: [[0.56, "top", "cannon"]], style: { hull: PAINT_OF("cockpit1").hull, accent: PAINT_OF("cockpit1").accent, win: "#ffb060", family: "round", glass: "bubble", door: "plug" } },
   // DE-32 (cockpit6, was Takoma): a tug: a tall engine block with stacks, a low deck with lashed boxes, a tall square cab with the bomber nose
   takoma: { name: "DE-32", cockpit: "cockpit6", len: 32.3, w: 252, h: 78, armor: 1, sag: 0, deck: [0.3, 0.8],
@@ -194,7 +195,7 @@ export const HULLS = {
   // PG-27 (cockpit5, was Aurum): a yacht: a long low bow, a deckhouse amidships, a tall fin, a keel
   aurum: { name: "PG-27", cockpit: "cockpit5", len: 27.4, w: 214, h: 68, armor: 1, deck: [0.36, 0.72],
     sec: [[0, 0.08, 0.45, 0.36, 0.62, 0.72], [0.08, 0.56, 0.36, 0.3, 0.72, 0.76], [0.56, 0.84, 0.3, 0.28, 0.76, 0.74], [0.84, 1, 0.28, 0.5, 0.74, 0.62]], bells: [0.5],
-    rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.14], ["crew", 0.22], ["bridge", 0.34]]], blocks: [[0.14, 0.46, 6, 4, 9], [0.22, 0.36, 10, 2, 4]], under: [[0.24, 0.4, 5, 3, 5]], fin: 15, mast: 0.3,
+    rows: [[["engine", 0.18], ["reactor", 0.12], ["cargo", 0.12], ["weapons", 0.12], ["crew", 0.12], ["bridge", 0.34]]], blocks: [[0.14, 0.46, 6, 4, 9], [0.22, 0.36, 10, 2, 4]], under: [[0.24, 0.4, 5, 3, 5]], fin: 15, mast: 0.3,
     guns: [[0.5, "bot", "beam"]], style: { hull: PAINT_OF("cockpit5").hull, accent: PAINT_OF("cockpit5").accent, win: "#ffd890", family: "straight", glass: "raked", door: "double" } },
 };
 /**
@@ -219,6 +220,13 @@ const CUT = Object.fromEntries(Object.entries({ ...CUTS, ...COCKPIT_CUTS }).map(
 for (const id in CUT) if (TYPES[id]) TYPES[id].glass = id; // glass: the id of her cut
 for (const id in HULLS) if (CUT[HULLS[id].cockpit]) HULLS[id].glass = HULLS[id].cockpit; // the cockpit ships wear their own windows too
 for (const id in HULLS) { const c = U.COCKPITS[HULLS[id].cockpit]; if (c) Object.assign(HULLS[id], { role: c.role, maker: c.maker, field: c.field.slice() }); }
+/** What each kind of module puts on the plating over it. A digit is a step of her hull paint, a letter one of her accent, "*" a glow that goes out with her power, "." her plating as it is. */
+const MARKS = {
+  reactor: ["11111111111", "15*5*5*5*51", "14141414141", "15*5*5*5*51", "11111111111"],
+  fuel: ["..111.....111..", ".15541...15541.", "15bb31.1.15bb31", "14bb31.1.14bb31", ".13321...13321.", "..111.....111.."],
+  cargo: ["1111111111111", "1444144414441", "1333133313331", "1333133313331", "1333133313331", "1bb1bb1bb1bb1", "1111111111111"],
+  weapons: ["1111111", "1bccbb1", "1333331", "1311131", "1222221", "1111111"],
+};
 /** cockpit id to her hull in HULLS: every cockpit of the shared list that has one (the four ships and the space car). */
 export const HULL_OF = Object.fromEntries(Object.keys(U.COCKPITS).filter((id) => U.COCKPITS[id].hull).map((id) => [id, U.COCKPITS[id].hull]));
 const CONT = [["#3a2a16", "#8a6434", "#b08848", "#dab46c"], ["#123c3a", "#2a726c", "#3c9488", "#7fd4c0"], ["#3a1a14", "#8a3c28", "#b05438", "#e08a5c"], ["#1c2030", "#3c4660", "#566486", "#8ea0c0"], ["#2c2c2c", "#666a6a", "#8a9090", "#c4caca"]].map((r) => r.map((hx) => [parseInt(hx.slice(1, 3), 16), parseInt(hx.slice(3, 5), 16), parseInt(hx.slice(5, 7), 16)]));
@@ -234,6 +242,8 @@ function withGear(t) { const H = t.h + 8, f = t.h / H;
  * Build a ship. opt: type (an id in TYPES, or a type object of your own), faction (an id in FACTIONS or FACTION_ALIAS,
  * default the type's fac), livery (an id in LIVERIES: paint over a faction's lines, "police"), seed, scale (1 at 7.8 px a metre, 2 at twice that: detail stays one pixel fine), dither (stipple
  * the hull shading; default flat steps), tough (extra hit points on her plate and guns, for later and harder fights).
+ * layout: how her decks are laid out (layout.js): 0, the default, is her type's own plan; any other whole number is another
+ * ship of the type ("seed": the one her seed or her address gives her), her modules in other places and what is built on her with them.
  * Returns arrays only: no canvas. s.img is her picture (RGBA), kept up to date by every hit.
  */
 export function buildShip(opt = {}) {
@@ -248,8 +258,8 @@ export function buildShip(opt = {}) {
   if (!base.style && !own && !FACTIONS[fid]) throw new Error("ship-gen: no faction " + opt.faction);
   const fac = base.style ? { name: base.name.toLowerCase(), ...base.style } : own ? { ...FACTIONS[opt.faction.base || "independent"], ...opt.faction } : liv ? { ...FACTIONS[fid], ...liv } : FACTIONS[fid];
   const seed = opt.seed ?? (opt.address ? U.seedOf(opt.address) & 0x7fffffff : 1), k = opt.scale || 1, tier = opt.tough || 0, round = fac.family === "round";
-  const geared = opt.gear ? withGear(base) : base, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = sp.ground ? 0 : BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
-  const s = { type: base, typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null), cockpit: base.cockpit || null, name: sp.name, faction: fid, livery: livId, w, h, fac, scale: k, bell: BELL, len: sp.len, tough: tier, seed,
+  const laid = layoutOf(base, opt.layout === "seed" ? layoutFrom(seed) : opt.layout), geared = opt.gear ? withGear(laid) : laid, sp = scaled(round ? { ...geared, sec: smoothSec(geared.sec) } : geared, k), BELL = sp.ground ? 0 : BELL_PX * k, rnd = mulberry(seed), w = sp.w, h = sp.h, n = w * h;
+  const s = { type: base, typeId: hullId || (typeof opt.type === "string" ? opt.type : base.id || null), cockpit: base.cockpit || null, name: sp.name, faction: fid, livery: livId, w, h, fac, scale: k, bell: BELL, len: sp.len, tough: tier, seed, layout: laid.layout, rows: laid.rows,
     plate: new Uint8Array(n), plate0: new Uint8Array(n), inner: new Uint8Array(n), frame: new Uint8Array(n), fc: new Uint8Array(n * 3), pc: new Uint8Array(n * 3), ic: new Uint8Array(n * 3), room: new Uint8Array(n), sc: new Uint8Array(n), hot: new Uint8Array(n), hotList: [],
     flag: new Uint8Array(n), img: new Uint8ClampedArray(n * 4), rooms: [null], turrets: [], bells: [], wheels: [], solid: 0, solid0: 0, power: true, changed: false, dirty: [0, 0, w, h], glass: null, hatch: null };
   const P = (x, y) => y * w + x, L = w - BELL, tx = (t) => BELL + Math.round(t * (L - 1));
@@ -310,9 +320,10 @@ export function buildShip(opt = {}) {
   for (const f of sp.bells) { const a = topY[BELL + 1], b = botY[BELL + 1]; bell(Math.round(a + (b - a) * f), Math.max(2, Math.round(((b - a) / sp.bells.length) * 0.3)), BELL); }
   // ----- rooms: decks split the height, bulkheads the length -----
   const decks = sp.rows.length, deckY = []; for (let d = 0; d <= decks; d++) deckY.push(Math.round(yT + ((yB - yT) * d) / decks));
+  s.decks = sp.rows.map((_, d) => ({ y0: deckY[d], y1: deckY[d + 1] - 1 })); // her decks, top first: the rows of pixels between one floor and the next
   sp.rows.forEach((row, d) => { let t = 0; const sum = row.reduce((a, r) => a + r[1], 0);
     for (const [type, share] of row) { const x0 = d === 0 || t > 0 ? tx(t) : BELL, x1 = tx(t + share / sum); t += share / sum;
-      const r = { id: s.rooms.length, type, label: ROOMS[type].label, crewed: ROOMS[type].crewed, x0: t - share / sum < 1e-6 ? 0 : x0, x1: t > 0.999 ? w - 1 : x1 - 1, y0: d === 0 ? 0 : deckY[d], y1: d === decks - 1 ? h - 1 : deckY[d + 1] - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
+      const r = { id: s.rooms.length, deck: d, type, label: ROOMS[type].label, crewed: ROOMS[type].crewed, x0: t - share / sum < 1e-6 ? 0 : x0, x1: t > 0.999 ? w - 1 : x1 - 1, y0: d === 0 ? 0 : deckY[d], y1: d === decks - 1 ? h - 1 : deckY[d + 1] - 1, total: 0, left: 0, air: 1, fire: 0, open: 0, dead: false, hurt: false, airless: false };
       s.rooms.push(r); for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (part[P(x, y)]) s.room[P(x, y)] = r.id; } });
   // ----- the plating: lit from above, panel by panel -----
   const H = fac.hull.map(rgb), A = fac.accent.map(rgb), WIN = rgb(fac.win), put = (arr, p, c) => { arr[p * 3] = c[0]; arr[p * 3 + 1] = c[1]; arr[p * 3 + 2] = c[2]; };
@@ -369,6 +380,12 @@ export function buildShip(opt = {}) {
       if (!clear(x - 1, y - 1, x + port, y + port)) continue; let ok = true; for (let j = -1; j <= port && ok; j++) for (let i = -1; i <= port; i++) if (part[P(x + i, y + j)] !== 1 || seamX[x + i]) { ok = false; break; } if (!ok) continue;
       for (let j = 0; j < port; j++) for (let i = 0; i < port; i++) if (inPort(i, j)) { const q = P(x + i, y + j); put(s.pc, q, j < port / 3 ? WIN : [WIN[0] * 0.75, WIN[1] * 0.75, WIN[2] * 0.75]); s.flag[q] = 1; }
       for (let i = 0; i < port; i++) if (inPort(i, 0)) put(s.pc, P(x + i, y - 1), H[1]); } } // a lip over each, in shadow
+  // what is behind the plating shows on it: a reactor's radiator, a fuel tank's caps, a cargo door, a magazine's loading hatch (crew and bridge have their windows, an engine its bells)
+  if (!sp.car && !sp.wheels) for (const r of s.rooms) if (r && MARKS[r.type]) { const rows = MARKS[r.type], mw = rows[0].length * k, mh = rows.length * k, D = s.decks[r.deck], mx = Math.round((Math.max(r.x0, BELL) + r.x1 - mw) / 2), my = Math.round((D.y0 + D.y1 - mh) / 2) + 1;
+    const fits = (x0) => { if (x0 < r.x0 + 2 * k || x0 + mw > r.x1 - k || !clear(x0 - k, my - k, x0 + mw + k, my + mh + k)) return false; for (let y = my - k; y < my + mh + k; y++) for (let x = x0 - k; x < x0 + mw + k; x++) { const p = P(x, y); if (part[p] !== 1 || edge(x, y - 1) || edge(x, y + 1)) return false; } return true; };
+    let x0 = null; for (let i = 0; i <= r.x1 - r.x0 && x0 == null; i++) for (const q of [mx - i, mx + i]) if (fits(q)) { x0 = q; break; } if (x0 == null) continue;
+    for (let y = my - k; y < my + mh + k; y++) for (let x = x0 - k; x < x0 + mw + k; x++) { const q = P(x, y); if (s.flag[q]) { s.flag[q] = 0; put(s.pc, q, H[3]); } } // no window through it
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const c = rows[Math.floor(y / k)][Math.floor(x / k)], q = P(x0 + x, my + y); if (c === ".") continue; if (c === "*") { put(s.pc, q, [255, 150, 60]); s.flag[q] = 1; } else put(s.pc, q, c >= "a" ? A[c.charCodeAt(0) - 97] : H[+c]); } }
   paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A); if (sp.car && !sp.ownTrim) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
   if (sp.art) sp.art(s, { part, P, gl, hatch, topY, botY, H, A, k, seed }); // a type's own art pass over her plating (the ground vehicles, src/vehicle.js)
   for (const [lx, ly, lc] of lamps) { const p = P(lx, ly); if (part[p] !== 3) continue; put(s.pc, p, lc); s.flag[p] = 3; } // the lamps at her mast's tips
@@ -421,9 +438,10 @@ export function buildShip(opt = {}) {
   for (let p = 0; p < n; p++) if (part[p]) { s.solid++; const r = s.room[p]; if (r) { s.rooms[r].total++; s.rooms[r].left++; } }
   s.solid0 = s.solid;
   // ----- the guns -----
-  for (const [t, side, kind] of sp.guns) { const x = tx(t); let y;
+  for (const [t, side, kind, mod] of sp.guns) { const x = tx(t); let y;
     if (side === "top") { y = 0; while (y < h - 1 && !part[P(x, y)]) y++; y -= 1; } else { y = h - 1; while (y > 0 && !part[P(x, y)]) y--; y += 1; }
     let room = 0, best = 1e9; for (const r of s.rooms) if (r && r.type === "weapons") { const d = Math.abs((r.x0 + r.x1) / 2 - x) + (side === "top" ? r.y0 : h - r.y1); if (d < best) { best = d; room = r.id; } }
+    if (mod) { const m = sp.modules.find((q) => q.id === mod); if (m) { const i = sp.modules.indexOf(m) + 1; if (s.rooms[i] && s.rooms[i].type === "weapons") room = i; } } // the module she was put on by her layout feeds her
     if (!room) for (const ty of ["bridge", "crew", "reactor"]) { for (const r of s.rooms) if (r && r.type === ty) { const d = Math.abs((r.x0 + r.x1) / 2 - x); if (d < best) { best = d; room = r.id; } } if (room) break; } // a hull with no weapons room (the PC-17, the PG-27): her guns are worked from the bridge, so they can fire
     s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 }); }
   paint(s, 0, 0, w, h);

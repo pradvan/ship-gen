@@ -6,21 +6,31 @@ import { BIG_ROOMS } from "./universe.mjs";
 /**
  * The model of a built ship: { kind: "ship", id, seed, address, size (metres: w her length, h her height), levels (her
  * decks, top first), rooms [{ id, kind, level, x, y, w, h }] (metres; x from her stern, y 0: a deck is one row),
+ * size.beam and levels[].outline are her plan from above: how wide she is, and for every OUTLINE_STEP metres from her stern half
+ * her width at that deck (0 where the deck has run out of hull). layout: which plan of her type. bridge: the room her
+ * pilot sits in, and from where to where along her its glass runs, with how many panes.
  * links (rooms side by side on a deck), lifts (one where two decks meet, if she has more than one deck: a ship with
  * decks and no lift gets one), fixtures [] }.
  */
+export const OUTLINE_STEP = 0.5;
 export function modelOf(s, address) {
   if (s.capital) return capitalModel(s, address);
+  const outline = (D) => Array.from({ length: Math.round(s.len / OUTLINE_STEP) + 1 }, (_, i) => { const at = s.bell + i * OUTLINE_STEP * m; let half = 0; // the widest of her between that deck's floor and the one over it, by the solid she is drawn from (view.js)
+    for (let x = Math.max(s.bell, Math.floor(at - 1)); x <= Math.min(s.w - 1, Math.floor(at + 1)); x++) for (let y = D.y0; y <= D.y1; y++) if (s.hull[y * s.w + x]) half = Math.max(half, s.hz[y * s.w + x]); return fix(half / m); });
   const m = (s.w - s.bell) / s.len, rooms = s.rooms.filter(Boolean), tops = [...new Set(rooms.map((r) => r.y0))].sort((a, b) => a - b);
   const level = (r) => tops.indexOf(r.y0), fix = (v) => Math.round(v * 100) / 100;
   const out = rooms.map((r) => ({ id: "room-" + r.id, kind: r.type, level: level(r), x: fix(Math.max(0, r.x0 - s.bell) / m), y: 0, w: fix((r.x1 - Math.max(r.x0, s.bell) + 1) / m), h: fix((r.y1 - r.y0 + 1) / m) }));
   const links = [], lifts = [];
   for (const a of rooms) for (const b of rooms) if (a.id < b.id && a.y0 === b.y0 && (a.x1 + 1 === b.x0 || b.x1 + 1 === a.x0)) links.push(["room-" + a.id, "room-" + b.id]);
-  if (tops.length > 1) { // a lift where a bulkhead of the upper deck stands over a room below: every deck in one car
+  if (s.decks && tops.length > 1) { // a lift through all her decks, clear of every bulkhead it passes and of her engines and her bridge
+    let best = null; for (let q = 0.2; q <= 0.8; q += 0.01) { const x = s.bell + q * (s.w - s.bell); let room = 1e9; for (const r of rooms) if (x >= r.x0 && x <= r.x1 + 1) room = Math.min(room, x - r.x0, r.x1 + 1 - x, r.type === "engine" || r.type === "bridge" ? 0 : 1e9); const v = Math.min(room, 1.6 * m) - Math.abs(q - 0.5) * m * 0.5; if (!best || v > best[0]) best = [v, x]; }
+    lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix((best[1] - s.bell) / m) });
+  } else if (tops.length > 1) { // a lift where a bulkhead of the upper deck stands over a room below: every deck in one car
     const up = rooms.filter((r) => r.y0 === tops[0]).sort((a, b) => a.x0 - b.x0), mid = up[up.length >> 1];
     lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix(Math.max(0, mid.x0 - s.bell) / m) });
   }
-  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...(address ? { address } : null), size: { w: fix(s.len), h: fix(s.h / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1) })), rooms: out, links, lifts, fixtures: [] };
+  const seat = rooms.filter((r) => r.type === "bridge").pop(), bridge = seat && s.glass && s.glass.lights ? { room: "room-" + seat.id, x: fix(Math.max(0, s.glass.x0 - s.bell) / m), w: fix((s.glass.x1 - s.glass.x0 + 1) / m), panes: s.glass.lights } : null;
+  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...(address ? { address } : null), layout: s.layout || 0, size: { w: fix(s.len), h: fix(s.h / m), beam: fix((s.beam || 0) / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1), ...(s.decks && s.hz && s.hull ? { tall: fix((s.decks[i].y1 - s.decks[i].y0 + 1) / m), outline: outline(s.decks[i]) } : null) })), rooms: out, links, lifts, fixtures: [], ...(bridge ? { bridge } : null) };
 }
 /**
  * A capital ship's model (buildCapital): her levels, rooms, lifts, fixtures and mounts are the shared list's own, by
