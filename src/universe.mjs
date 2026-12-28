@@ -1059,10 +1059,10 @@ export function residentsOf(address) {
   });
 }
 
-/** Whether a house is a rough one, where a fight may start ("rough"), or not ("calm"): by its trade and its address, always the same. A door says so before anyone walks in. null for what is no building of the list. */
+/** Whether a house is a rough one, where a fight may start ("rough"), or not ("calm"): by its trade and its address, always the same. A town's first cantina never is: everybody needs one quiet bar. A door says so before anyone walks in. null for what is no building of the list. */
 export function manners(address) {
   const e = entryOf(address);
-  return e && e.kind === "building" && own(KEEPERS, e.thing) ? (seedOf(parseAddress(address).address, 690) % 100 < KEEPERS[e.thing].rough ? "rough" : "calm") : null;
+  return e && e.kind === "building" && own(KEEPERS, e.thing) ? (!(e.thing === "cantina" && e.n < 2) && seedOf(parseAddress(address).address, 690) % 100 < KEEPERS[e.thing].rough ? "rough" : "calm") : null;
 }
 
 /** Everything in one object, for a caller that wants to walk it. */
