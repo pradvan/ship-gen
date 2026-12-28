@@ -3,6 +3,20 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.12.0 (2026-12-28)
+
+- **Cockpit glass has a grade**: `plain`, `laminated`, `armoured` or `bulletproof` (the shared list, version 21), the same as her
+  cockpit has inside (cockpit-gen 0.6.0). Every pane used to be one point thick; it is now as thick as its grade, 1, 2, 4 or 8. No
+  slug wears bulletproof glass, it leaves a scar; beams, warheads and collisions do. `ship.glass.grade` says which she has, and
+  `buildShip({ grade })` asks for another.
+- **Worn glass looks like glass**: it turns white with cracks before it goes, where worn plating darkens.
+- `glassState(ship)`: grade, stage (0 whole, 1 cracked, 2 crazed, 3 gone), the share left and the share shot out. `paneStage()`
+  the same for one pixel.
+- A type of your own is laminated unless you pass `grade` or give the type one. A `Round` may say `ram: true`: something she
+  runs into, not a bullet.
+- Hulls, rooms, guns, layouts and models are as they were, and so is every picture of an undamaged ship.
+- To keep the glass of 0.11, pass `grade: "plain"`.
+
 ## 0.11.0 (2026-12-28)
 
 - **Every ship has a number of decks, and the shared list says it.** `UNIVERSE.SHIP_TYPES[id].decks` and

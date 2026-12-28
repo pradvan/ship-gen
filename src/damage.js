@@ -15,7 +15,7 @@ export const ROUNDS = {
 /** What lands on a hull you are sitting in, by cockpit-gen's hit type: their rounds, and what you run into. */
 export const HITS = {
   bullet: { kind: "slug", hole: 4.6, punch: 8 }, laser: { kind: "beam", cut: 6.3, cutPow: 8 }, missile: { kind: "missile", warhead: 23, blastPow: 10 },
-  collision: { kind: "slug", hole: 8.4, punch: 9 }, thunk: { kind: "slug", hole: 3.3, punch: 8 }, chip: { kind: "slug", hole: 2.3, punch: 8 }, scrape: { kind: "slug", hole: 1.9, punch: 8 },
+  collision: { kind: "slug", hole: 8.4, punch: 9, ram: true }, thunk: { kind: "slug", hole: 3.3, punch: 8 }, chip: { kind: "slug", hole: 2.3, punch: 8 }, scrape: { kind: "slug", hole: 1.9, punch: 8 },
 };
 /** How big a hole a room leaves when it dies. Magazines and fuel go up hardest; the reactor has its own ending (breach). */
 export const BLOW = { weapons: 10, fuel: 13, engine: 9, cargo: 6, crew: 5, bridge: 6, reactor: 0 };
@@ -33,7 +33,8 @@ export const DESTROYED_AT = 0.4;
 export function strike(s, kind, x, y, w, rnd, out) {
   if (kind === "missile") return blast(s, x, y, w.warhead, w.blastPow || 5, rnd, out);
   if (kind === "beam") return punch(s, x, y, w.cut, w.cutPow || 3, rnd, out, 0.6);
-  return (s.plate[Math.floor(y) * s.w + Math.floor(x)] | 0) >= w.punch ? punch(s, x, y, w.hole, 2, rnd, out, 0) : punch(s, x, y, w.hole, w.punch, rnd, out, 1); // armour too thick: it glances, the plate is weaker for it
+  const round = !w.ram; // what you run into is no bullet: bulletproof glass stops the one and not the other
+  return (s.plate[Math.floor(y) * s.w + Math.floor(x)] | 0) >= w.punch ? punch(s, x, y, w.hole, 2, rnd, out, 0, round) : punch(s, x, y, w.hole, w.punch, rnd, out, 1, round); // armour too thick: it glances, the plate is weaker for it
 }
 
 /** A hit near a gun hurts the gun and breaks its aim. Returns { n: guns hit, killed: the guns it destroyed }. */

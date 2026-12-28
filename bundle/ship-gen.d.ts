@@ -43,7 +43,13 @@ export interface BuildOptions {
   gear?: boolean;
   /** How her decks are laid out: 0 (default) is her type's own plan, any other whole number another ship of the type, her modules in other places and her guns, deckhouse and hatches with them. "seed": the one her seed (or her address) gives her, the same in every game. */
   layout?: number | "seed";
+  /** How strong her cockpit glass is. Default: the grade the shared list gives her (UNIVERSE.GLASS_GRADES), whoever flies her. */
+  grade?: GlassGradeId;
 }
+/** What cockpit glass is made of, weakest first. A pane is as thick as its grade's `plate`; no slug gets through "bulletproof". */
+export type GlassGradeId = "plain" | "laminated" | "armoured" | "bulletproof";
+/** What a pane goes through, whatever its grade: 0 whole, 1 cracked, 2 crazed, 3 gone. */
+export type GlassStage = 0 | 1 | 2 | 3;
 
 export interface Room { id: number; type: RoomType; label: string; air: number; open: number; x0: number; x1: number; y0: number; y1: number; total: number; left: number; dead: boolean; airless: boolean; crewed: boolean; hurt: boolean; fire: number; /** Which of her decks it is on, 0 the top one. */ deck?: number }
 export interface Turret { kind: "cannon" | "beam" | "missile"; x: number; y: number; side: "top" | "bot"; room: number; hp: number; hp0: number; charge: number; stun: number; flash: number }
@@ -67,7 +73,7 @@ export interface Ship {
   /** Her beam in pixels; hz above is half her width at every side pixel, hull 1 where that pixel is hull and not something built on it. */
   beam?: number; hull?: Uint8Array;
   /** Her canopy: from x0 to x1, the sill row, how many panes (and `lights`, the panes of her cut that show at this scale, for a type with one); mask per pixel (w*h): 2 a pane, 1 a glazing bar, 0 not glass. */
-  glass: { x0: number; x1: number; sill: number; panes: number; lights?: number; mask: Uint8Array };
+  glass: { x0: number; x1: number; sill: number; panes: number; lights?: number; mask: Uint8Array; /** What it is made of. */ grade: GlassGradeId };
   hatch: { x: number; y: number; w: number; h: number; kind: DoorKind; side: boolean } | null;
 }
 
@@ -77,7 +83,11 @@ export function paint(s: Ship, x0: number, y0: number, x1: number, y1: number): 
 export function peel(s: Ship, level?: 0 | 1 | 2): Ship;
 export function cool(s: Ship, by?: number): void;
 /** A round at (cx, cy): wears plating off, then breaks what is behind. Returns what it took. */
-export function punch(s: Ship, cx: number, cy: number, r: number, pow: number, rnd: () => number, out?: unknown[] | null, core?: number): { plates: number; inners: number };
+export function punch(s: Ship, cx: number, cy: number, r: number, pow: number, rnd: () => number, out?: unknown[] | null, core?: number, /** It is a slug: bulletproof glass keeps a scar and stands. */ round?: boolean): { plates: number; inners: number };
+/** How her cockpit glass stands: its grade, the stage it is at taken together, the share of it left, and the share shot out. Null for a ship with none. */
+export function glassState(s: Ship): { grade: GlassGradeId; stage: GlassStage; left: number; open: number } | null;
+/** The stage of one pane pixel by the share of its plate left (ship.plate / ship.plate0). */
+export function paneStage(left: number): GlassStage;
 export function strip(s: Ship, cx: number, cy: number, r: number, n: number, rnd: () => number, out?: unknown[] | null): number;
 export function blast(s: Ship, cx: number, cy: number, R: number, pow: number, rnd: () => number, out?: unknown[] | null): unknown;
 /** Pieces cut off from her main body break away: returns them as their own little ships. */
@@ -87,7 +97,7 @@ export function tickRooms(s: Ship, dt: number, rnd: () => number, crewWorks?: bo
 export function solidAt(s: Ship, x: number, y: number): boolean;
 /** The damage rules (the ones MultiPirates, the game you travel the universe in, fights by), on top of punch, blast, shed and tickRooms. Sizes are ship pixels at scale 1. */
 export type RoundKind = "slug" | "beam" | "missile";
-export interface Round { kind: RoundKind; hole?: number; punch?: number; cut?: number; cutPow?: number; warhead?: number; blastPow?: number }
+export interface Round { kind: RoundKind; /** Not a bullet but something she runs into. */ ram?: boolean; hole?: number; punch?: number; cut?: number; cutPow?: number; warhead?: number; blastPow?: number }
 export type HitResult = { plates: number; inners: number } | null;
 /** A ship's weapons by mark (index 0 is Mk I). */
 export const ROUNDS: Record<"gun" | "beam" | "missile", Round[]>;

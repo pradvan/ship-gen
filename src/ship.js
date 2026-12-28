@@ -244,6 +244,7 @@ function withGear(t) { const H = t.h + 8, f = t.h / H;
  * the hull shading; default flat steps), tough (extra hit points on her plate and guns, for later and harder fights).
  * layout: how her decks are laid out (layout.js): 0, the default, is her type's own plan; any other whole number is another
  * ship of the type ("seed": the one her seed or her address gives her), her modules in other places and what is built on her with them.
+ * grade: how strong her cockpit glass is (a GLASS_GRADES key of the shared list); default the one the list gives her.
  * Returns arrays only: no canvas. s.img is her picture (RGBA), kept up to date by every hit.
  */
 export function buildShip(opt = {}) {
@@ -386,7 +387,7 @@ export function buildShip(opt = {}) {
     let x0 = null; for (let i = 0; i <= r.x1 - r.x0 && x0 == null; i++) for (const q of [mx - i, mx + i]) if (fits(q)) { x0 = q; break; } if (x0 == null) continue;
     for (let y = my - k; y < my + mh + k; y++) for (let x = x0 - k; x < x0 + mw + k; x++) { const q = P(x, y); if (s.flag[q]) { s.flag[q] = 0; put(s.pc, q, H[3]); } } // no window through it
     for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) { const c = rows[Math.floor(y / k)][Math.floor(x / k)], q = P(x0 + x, my + y); if (c === ".") continue; if (c === "*") { put(s.pc, q, [255, 150, 60]); s.flag[q] = 1; } else put(s.pc, q, c >= "a" ? A[c.charCodeAt(0) - 97] : H[+c]); } }
-  paintGlass(s, gl, H, WIN, seed); if (hatch) paintHatch(s, hatch, H, A); if (sp.car && !sp.ownTrim) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
+  const grade = gradeFor(opt.grade, base.cockpit || base.grade || hullId || base.id); paintGlass(s, gl, H, WIN, seed, U.GLASS_GRADES[grade].plate); if (hatch) paintHatch(s, hatch, H, A); if (sp.car && !sp.ownTrim) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
   if (sp.art) sp.art(s, { part, P, gl, hatch, topY, botY, H, A, k, seed }); // a type's own art pass over her plating (the ground vehicles, src/vehicle.js)
   for (const [lx, ly, lc] of lamps) { const p = P(lx, ly); if (part[p] !== 3) continue; put(s.pc, p, lc); s.flag[p] = 3; } // the lamps at her mast's tips
   // ----- the inside: frames and decks, then each room's machinery -----
@@ -445,7 +446,7 @@ export function buildShip(opt = {}) {
     if (!room) for (const ty of ["bridge", "crew", "reactor"]) { for (const r of s.rooms) if (r && r.type === ty) { const d = Math.abs((r.x0 + r.x1) / 2 - x); if (d < best) { best = d; room = r.id; } } if (room) break; } // a hull with no weapons room (the PC-17, the PG-27): her guns are worked from the bridge, so they can fire
     s.turrets.push({ kind, x, y, side, room, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 }); }
   paint(s, 0, 0, w, h);
-  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, lights: gl.lights, mask: gl.kind }; // lights: how many panes she has; mask: per pixel, 2 a pane, 1 a glazing bar, 0 not glass
+  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, lights: gl.lights, mask: gl.kind, grade }; // lights: how many panes she has; mask: per pixel, 2 a pane, 1 a glazing bar, 0 not glass
   prepEnds(s, part); // her ends, made from the side (view.js)
   return s;
 }
@@ -500,9 +501,28 @@ function glassAt(s, part, P, C, f = 1) {
   return { x0: gx0, x1: nx, Lc, sill, top, zone, kind, panes: n, lights: lit.size, seat: gx0 + Math.round(Lc * 0.42) };
 }
 const GLS = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]], COWL = [3, 4, 8];
+/** The grade of glass asked for, or the one the shared list gives this ship (key: her id there, or a grade of a type of your own). */
+export function gradeFor(asked, key) {
+  if (asked != null && !Object.prototype.hasOwnProperty.call(U.GLASS_GRADES, asked)) throw new Error("ship-gen: no grade of glass " + asked);
+  return asked || (typeof key === "string" && Object.prototype.hasOwnProperty.call(U.GLASS_GRADES, key) ? key : U.gradeOf(key));
+}
+/** A pane pixel of a ship's cockpit glass. */
+const paneAt = (s, p) => !!s.glass && s.glass.mask[p] === 2;
+/** What a pane looks like as it wears: 0 whole, 1 cracked, 2 crazed, 3 gone (the shared list's GLASS_STAGES), by the share of it left. */
+export const paneStage = (left) => (left <= 0 ? 3 : left <= 0.5 ? 2 : left < 1 ? 1 : 0);
+/**
+ * How her cockpit glass stands: { grade, stage (0 whole, 1 cracked, 2 crazed, 3 gone: the stage of the glass taken together),
+ * left (0 to 1), open (the share of it shot out) }. Null for a ship with no glass.
+ */
+export function glassState(s) {
+  if (!s.glass || !s.glass.mask) return null; const m = s.glass.mask; let n = 0, left = 0, open = 0;
+  for (let p = 0; p < m.length; p++) if (m[p] === 2) { n++; left += s.plate[p] / (s.plate0[p] || 1); if (!s.plate[p]) open++; }
+  if (!n) return null; left /= n; open /= n;
+  return { grade: s.glass.grade, stage: open > 0.5 ? 3 : left < 0.6 ? 2 : left < 1 ? 1 : 0, left, open };
+}
 /** The glass painted in: frames in her own steel, lit from above; dark panes, and through them a seat, a stick and a console lit in her
- *  window colour. Panes are thin (plate 1, flag 4: they stay glass with the power off); the console's lights go dark with her. */
-function paintGlass(s, gl, H, WIN, seed) {
+ *  window colour. A pane is as thick as its grade (thick; flag 4: it stays glass with the power off); the console's lights go dark with her. */
+function paintGlass(s, gl, H, WIN, seed, thick = 1) {
   const { w, scale: k } = s, q = 2 / k, at = (x, y) => (x < gl.x0 || x > gl.x1 || y < 0 || y >= s.h ? 0 : gl.kind[y * w + x]), put = (p, c) => { s.pc[p * 3] = c[0]; s.pc[p * 3 + 1] = c[1]; s.pc[p * 3 + 2] = c[2]; };
   const dim = WIN.map((v) => v * 0.45);
   for (let y = 0; y < s.h; y++) for (let x = gl.x0; x <= gl.x1; x++) { const p = y * w + x, kd = gl.kind[p]; if (!kd) continue; s.flag[p] = 0;
@@ -517,7 +537,7 @@ function paintGlass(s, gl, H, WIN, seed) {
     else if (sx >= 12 && sx <= 30 && sy < 9 - Math.max(0, sx - 22) * 0.6) { if (sy > 5 && sx % 4 === 0) { c = WIN; lit = true; } else c = sy > 6 ? dim : COWL; } // the console: a dark cowl, its screens lit
     else if (sx >= 8 && sx <= 10 && sy < 13) c = COWL; // the stick
     else if (k > 1 && hash(gl.zone[p], 7, seed) < 0.5 && ((x + y) % (16 * k) === 0 || (x + y) % (16 * k) === 3)) c = [96, 132, 176]; // a streak of light on some panes, where there is room (at scale 1 it would read as a crack)
-    put(p, c); s.plate[p] = s.plate0[p] = 1; s.flag[p] = lit ? 1 : 4; }
+    put(p, c); s.plate[p] = s.plate0[p] = thick; s.flag[p] = lit ? 1 : 4; }
   for (let x = gl.x0; x <= gl.x1; x++) if (at(x, gl.sill)) for (const [dy, c] of [[1, H[0]], [2, H[5]]]) { const p = (gl.sill + dy) * w + x; if (s.plate0[p] && !gl.kind[p]) put(p, c); } // the sill rail under the glass
 }
 
@@ -597,7 +617,7 @@ export function paint(s, x0, y0, x1, y1) {
     const p = y * w + x, o = p * 4, pl = peeled ? 0 : s.plate[p], inn = peeled > 1 ? 0 : s.inner[p];
     if (!pl && !inn && !s.frame[p]) { img[o + 3] = 0; continue; }
     const bare = !pl && !inn, src = pl ? s.pc : bare ? s.fc : s.ic, room = s.rooms[s.room[p]]; let r = src[p * 3], g = src[p * 3 + 1], b = src[p * 3 + 2], k = 1;
-    if (pl) { const f = s.flag[p] & 7; if (f && f !== 4 && (!s.power || s.dim || (room && room.dead) || (f === 2 && room && room.type === "engine" && room.dead))) { r = 22; g = 25; b = 34; } k = 1 - 0.2 * (s.plate0[p] - pl); }
+    if (pl) { const f = s.flag[p] & 7; if (f && f !== 4 && (!s.power || s.dim || (room && room.dead) || (f === 2 && room && room.type === "engine" && room.dead))) { r = 22; g = 25; b = 34; } if (pl < s.plate0[p] && paneAt(s, p)) { const st = paneStage(pl / s.plate0[p]), q = hash(x, y, 91), a = st > 1 ? (q < 0.5 ? 0.62 : 0.3) : q < 0.3 ? 0.5 : 0.08; r += (206 - r) * a; g += (220 - g) * a; b += (236 - b) * a; } else k = 1 - 0.2 * (s.plate0[p] - pl); } // worn glass turns white with cracks; worn plating darkens
     else if (bare) k = s.frame[p] > 2 ? 1.1 : s.frame[p] > 1 ? 0.9 : 0.7; // bare steel, darker where it has been hit
     else { if (!s.power || (room && room.dead)) k = 0.42; else if (s.dim) k = 0.6; else if (room && room.hurt) k = 0.8; if (inn === 1) k *= 0.6; }
     k *= 1 - (pl ? 0.2 : 0.1) * s.sc[p]; if (k < 0.12) k = 0.12; r *= k; g *= k; b *= k;
@@ -621,15 +641,17 @@ export const roomAt = (s, x, y) => (x >= 0 && y >= 0 && x < s.w && y < s.h ? s.r
  * A hit at (cx, cy) on the ship: wears the plating off, then breaks what is behind it. r: radius, pow: strength.
  * Returns null when there was nothing there to hit (the shot goes through a hole), otherwise what it broke.
  * out (optional) collects [x, y, r, g, b] of some of the pieces knocked off, for the debris.
+ * round: it is a slug, which leaves glass of a grade no round gets through (takes.shot 0) scarred and standing.
  */
-export function punch(s, cx, cy, r, pow, rnd, out, core = 0.55) {
+export function punch(s, cx, cy, r, pow, rnd, out, core = 0.55, round = false) {
   const { w, h } = s, R = r + 2.2, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(w - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(h - 1, Math.ceil(cy + R));
-  let any = false, plates = 0, inners = 0;
+  let any = false, plates = 0, inners = 0; const proof = round && !!s.glass && !!s.glass.grade && U.GLASS_GRADES[s.glass.grade].takes.shot === 0;
   for (let y = y0; y <= y1 && !any; y++) for (let x = x0; x <= x1; x++) { const p = y * w + x; if ((s.plate[p] || s.inner[p] || s.frame[p]) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r + 0.5) { any = true; break; } }
   if (!any) return null;
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const p = y * w + x; if (!s.plate[p] && !s.inner[p] && !s.frame[p]) continue;
     const was = !s.plate[p] && !s.inner[p], d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy), rr = r + (rnd() - 0.5) * Math.min(1.8, r * 0.7);
+    if (proof && s.plate[p] && paneAt(s, p)) { if (d <= rr && s.sc[p] < 1) s.sc[p]++; continue; } // bulletproof: a scar, and nothing behind it is touched
     if (d <= rr) { // the plating peels over the whole patch; what is behind breaks only at its heart
       let left = pow;
       if (s.plate[p]) { const take = Math.min(s.plate[p], Math.ceil(d < rr * 0.7 ? pow : pow * 0.5)); s.plate[p] -= take; left -= take * 0.5; if (!s.plate[p]) { plates++; if (out && out.length < 80 && rnd() < 0.45) out.push(x, y, s.pc[p * 3], s.pc[p * 3 + 1], s.pc[p * 3 + 2]); } }

@@ -10,7 +10,7 @@
 // bow is to the right; the port outrigger shows only where it runs out past her stern.
 
 import { COCKPIT_CUTS } from "./cuts.js";
-import { paint, mulberry, PX_PER_M } from "./ship.js";
+import { paint, mulberry, PX_PER_M, gradeFor} from "./ship.js";
 import { prepEnds } from "./view.js";
 import { dress } from "./inside.js";
 import * as U from "./universe.mjs";
@@ -74,7 +74,7 @@ const pane = (() => { const rows = COCKPIT_CUTS.kestrel.rows.split("/").map((r) 
  */
 export function buildCapital(id = "kestrel", opt = {}) {
   const rec = U.CAPITALS[id], sp = CAPITAL_HULLS[id]; if (!rec || !sp) throw new Error("ship-gen: no capital " + id);
-  const seed = opt.seed ?? (opt.address ? U.seedOf(opt.address) & 0x7fffffff : 1), tier = opt.tough || 0, rnd = mulberry(seed);
+  const seed = opt.seed ?? (opt.address ? U.seedOf(opt.address) & 0x7fffffff : 1), tier = opt.tough || 0, rnd = mulberry(seed), grade = gradeFor(opt.grade, id), thick = U.GLASS_GRADES[grade].plate;
   const [BX0, BX1] = sp.box.x, [BY0, BY1] = sp.box.y, w = Math.round(rec.len * PX_PER_M), Q = (w - 1) / (BX1 - BX0), h = Math.round((BY1 - BY0) * Q), n = w * h;
   const X = (v) => Math.round((v - BX0) * Q), Y = (v) => Math.round((BY1 - v) * Q), P = (x, y) => y * w + x;
   const fac = { name: rec.name.toLowerCase(), ...sp.style };
@@ -149,7 +149,7 @@ export function buildCapital(id = "kestrel", opt = {}) {
       c = H[clamp(Math.round(4.7 - (t + 1) * 1.6 - (tg === 1 ? 1 : 0)), 1, 5)]; if ((ux - BX0) % 1.5 < 0.17) c = H[1]; hp = 2; if (ux < face + 0.5 && Math.abs(t) < 0.74) { c = Math.abs(t) < 0.45 ? [214, 248, 255] : [150, 220, 250]; lit = 2; } }
     else if (tg === T.POD) { // the bridge's glass: her own windows as her pilot sees them (COCKPIT_CUTS), the consoles' light low behind it
       const id = pane(ux, uy), left = pane(ux - 3 / Q, uy), up = pane(ux, uy + 3 / Q), fr = id < 0 || (left >= 0 && left !== id) || (up >= 0 && up !== id);
-      if (fr) c = H[uy > 55.6 || (id >= 0 && pane(ux - 1 / Q, uy) !== id) || (id >= 0 && pane(ux, uy + 1 / Q) !== id) ? 5 : 3]; else { lights.add(id); c = GLS[clamp(Math.floor(((uy - 50.4) / 5.2) * 4), 0, 3)]; hp = 1; lit = 4; panes++;
+      if (fr) c = H[uy > 55.6 || (id >= 0 && pane(ux - 1 / Q, uy) !== id) || (id >= 0 && pane(ux, uy + 1 / Q) !== id) ? 5 : 3]; else { lights.add(id); c = GLS[clamp(Math.floor(((uy - 50.4) / 5.2) * 4), 0, 3)]; hp = thick; lit = 4; panes++;
         if (uy < 51.9) { const cw = (ux + 2) % 5; if (cw > 1.2 && cw < 4.4) { c = COWL; if (uy > 51.5 && Math.floor(ux * 3) % 3 === 0) { c = hash(x, y, seed) < 0.6 ? WIN : [127, 216, 255]; lit = 1; } } } } }
     else if (pt === 3) { c = H[clamp(Math.round(BASE[tg] + 1 - v * 2), 1, 5)]; hp = 1; if (tg === T.BARREL) { const mk2 = ["mount-a", "mount-b", "mount-x"].map((k) => m[k]).find((q) => Math.abs(ux - q.x) < 19 && Math.abs(uy - 32.1 - q.up) < 1); if (mk2 && (ux - mk2.x) * mk2.dir > 17.9) c = H[1]; } }
     else if (pt === 2) { // what is built on her: lit from above, each kind its own steel
@@ -242,7 +242,7 @@ export function buildCapital(id = "kestrel", opt = {}) {
   s.fixtures = Object.entries(rec.fixtures || {}).flatMap(([room, list]) => list.map((kind) => ({ id: room + "-" + kind, kind, room })));
   paint(s, 0, 0, w, h);
   const mask = new Uint8Array(n); for (let p = 0; p < n; p++) if (tag[p] === T.POD && part[p]) mask[p] = s.flag[p] === 4 || s.flag[p] === 1 ? 2 : 1;
-  s.glass = { x0: X(-2), x1: X(20) - 1, sill: Y(50) - 1, panes, lights: lights.size, mask };
+  s.glass = { x0: X(-2), x1: X(20) - 1, sill: Y(50) - 1, panes, lights: lights.size, mask, grade };
   prepEnds(s, part);
   return s;
 }

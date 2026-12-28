@@ -182,7 +182,7 @@ function hzOf(s, part) {
 }
 
 // src/universe.mjs
-var VERSION = 20;
+var VERSION = 21;
 var FACTIONS = {
   settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
   corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -200,6 +200,13 @@ var GLASS = ["bubble", "raked", "plain", "bands", "slit", "bomber", "wrap"];
 var DOORS = ["plug", "blast", "iris", "double", "hinged"];
 var FAMILIES = ["round", "straight"];
 var TRIMS = ["civilian", "utility", "military", "luxury"];
+var GLASS_GRADES = {
+  plain: { name: "Plain", hold: 0.6, plate: 1, takes: { shot: 1, beam: 1, blast: 1, ram: 1, knock: 1 }, about: "One clear sheet, as in a car. Cheap to replace, and it will need replacing." },
+  laminated: { name: "Laminated", hold: 1, plate: 2, takes: { shot: 1, beam: 1, blast: 1, ram: 1, knock: 1 }, about: "Two sheets with a film between. It crazes before it goes, so there is a warning." },
+  armoured: { name: "Armoured", hold: 2.2, plate: 4, takes: { shot: 0.8, beam: 0.8, blast: 1, ram: 0.8, knock: 0 }, about: "Thick layered glass in a steel lip. Knocks do nothing; it takes a real fight to open." },
+  bulletproof: { name: "Bulletproof", hold: 3.5, plate: 8, takes: { shot: 0, beam: 0.25, blast: 1, ram: 0.5, knock: 0 }, about: "No round gets through, however many land. Warheads can still bring it down, one after another." }
+};
+var GLASS_STAGES = ["whole", "cracked", "crazed", "gone"];
 var ROOMS = {
   bridge: { name: "Bridge", label: "BRIDGE", crewed: true },
   reactor: { name: "Reactor", label: "REACTOR", crewed: false },
@@ -210,28 +217,28 @@ var ROOMS = {
   crew: { name: "Crew", label: "CREW", crewed: true }
 };
 var COCKPITS = {
-  cockpit1: { craft: "ship", name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, decks: 1, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", field: ["settlers", "independent"] },
-  cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, decks: 2, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", field: ["nomads", "settlers"] },
-  cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, decks: 2, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", field: ["pirates", "cult"] },
-  cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, decks: 1, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", field: ["corp", "independent"] },
-  car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: "hardtop", len: 5.4, decks: 1, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", field: ["settlers", "independent"] }
+  cockpit1: { craft: "ship", name: "PC-17", type: "Patrol Craft", trim: "civilian", hull: "civix", len: 17.7, decks: 1, family: "round", glass: "bubble", door: "plug", ink: "#ffb030", role: "war", maker: "settlers", grade: "laminated", field: ["settlers", "independent"] },
+  cockpit6: { craft: "ship", name: "DE-32", type: "Destroyer Escort", trim: "utility", hull: "takoma", len: 32.3, decks: 2, family: "straight", glass: "bomber", door: "blast", ink: "#3cdc64", role: "war", maker: "nomads", grade: "armoured", field: ["nomads", "settlers"] },
+  cockpit4: { craft: "ship", name: "FF-37", type: "Frigate", trim: "military", hull: "silvrado", len: 37.4, decks: 2, family: "round", glass: "bands", door: "iris", ink: "#ff5040", role: "war", maker: "pirates", grade: "bulletproof", field: ["pirates", "cult"] },
+  cockpit5: { craft: "ship", name: "PG-27", type: "Patrol Gunboat", trim: "luxury", hull: "aurum", len: 27.4, decks: 1, family: "straight", glass: "raked", door: "double", ink: "#ffd890", role: "war", maker: "corp", grade: "armoured", field: ["corp", "independent"] },
+  car: { craft: "car", name: "HC-5", type: "Hardtop Cruiser", trim: "civilian", hull: "hardtop", len: 5.4, decks: 1, family: "round", glass: "wrap", door: "hinged", ink: "#22b0a4", role: "trade", maker: "settlers", grade: "plain", field: ["settlers", "independent"] }
 };
 var SHIP_TYPES = {
-  shuttle: { name: "Shuttle", len: 8, decks: 1, role: "trade", maker: "settlers", field: ["settlers", "independent"] },
-  courier: { name: "Courier", len: 10, decks: 1, role: "trade", maker: "nomads", field: ["nomads", "independent"] },
-  tug: { name: "Tug", len: 13, decks: 1, role: "trade", maker: "pirates", field: ["pirates", "nomads"] },
-  fighter: { name: "Fighter", len: 15, decks: 1, role: "war", maker: "pirates", field: ["pirates", "cult", "corp"] },
-  cutter: { name: "Cutter", len: 15, decks: 1, role: "law", maker: "corp", field: ["corp"], livery: "police" },
-  interceptor: { name: "Interceptor", len: 19, decks: 1, role: "law", maker: "corp", field: ["corp"], livery: "police" },
-  hauler: { name: "Hauler", len: 20, decks: 1, role: "trade", maker: "pirates", field: ["pirates", "nomads", "settlers"] },
-  gunship: { name: "Gunship", len: 21, decks: 1, role: "war", maker: "pirates", field: ["pirates", "corp", "cult"] },
-  freighter: { name: "Freighter", len: 26, decks: 2, role: "trade", maker: "nomads", field: ["nomads", "settlers"] },
-  corvette: { name: "Corvette", len: 27, decks: 2, role: "war", maker: "corp", field: ["corp", "cult"] },
-  destroyer: { name: "Destroyer", len: 30, decks: 2, role: "war", maker: "corp", field: ["corp", "cult"] },
-  tanker: { name: "Tanker", len: 30, decks: 2, role: "trade", maker: "nomads", field: ["nomads", "corp"] },
-  bulker: { name: "Bulker", len: 33, decks: 2, role: "trade", maker: "settlers", field: ["settlers", "nomads"] },
-  frigate: { name: "Frigate", len: 35, decks: 3, role: "war", maker: "corp", field: ["corp", "cult"] },
-  cruiser: { name: "Cruiser", len: 42, decks: 3, role: "war", maker: "cult", field: ["cult", "corp"] }
+  shuttle: { name: "Shuttle", len: 8, decks: 1, role: "trade", maker: "settlers", grade: "plain", field: ["settlers", "independent"] },
+  courier: { name: "Courier", len: 10, decks: 1, role: "trade", maker: "nomads", grade: "plain", field: ["nomads", "independent"] },
+  tug: { name: "Tug", len: 13, decks: 1, role: "trade", maker: "pirates", grade: "laminated", field: ["pirates", "nomads"] },
+  fighter: { name: "Fighter", len: 15, decks: 1, role: "war", maker: "pirates", grade: "laminated", field: ["pirates", "cult", "corp"] },
+  cutter: { name: "Cutter", len: 15, decks: 1, role: "law", maker: "corp", grade: "armoured", field: ["corp"], livery: "police" },
+  interceptor: { name: "Interceptor", len: 19, decks: 1, role: "law", maker: "corp", grade: "laminated", field: ["corp"], livery: "police" },
+  hauler: { name: "Hauler", len: 20, decks: 1, role: "trade", maker: "pirates", grade: "laminated", field: ["pirates", "nomads", "settlers"] },
+  gunship: { name: "Gunship", len: 21, decks: 1, role: "war", maker: "pirates", grade: "bulletproof", field: ["pirates", "corp", "cult"] },
+  freighter: { name: "Freighter", len: 26, decks: 2, role: "trade", maker: "nomads", grade: "laminated", field: ["nomads", "settlers"] },
+  corvette: { name: "Corvette", len: 27, decks: 2, role: "war", maker: "corp", grade: "armoured", field: ["corp", "cult"] },
+  destroyer: { name: "Destroyer", len: 30, decks: 2, role: "war", maker: "corp", grade: "armoured", field: ["corp", "cult"] },
+  tanker: { name: "Tanker", len: 30, decks: 2, role: "trade", maker: "nomads", grade: "laminated", field: ["nomads", "corp"] },
+  bulker: { name: "Bulker", len: 33, decks: 2, role: "trade", maker: "settlers", grade: "laminated", field: ["settlers", "nomads"] },
+  frigate: { name: "Frigate", len: 35, decks: 3, role: "war", maker: "corp", grade: "armoured", field: ["corp", "cult"] },
+  cruiser: { name: "Cruiser", len: 42, decks: 3, role: "war", maker: "cult", grade: "bulletproof", field: ["cult", "corp"] }
 };
 var COCKPIT_PAINT = {
   cockpit1: {
@@ -452,6 +459,10 @@ function shipOf(key) {
   }
   return null;
 }
+function gradeOf(key) {
+  const at = (t) => own(t, key) ? t[key] : null, c = at(COCKPITS) || at(SHIP_TYPES) || at(CAPITALS) || at(VEHICLES);
+  return c ? c.grade || (c.ship ? gradeOf(c.ship) : "laminated") : "laminated";
+}
 var placesOf = (kind) => Object.keys(PLACES).filter((id) => PLACES[id].kind === kind);
 var decksIn = (place) => Object.keys(PLACES).filter((id) => PLACES[id].kind === "deck" && PLACES[id].in === place);
 function whereIs(place) {
@@ -475,9 +486,9 @@ function universeOf(key) {
   return gal ? GALAXIES[gal].universe : null;
 }
 var VEHICLES = {
-  buggy: { name: "Buggy", len: 2.9, ground: true, drive: { 1: "wheels", 2: "hover", 3: "hover" }, ship: null, paint: "civil" },
-  groundcar: { name: "Ground Car", len: 3.6, ground: true, drive: { 1: "wheels", 2: "hover", 3: "hover" }, ship: null, paint: "civil" },
-  van: { name: "Van", len: 4.4, ground: true, drive: { 1: "wheels", 2: "hover", 3: "hover" }, ship: null, paint: "civil" },
+  buggy: { name: "Buggy", len: 2.9, ground: true, drive: { 1: "wheels", 2: "hover", 3: "hover" }, ship: null, grade: "plain", paint: "civil" },
+  groundcar: { name: "Ground Car", len: 3.6, ground: true, drive: { 1: "wheels", 2: "hover", 3: "hover" }, ship: null, grade: "plain", paint: "civil" },
+  van: { name: "Van", len: 4.4, ground: true, drive: { 1: "wheels", 2: "hover", 3: "hover" }, ship: null, grade: "plain", paint: "civil" },
   hardtop: { name: "Hardtop Cruiser", len: 5.4, ground: false, drive: { 1: "jets", 2: "jets", 3: "jets" }, ship: "car", paint: "civil" },
   shuttle: { name: "Shuttle", len: 8, ground: false, drive: { 1: "jets", 2: "jets", 3: "jets" }, ship: "shuttle", paint: "side" },
   courier: { name: "Courier", len: 10, ground: false, drive: { 1: "jets", 2: "jets", 3: "jets" }, ship: "courier", paint: "side" },
@@ -513,6 +524,7 @@ var CAPITALS = {
     hull: "kestrel",
     len: 275,
     maker: null,
+    grade: "bulletproof",
     role: "war",
     game: "hardstep",
     drives: 4,
@@ -814,7 +826,7 @@ var KEEPERS = {
 };
 var FIRST = "Vera Moss Adelia Bix Corin Dree Elba Fenn Gusta Harlan Ilsa Juno Kess Lomo Mirren Nook Ottla Pell Quill Rasa Soren Tibb Ursa Vint Wren Yara Zeph".split(" ");
 var LAST = "Ashdown Bellows Cardamon Dyer Ecker Farrow Grieves Hollis Ipsum Jasker Krill Loam Marrow Nettle Oduya Pemberton Quist Rooke Sallow Tarn Umber Vetch Wickers Yale Zonn".split(" ");
-var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, KEEPERS, TEMPERS, GOSSIP, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS, VIEWS, DOOR_KINDS, BERTH_KINDS, EPOCH_MS, DAY_MS, DOORWAYS, PILOT_FIELDS };
+var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, GLASS_GRADES, GLASS_STAGES, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, KEEPERS, TEMPERS, GOSSIP, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS, VIEWS, DOOR_KINDS, BERTH_KINDS, EPOCH_MS, DAY_MS, DOORWAYS, PILOT_FIELDS };
 
 // src/cuts.js
 var SILL = 0.8;
@@ -2806,7 +2818,8 @@ function buildShip(opt = {}) {
       }
     }
   }
-  paintGlass(s, gl, H, WIN, seed);
+  const grade = gradeFor(opt.grade, base.cockpit || base.grade || hullId || base.id);
+  paintGlass(s, gl, H, WIN, seed, GLASS_GRADES[grade].plate);
   if (hatch) paintHatch(s, hatch, H, A);
   if (sp.car && !sp.ownTrim) carTrim(s, part, P, gl, topY, bot0, A, BELL, !!sp.wheels);
   if (sp.art) sp.art(s, { part, P, gl, hatch, topY, botY, H, A, k, seed });
@@ -2953,7 +2966,7 @@ function buildShip(opt = {}) {
     s.turrets.push({ kind, x, y, side, room: room2, hp: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), hp0: 16 + tier * 10 + (kind === "cannon" ? 0 : 4), charge: rnd() * 0.5, stun: 0, flash: 0 });
   }
   paint(s, 0, 0, w, h);
-  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, lights: gl.lights, mask: gl.kind };
+  s.glass = { x0: gl.x0, x1: gl.x1, sill: gl.sill, panes: gl.panes, lights: gl.lights, mask: gl.kind, grade };
   prepEnds(s, part);
   return s;
 }
@@ -3042,7 +3055,27 @@ function glassAt(s, part, P, C2, f = 1) {
 }
 var GLS = [[7, 10, 20], [11, 18, 34], [17, 29, 52], [26, 44, 74]];
 var COWL = [3, 4, 8];
-function paintGlass(s, gl, H, WIN, seed) {
+function gradeFor(asked, key) {
+  if (asked != null && !Object.prototype.hasOwnProperty.call(GLASS_GRADES, asked)) throw new Error("ship-gen: no grade of glass " + asked);
+  return asked || (typeof key === "string" && Object.prototype.hasOwnProperty.call(GLASS_GRADES, key) ? key : gradeOf(key));
+}
+var paneAt = (s, p) => !!s.glass && s.glass.mask[p] === 2;
+var paneStage = (left) => left <= 0 ? 3 : left <= 0.5 ? 2 : left < 1 ? 1 : 0;
+function glassState(s) {
+  if (!s.glass || !s.glass.mask) return null;
+  const m = s.glass.mask;
+  let n = 0, left = 0, open = 0;
+  for (let p = 0; p < m.length; p++) if (m[p] === 2) {
+    n++;
+    left += s.plate[p] / (s.plate0[p] || 1);
+    if (!s.plate[p]) open++;
+  }
+  if (!n) return null;
+  left /= n;
+  open /= n;
+  return { grade: s.glass.grade, stage: open > 0.5 ? 3 : left < 0.6 ? 2 : left < 1 ? 1 : 0, left, open };
+}
+function paintGlass(s, gl, H, WIN, seed, thick = 1) {
   const { w, scale: k } = s, q = 2 / k, at = (x, y) => x < gl.x0 || x > gl.x1 || y < 0 || y >= s.h ? 0 : gl.kind[y * w + x], put = (p, c) => {
     s.pc[p * 3] = c[0];
     s.pc[p * 3 + 1] = c[1];
@@ -3076,7 +3109,7 @@ function paintGlass(s, gl, H, WIN, seed) {
     } else if (sx >= 8 && sx <= 10 && sy < 13) c = COWL;
     else if (k > 1 && hash(gl.zone[p], 7, seed) < 0.5 && ((x + y) % (16 * k) === 0 || (x + y) % (16 * k) === 3)) c = [96, 132, 176];
     put(p, c);
-    s.plate[p] = s.plate0[p] = 1;
+    s.plate[p] = s.plate0[p] = thick;
     s.flag[p] = lit ? 1 : 4;
   }
   for (let x = gl.x0; x <= gl.x1; x++) if (at(x, gl.sill)) for (const [dy, c] of [[1, H[0]], [2, H[5]]]) {
@@ -3257,7 +3290,12 @@ function paint(s, x0, y0, x1, y1) {
         g = 25;
         b = 34;
       }
-      k = 1 - 0.2 * (s.plate0[p] - pl);
+      if (pl < s.plate0[p] && paneAt(s, p)) {
+        const st = paneStage(pl / s.plate0[p]), q = hash(x, y, 91), a = st > 1 ? q < 0.5 ? 0.62 : 0.3 : q < 0.3 ? 0.5 : 0.08;
+        r += (206 - r) * a;
+        g += (220 - g) * a;
+        b += (236 - b) * a;
+      } else k = 1 - 0.2 * (s.plate0[p] - pl);
     } else if (bare) k = s.frame[p] > 2 ? 1.1 : s.frame[p] > 1 ? 0.9 : 0.7;
     else {
       if (!s.power || room2 && room2.dead) k = 0.42;
@@ -3319,9 +3357,10 @@ function cool(s, by = 14) {
 }
 var solidAt = (s, x, y) => x >= 0 && y >= 0 && x < s.w && y < s.h && (s.plate[(y | 0) * s.w + (x | 0)] > 0 || s.inner[(y | 0) * s.w + (x | 0)] > 0 || s.frame[(y | 0) * s.w + (x | 0)] > 0);
 var roomAt = (s, x, y) => x >= 0 && y >= 0 && x < s.w && y < s.h ? s.rooms[s.room[(y | 0) * s.w + (x | 0)]] || null : null;
-function punch(s, cx, cy, r, pow, rnd, out, core = 0.55) {
+function punch(s, cx, cy, r, pow, rnd, out, core = 0.55, round = false) {
   const { w, h } = s, R = r + 2.2, x0 = Math.max(0, Math.floor(cx - R)), x1 = Math.min(w - 1, Math.ceil(cx + R)), y0 = Math.max(0, Math.floor(cy - R)), y1 = Math.min(h - 1, Math.ceil(cy + R));
   let any = false, plates = 0, inners = 0;
+  const proof = round && !!s.glass && !!s.glass.grade && GLASS_GRADES[s.glass.grade].takes.shot === 0;
   for (let y = y0; y <= y1 && !any; y++) for (let x = x0; x <= x1; x++) {
     const p = y * w + x;
     if ((s.plate[p] || s.inner[p] || s.frame[p]) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r + 0.5) {
@@ -3334,6 +3373,10 @@ function punch(s, cx, cy, r, pow, rnd, out, core = 0.55) {
     const p = y * w + x;
     if (!s.plate[p] && !s.inner[p] && !s.frame[p]) continue;
     const was = !s.plate[p] && !s.inner[p], d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy), rr = r + (rnd() - 0.5) * Math.min(1.8, r * 0.7);
+    if (proof && s.plate[p] && paneAt(s, p)) {
+      if (d <= rr && s.sc[p] < 1) s.sc[p]++;
+      continue;
+    }
     if (d <= rr) {
       let left = pow;
       if (s.plate[p]) {
@@ -3595,7 +3638,7 @@ var HITS = {
   bullet: { kind: "slug", hole: 4.6, punch: 8 },
   laser: { kind: "beam", cut: 6.3, cutPow: 8 },
   missile: { kind: "missile", warhead: 23, blastPow: 10 },
-  collision: { kind: "slug", hole: 8.4, punch: 9 },
+  collision: { kind: "slug", hole: 8.4, punch: 9, ram: true },
   thunk: { kind: "slug", hole: 3.3, punch: 8 },
   chip: { kind: "slug", hole: 2.3, punch: 8 },
   scrape: { kind: "slug", hole: 1.9, punch: 8 }
@@ -3608,7 +3651,8 @@ var DESTROYED_AT = 0.4;
 function strike(s, kind, x, y, w, rnd, out) {
   if (kind === "missile") return blast(s, x, y, w.warhead, w.blastPow || 5, rnd, out);
   if (kind === "beam") return punch(s, x, y, w.cut, w.cutPow || 3, rnd, out, 0.6);
-  return (s.plate[Math.floor(y) * s.w + Math.floor(x)] | 0) >= w.punch ? punch(s, x, y, w.hole, 2, rnd, out, 0) : punch(s, x, y, w.hole, w.punch, rnd, out, 1);
+  const round = !w.ram;
+  return (s.plate[Math.floor(y) * s.w + Math.floor(x)] | 0) >= w.punch ? punch(s, x, y, w.hole, 2, rnd, out, 0, round) : punch(s, x, y, w.hole, w.punch, rnd, out, 1, round);
 }
 function hitTurrets(s, x, y, r, dmg) {
   let n = 0;
@@ -5593,7 +5637,7 @@ var pane = (() => {
 function buildCapital(id = "kestrel", opt = {}) {
   const rec = CAPITALS[id], sp = CAPITAL_HULLS[id];
   if (!rec || !sp) throw new Error("ship-gen: no capital " + id);
-  const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tier = opt.tough || 0, rnd = mulberry2(seed);
+  const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tier = opt.tough || 0, rnd = mulberry2(seed), grade = gradeFor(opt.grade, id), thick = GLASS_GRADES[grade].plate;
   const [BX0, BX1] = sp.box.x, [BY0, BY1] = sp.box.y, w = Math.round(rec.len * PX_PER_M), Q = (w - 1) / (BX1 - BX0), h = Math.round((BY1 - BY0) * Q), n = w * h;
   const X = (v) => Math.round((v - BX0) * Q), Y = (v) => Math.round((BY1 - v) * Q), P = (x, y) => y * w + x;
   const fac = { name: rec.name.toLowerCase(), ...sp.style };
@@ -5802,7 +5846,7 @@ function buildCapital(id = "kestrel", opt = {}) {
       else {
         lights.add(id2);
         c = GLS3[clamp2(Math.floor((uy - 50.4) / 5.2 * 4), 0, 3)];
-        hp = 1;
+        hp = thick;
         lit = 4;
         panes++;
         if (uy < 51.9) {
@@ -6056,7 +6100,7 @@ function buildCapital(id = "kestrel", opt = {}) {
   paint(s, 0, 0, w, h);
   const mask = new Uint8Array(n);
   for (let p = 0; p < n; p++) if (tag[p] === T.POD && part[p]) mask[p] = s.flag[p] === 4 || s.flag[p] === 1 ? 2 : 1;
-  s.glass = { x0: X(-2), x1: X(20) - 1, sill: Y(50) - 1, panes, lights: lights.size, mask };
+  s.glass = { x0: X(-2), x1: X(20) - 1, sill: Y(50) - 1, panes, lights: lights.size, mask, grade };
   prepEnds(s, part);
   return s;
 }
@@ -6133,6 +6177,7 @@ export {
   entryOf,
   factionId,
   factionOf,
+  glassState,
   glowImage,
   hitTurrets,
   hullLeft,
@@ -6146,6 +6191,7 @@ export {
   mulberry2 as mulberry,
   paint,
   paintId,
+  paneStage,
   parseAddress,
   peel,
   placesOf,
