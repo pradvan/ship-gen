@@ -6,7 +6,7 @@ version you copy before you swap it in.
 ## 0.11.0 (2026-12-28)
 
 - **Every ship has a number of decks, and the shared list says it.** `UNIVERSE.SHIP_TYPES[id].decks` and
-  `UNIVERSE.COCKPITS[id].decks` (list version 19): one for the small ships, two from the freighter up, three for the
+  `UNIVERSE.COCKPITS[id].decks` (list version 20): one for the small ships, two from the freighter up, three for the
   frigate and the cruiser, which were drawn with two. A built ship carries them as `ship.decks`, and each room its `deck`.
 - **Layouts: `buildShip({ layout })`.** 0, the default, is the type's own plan. Any other whole number is another ship of
   the type: her modules change places along a deck and between decks, and what they put on her outside goes with them, her

@@ -182,7 +182,7 @@ function hzOf(s, part) {
 }
 
 // src/universe.mjs
-var VERSION = 19;
+var VERSION = 20;
 var FACTIONS = {
   settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
   corp: { name: "Corp", short: "CORP", colour: "#3d8fd4", emblem: "hexagon and chevrons", mark: "rank", motto: "EVERY SECTOR IS AN ASSET.", home: "Corp Home", family: "straight", glass: "raked", door: "blast" },
@@ -429,7 +429,7 @@ var WILDLIFE = {
 var WORLDS = {
   dust: { type: "desert", air: "dust", hour: 15, set: "dust", tech: 1, settlement: "settlement", wildlife: "sparse" },
   frost: { type: "ice", air: "snow", hour: 18.6, set: "frost", tech: 2, settlement: "village", wildlife: "barren" },
-  tide: { type: "water", air: "rain", hour: 11, set: "tide", tech: 2, settlement: "town", wildlife: "patchy" },
+  tide: { type: "water", air: "rain", hour: 11, set: "tide", tech: 2, settlement: "city", wildlife: "patchy" },
   cinder: { type: "volcanic", air: "embers", hour: 19.5, set: "cinder", tech: 2, settlement: "town", wildlife: "barren" },
   verdance: { type: "jungle", air: "spores", hour: 9, set: "verdance", tech: 2, settlement: "village", wildlife: "teeming" }
 };
@@ -567,19 +567,19 @@ var FIXTURES = {
   stall: { name: "Stall", opens: null, common: false }
 };
 var BUILDINGS = {
-  market: { name: "Market", fixtures: ["stall"], deck: null, open: false },
-  repair: { name: "Repair Shop", fixtures: [], deck: null, open: false },
+  market: { name: "Market", fixtures: ["stall"], deck: null, open: true },
+  repair: { name: "Repair Shop", fixtures: [], deck: null, open: true },
   cantina: { name: "Cantina", fixtures: ["trophies"], deck: "cantina", open: true },
-  clonelab: { name: "Clone Lab", fixtures: ["clonetank", "mirror"], deck: null, open: false },
+  clonelab: { name: "Clone Lab", fixtures: ["clonetank", "mirror"], deck: null, open: true },
   spaceport: { name: "Spaceport", fixtures: [], deck: "hangar", open: true },
-  arena: { name: "Arena", fixtures: [], deck: null, open: false },
-  bountyboard: { name: "Bounty Office", fixtures: ["board"], deck: null, open: false },
-  hairsalon: { name: "Hair Salon", fixtures: ["barberchair", "mirror"], deck: null, open: false },
-  accessories: { name: "Clothes Shop", fixtures: ["rack", "mirror"], deck: null, open: false },
-  casino: { name: "Casino", fixtures: [], deck: null, open: false },
-  droneparlour: { name: "Drone Parlour", fixtures: ["pod", "dronebay"], deck: null, open: false },
-  recruiting: { name: "Recruiting Office", fixtures: ["desk"], deck: null, open: false },
-  school: { name: "Training School", fixtures: ["trainer"], deck: null, open: false }
+  arena: { name: "Arena", fixtures: [], deck: null, open: true },
+  bountyboard: { name: "Bounty Office", fixtures: ["board"], deck: null, open: true },
+  hairsalon: { name: "Hair Salon", fixtures: ["barberchair", "mirror"], deck: null, open: true },
+  accessories: { name: "Clothes Shop", fixtures: ["rack", "mirror"], deck: null, open: true },
+  casino: { name: "Casino", fixtures: [], deck: null, open: true },
+  droneparlour: { name: "Drone Parlour", fixtures: ["pod", "dronebay"], deck: null, open: true },
+  recruiting: { name: "Recruiting Office", fixtures: ["desk"], deck: null, open: true },
+  school: { name: "Training School", fixtures: ["trainer"], deck: null, open: true }
 };
 var fixturesIn = (trade) => own(BUILDINGS, trade) ? [...BUILDINGS[trade].fixtures, ...Object.keys(FIXTURES).filter((f) => FIXTURES[f].common)] : [];
 var PARKED = { hangar: SHIP_IDS, shipbreakers: ["courier"] };
@@ -765,7 +765,7 @@ function buildDoors() {
     out.push({ kind, back: true, from: to, to: from, views: [far, near], game: VIEWS[near], seed, ...more, ...shut });
   };
   const flown = (place) => whereIs(place).find((p) => PLACES[p].kind !== "deck");
-  const open = Object.keys(BUILDINGS).filter((t) => BUILDINGS[t].open && BUILDINGS[t].deck);
+  const open = Object.keys(BUILDINGS).filter((t) => BUILDINGS[t].open);
   for (const w of Object.keys(WORLDS)) for (const t of SETTLEMENTS[WORLDS[w].settlement].trades) if (open.includes(t)) pair("enter", addressOf(w, t), addressOf(w, t), { deck: BUILDINGS[t].deck });
   for (const t of open) {
     const deck = BUILDINGS[t].deck;
@@ -788,7 +788,33 @@ function buildDoors() {
 }
 var DOORWAYS = /* @__PURE__ */ buildDoors();
 var PILOT_FIELDS = ["name", "face", "side", "record", "scrap"];
-var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS, VIEWS, DOOR_KINDS, BERTH_KINDS, EPOCH_MS, DAY_MS, DOORWAYS, PILOT_FIELDS };
+var TEMPERS = {
+  gruff: { first: ["New face. Don't make me remember it for the wrong reasons.", "You lost? Everyone here is either working or leaving.", "Hm. Off-worlder. Wipe your boots.", "State your business or buy something."], again: ["You again. Fine.", "Back, huh. Boots.", "Still flying that thing? Respect.", "What now."] },
+  chatty: { first: ["Well hello! Haven't seen YOU before. Come in, come in.", "A new face! You would not believe the week this place has had.", "Ooh, off-world boots. Sit down, tell me everything.", "Welcome welcome welcome. First visit? It shows. In a nice way."], again: ["You came BACK! I knew it. Sit, sit. So much has happened.", "There they are! I was just talking about you. Good things. Mostly.", "Back again! You want the news or the gossip first?", "My favorite off-worlder returns!"] },
+  shady: { first: ["Don't know you. That's not a problem. Yet.", "You buying, selling, or looking? Pick one before someone picks for you.", "New in town. Word travels. Make sure it's the right word.", "Easy. We get all kinds here. Most of them leave fine."], again: ["Back for more. Smart.", "You're becoming a regular. Regulars get... considerations.", "I remember you. I remember everyone. Relax, it was fine.", "Look who found their way back."] },
+  sunny: { first: ["Welcome, traveler! Beautiful day for it, whatever it is.", "First time here? You picked a good day. They're all good days.", "Come in out of the weather! Or into it. It does both.", "A new friend! That's what I call inventory."], again: ["Welcome back! The place missed you. I can tell.", "There you are! Safe skies treat you well?", "Back again. You must like us! We like you too.", "Good to see that hull in one piece again!"] },
+  weary: { first: ["Another ship, another stranger. What'll it be.", "You're new. Congratulations. It wears off.", "Welcome, I suppose. Mind the queue. There is no queue.", "If you're selling something, the answer is probably no."], again: ["Oh. You. Hello.", "Back again. The galaxy's small and getting smaller.", "You're back. Nothing's changed. It never does.", "The usual nothing, or something new?"] },
+  zealous: { first: ["The stars have sent us a traveler! They do that.", "Welcome, welcome. Every arrival is written somewhere. Yours too.", "A pilgrim! No? You will be. Everyone is, eventually.", "You arrive at a meaningful hour. All hours are meaningful."], again: ["The wanderer returns, as foretold! By me. Just now.", "Back to us! The stars keep their favorites circling.", "You return. The pattern holds. It always holds.", "Twice-come traveler! That means something. I will find out what."] }
+};
+var GOSSIP = ["They say the arena champion sleeps in their flight suit. Standing up.", "Someone taught the dock loader birds to whistle the news jingle. Nobody confesses.", "Third shift swears the vending machine gives free bars during eclipses.", "A hauler crew claims they saw a casino barge lose a bet with itself.", "The noodle cook and the clone tech are feuding about broth. Deeply.", "Somebody's grandmother out-drank a mining crew last cycle. Same grandmother as always.", "A kid on the docks trades rocks that hum. The rocks do not hum. Probably."];
+var KEEPERS = {
+  market: { title: "Shopkeeper", job: "trader", guests: [2, 4], rough: 10 },
+  repair: { title: "Mechanic", job: "miner", guests: [0, 2], rough: 10 },
+  cantina: { title: "Bartender", job: "trader", guests: [3, 7], rough: 40 },
+  clonelab: { title: "Technician", job: "pilot", guests: [0, 2], rough: 0 },
+  spaceport: { title: "Dockmaster", job: "pilot", guests: [2, 5], rough: 0 },
+  arena: { title: "Promoter", job: "bounty_hunter", guests: [3, 6], rough: 50 },
+  bountyboard: { title: "Clerk", job: "bounty_hunter", guests: [1, 3], rough: 30 },
+  hairsalon: { title: "Stylist", job: "trader", guests: [1, 2], rough: 0 },
+  accessories: { title: "Outfitter", job: "trader", guests: [1, 2], rough: 0 },
+  casino: { title: "Pit Boss", job: "trader", guests: [3, 7], rough: 40 },
+  droneparlour: { title: "Attendant", job: "trader", guests: [1, 4], rough: 10 },
+  recruiting: { title: "Recruiter", job: "pilot", guests: [1, 3], rough: 0 },
+  school: { title: "Instructor", job: "pilot", guests: [1, 4], rough: 0 }
+};
+var FIRST = "Vera Moss Adelia Bix Corin Dree Elba Fenn Gusta Harlan Ilsa Juno Kess Lomo Mirren Nook Ottla Pell Quill Rasa Soren Tibb Ursa Vint Wren Yara Zeph".split(" ");
+var LAST = "Ashdown Bellows Cardamon Dyer Ecker Farrow Grieves Hollis Ipsum Jasker Krill Loam Marrow Nettle Oduya Pemberton Quist Rooke Sallow Tarn Umber Vetch Wickers Yale Zonn".split(" ");
+var UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, KEEPERS, TEMPERS, GOSSIP, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS, VIEWS, DOOR_KINDS, BERTH_KINDS, EPOCH_MS, DAY_MS, DOORWAYS, PILOT_FIELDS };
 
 // src/cuts.js
 var SILL = 0.8;
