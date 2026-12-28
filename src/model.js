@@ -9,6 +9,7 @@ import { BIG_ROOMS } from "./universe.mjs";
  * size.beam and levels[].outline are her plan from above: how wide she is, and for every OUTLINE_STEP metres from her stern half
  * her width at that deck (0 where the deck has run out of hull). layout: which plan of her type. bridge: the room her
  * pilot sits in, and from where to where along her its glass runs, with how many panes.
+ * hatch: where her door is along her and on which deck (roof: it is in her back). guns: each with the room that feeds it.
  * links (rooms side by side on a deck), lifts (one where two decks meet, if she has more than one deck: a ship with
  * decks and no lift gets one), fixtures [] }.
  */
@@ -29,8 +30,11 @@ export function modelOf(s, address) {
     const up = rooms.filter((r) => r.y0 === tops[0]).sort((a, b) => a.x0 - b.x0), mid = up[up.length >> 1];
     lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix(Math.max(0, mid.x0 - s.bell) / m) });
   }
+  const at = (x) => fix((x - s.bell) / m);
   const seat = rooms.filter((r) => r.type === "bridge").pop(), bridge = seat && s.glass && s.glass.lights ? { room: "room-" + seat.id, x: fix(Math.max(0, s.glass.x0 - s.bell) / m), w: fix((s.glass.x1 - s.glass.x0 + 1) / m), panes: s.glass.lights } : null;
-  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...(address ? { address } : null), layout: s.layout || 0, size: { w: fix(s.len), h: fix(s.h / m), beam: fix((s.beam || 0) / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1), ...(s.decks && s.hz && s.hull ? { tall: fix((s.decks[i].y1 - s.decks[i].y0 + 1) / m), outline: outline(s.decks[i]) } : null) })), rooms: out, links, lifts, fixtures: [], ...(bridge ? { bridge } : null) };
+  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...(address ? { address } : null), layout: s.layout || 0, size: { w: fix(s.len), h: fix(s.h / m), beam: fix((s.beam || 0) / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1), ...(s.decks && s.hz && s.hull ? { tall: fix((s.decks[i].y1 - s.decks[i].y0 + 1) / m), outline: outline(s.decks[i]) } : null) })), rooms: out, links, lifts, fixtures: [], ...(bridge ? { bridge } : null),
+    ...(s.hatch && s.decks ? { hatch: { x: at(s.hatch.x + s.hatch.w / 2), level: s.hatch.side ? s.decks.findIndex((d) => s.hatch.y + s.hatch.h / 2 <= d.y1) : 0, roof: !s.hatch.side } } : null),
+    guns: s.turrets.map((g) => ({ kind: g.kind, side: g.side, x: at(g.x), room: "room-" + g.room })) };
 }
 /**
  * A capital ship's model (buildCapital): her levels, rooms, lifts, fixtures and mounts are the shared list's own, by

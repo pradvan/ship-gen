@@ -44,6 +44,11 @@ test("layout \"seed\": an address is one ship, the same one every time, and two 
   assert.equal(a.layout, layoutFrom(seedOf("ochre/dust/ship") & 0x7fffffff)); assert.notEqual(a.layout, 0); assert.deepEqual(at("ochre/dust/ship").rows, a.rows); assert.notDeepEqual(a.rows, b.rows);
 });
 
+test("her hatch and her guns are in her model: the hatch on a real deck, a gun over the room that feeds it", () => {
+  for (const id of SHIP_IDS) { const m = modelOf(buildShip({ ...optOf(id), seed: 3 })); assert.ok(m.hatch && m.hatch.level >= 0 && m.hatch.level < m.levels.length && m.hatch.x > 0 && m.hatch.x < m.size.w, id);
+    for (const g of m.guns) { const r = m.rooms.find((q) => q.id === g.room); assert.equal(r.kind, "weapons", id); assert.ok(g.x >= r.x - 0.2 && g.x <= r.x + r.w + 0.2, `${id} ${g.kind}`); } }
+});
+
 test("modulesOf: shares of her length, stern to nose, no gap", () => {
   for (const id of SHIP_IDS) for (let d = 0; d < decksOf(id); d++) { const row = modulesOf(typeOf(id).rows).filter((m) => m.deck === d); assert.equal(row[0].t0, 0); assert.ok(Math.abs(row.at(-1).t1 - 1) < 1e-3); for (let i = 1; i < row.length; i++) assert.equal(row[i].t0, row[i - 1].t1); }
 });

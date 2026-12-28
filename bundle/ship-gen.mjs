@@ -5383,9 +5383,9 @@ var OUTLINE_STEP = 0.5;
 function modelOf(s, address) {
   if (s.capital) return capitalModel(s, address);
   const outline = (D) => Array.from({ length: Math.round(s.len / OUTLINE_STEP) + 1 }, (_, i) => {
-    const at = s.bell + i * OUTLINE_STEP * m;
+    const at2 = s.bell + i * OUTLINE_STEP * m;
     let half = 0;
-    for (let x = Math.max(s.bell, Math.floor(at - 1)); x <= Math.min(s.w - 1, Math.floor(at + 1)); x++) for (let y = D.y0; y <= D.y1; y++) if (s.hull[y * s.w + x]) half = Math.max(half, s.hz[y * s.w + x]);
+    for (let x = Math.max(s.bell, Math.floor(at2 - 1)); x <= Math.min(s.w - 1, Math.floor(at2 + 1)); x++) for (let y = D.y0; y <= D.y1; y++) if (s.hull[y * s.w + x]) half = Math.max(half, s.hz[y * s.w + x]);
     return fix2(half / m);
   });
   const m = (s.w - s.bell) / s.len, rooms = s.rooms.filter(Boolean), tops = [...new Set(rooms.map((r) => r.y0))].sort((a, b) => a - b);
@@ -5407,8 +5407,25 @@ function modelOf(s, address) {
     const up = rooms.filter((r) => r.y0 === tops[0]).sort((a, b) => a.x0 - b.x0), mid = up[up.length >> 1];
     lifts.push({ id: "lift-1", levels: tops.map((_, i) => i), x: fix2(Math.max(0, mid.x0 - s.bell) / m) });
   }
+  const at = (x) => fix2((x - s.bell) / m);
   const seat = rooms.filter((r) => r.type === "bridge").pop(), bridge = seat && s.glass && s.glass.lights ? { room: "room-" + seat.id, x: fix2(Math.max(0, s.glass.x0 - s.bell) / m), w: fix2((s.glass.x1 - s.glass.x0 + 1) / m), panes: s.glass.lights } : null;
-  return { kind: "ship", id: s.typeId || s.name, name: s.name, seed: s.seed >>> 0, ...address ? { address } : null, layout: s.layout || 0, size: { w: fix2(s.len), h: fix2(s.h / m), beam: fix2((s.beam || 0) / m) }, levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1), ...s.decks && s.hz && s.hull ? { tall: fix2((s.decks[i].y1 - s.decks[i].y0 + 1) / m), outline: outline(s.decks[i]) } : null })), rooms: out, links, lifts, fixtures: [], ...bridge ? { bridge } : null };
+  return {
+    kind: "ship",
+    id: s.typeId || s.name,
+    name: s.name,
+    seed: s.seed >>> 0,
+    ...address ? { address } : null,
+    layout: s.layout || 0,
+    size: { w: fix2(s.len), h: fix2(s.h / m), beam: fix2((s.beam || 0) / m) },
+    levels: tops.map((_, i) => ({ id: i, name: "Deck " + (i + 1), ...s.decks && s.hz && s.hull ? { tall: fix2((s.decks[i].y1 - s.decks[i].y0 + 1) / m), outline: outline(s.decks[i]) } : null })),
+    rooms: out,
+    links,
+    lifts,
+    fixtures: [],
+    ...bridge ? { bridge } : null,
+    ...s.hatch && s.decks ? { hatch: { x: at(s.hatch.x + s.hatch.w / 2), level: s.hatch.side ? s.decks.findIndex((d) => s.hatch.y + s.hatch.h / 2 <= d.y1) : 0, roof: !s.hatch.side } } : null,
+    guns: s.turrets.map((g) => ({ kind: g.kind, side: g.side, x: at(g.x), room: "room-" + g.room }))
+  };
 }
 function capitalModel(s, address) {
   const m = s.w / s.len, fix2 = (v) => Math.round(v * 100) / 100, rooms = s.rooms.filter((r) => r && r.kind && !r.lift), top = {};
