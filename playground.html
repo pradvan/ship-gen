@@ -106,7 +106,7 @@
 <aside id="hangar">
   <div class="brand"><b>ship<i>-</i>gen lab</b><p>Pick a ship, shoot her apart, turn her.</p></div>
   <div class="roll">
-    <button class="primary" id="roll" title="A new ship: her type, her side, her armour and her seed (N)">Roll a ship</button>
+    <button class="primary" id="roll" title="A new ship: her type, her side, her armour, her deck plan and her seed (N)">Roll a ship</button>
     <input type="number" id="seed" value="3" min="1" title="The seed: the same number builds the same ship. Change it for the same ship from another seed" aria-label="Seed">
   </div>
   <div id="cards" class="scroll"></div>
@@ -135,7 +135,7 @@
       <label class="rng" title="Her heading: 90 is side on, 0 bow on, 180 stern on">Turn <input type="range" id="angle" min="-180" max="180" step="15" value="90" aria-label="Heading"><span id="adeg">90</span></label>
       <button class="primary" id="repair" title="Build her again, whole (R)">Repair</button>
     </div>
-    <div class="hint"><span id="hint"></span><span class="keys"> &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> weapon <kbd>M</kbd> mark <kbd>X</kbd> inside <kbd>R</kbd> repair <kbd>N</kbd> new ship <kbd>B</kbd> breach</span><br><span id="last">&nbsp;</span></div>
+    <div class="hint"><span id="hint"></span><span class="keys"> &nbsp; <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> weapon <kbd>M</kbd> mark <kbd>X</kbd> inside <kbd>R</kbd> repair <kbd>N</kbd> new ship <kbd>P</kbd> deck plan <kbd>B</kbd> breach</span><br><span id="last">&nbsp;</span></div>
   </div>
 </main>
 
@@ -161,6 +161,9 @@
   <div class="pane scroll" data-pane="build" hidden>
     <section><h3>Who flies her</h3><p class="help" id="fachelp">A side decides her lines (rounded or straight), her door and her paint. Her cockpit glass is her type's.</p><div class="chips" id="factions"></div></section>
     <section><h3>Livery</h3><div class="chips" id="liveries"></div></section>
+    <section><h3>Deck plan</h3><p class="help">0 is her type's own plan. Any other number moves her rooms about, and her guns, mast, deckhouse and windows with them. Take her plates off to see it.</p>
+      <div class="acts"><input type="number" id="layout" value="0" min="0" aria-label="Deck plan" title="The number of her plan: the same number lays her out the same way"><button class="primary" id="replan" title="Lay her out another way (P)">Another plan</button><button id="ownplan" title="Her type's own plan">Her own</button></div></section>
+    <section><h3>Glass</h3><p class="help" id="gradeis"></p><div class="chips" id="grades"></div></section>
     <section><h3>Fittings</h3><div class="acts"><button class="tog" id="gear" title="Landing legs, for a ship standing on a floor">Landing gear</button><button class="tog" id="dither" title="Stipple the shading (off: flat steps)">Dither</button></div></section>
     <section><h3>Armour</h3><p class="help">Extra hit points on her plating, 0 to 2.</p><span class="seg" id="tough"><button data-v="0">Stock</button><button data-v="1">+1</button><button data-v="2">+2</button></span></section>
   </div>
@@ -180,7 +183,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
 
 // ---------- what is on the stage: all of it lives in the address, so a link opens the same ship ----------
-const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0, view: "side", wear: 0, night: false };
+const st = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0, view: "side", wear: 0, night: false, layout: 0, grade: "" };
 { const h = new URLSearchParams(location.hash.slice(1)); for (const k of Object.keys(st)) if (h.has(k)) { const v = h.get(k); st[k] = typeof st[k] === "number" ? +v || 0 : typeof st[k] === "boolean" ? v === "1" : v; } }
 const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: "Ship types", name: G.TYPES[id].name, len: G.TYPES[id].len, role: G.ROLES[G.TYPES[id].role], opt: { type: id } })),
   ...Object.entries(G.COCKPITS).map(([id, c]) => ({ key: "cockpit:" + id, group: "Cockpit ships", name: c.name, len: c.len, role: cap(c.type), opt: { cockpit: id } })),
@@ -188,10 +191,10 @@ const SHIPS = [...Object.keys(G.TYPES).map((id) => ({ key: "type:" + id, group: 
   ...Object.keys(G.GROUND).flatMap((id) => [1, 2].map((tech) => ({ key: "vehicle:" + id + ":" + tech, group: "On the ground", name: G.VEHICLES[id].name, len: G.VEHICLES[id].len, role: tech === 1 ? "On wheels" : "Hover pads", vehicle: id, opt: { tech } }))),
   ...Object.entries(G.CAPITALS).map(([id, c]) => ({ key: "capital:" + id, group: "And a carrier", name: c.name, len: c.len, role: c.type, capital: id, opt: {} }))];
 const buildOf = (q, o) => q.capital ? G.buildCapital(q.capital, o) : q.vehicle ? G.buildVehicle(q.vehicle, o) : G.buildShip(o);
-if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette"; if (!G.VEHICLE_VIEWS.includes(st.view)) st.view = "side"; st.wear = Math.max(0, Math.min(2, st.wear | 0));
-const shipOf = () => SHIPS.find((q) => q.key === st.ship), isType = () => st.ship.startsWith("type:");
-const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; if (shipOf().vehicle) { if (st.view !== "side") o.view = st.view; if (st.wear) o.wear = st.wear; } return o; };
-const saveHash = () => { const d = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0, view: "side", wear: 0, night: false }, p = new URLSearchParams(); for (const k of Object.keys(st)) if (st[k] !== d[k]) p.set(k, typeof st[k] === "boolean" ? "1" : st[k]); history.replaceState(null, "", p.toString() ? "#" + p : location.pathname + location.search); };
+if (!SHIPS.some((q) => q.key === st.ship)) st.ship = "type:corvette"; if (!G.VEHICLE_VIEWS.includes(st.view)) st.view = "side"; st.wear = Math.max(0, Math.min(2, st.wear | 0)); st.layout = Math.max(0, st.layout | 0); if (!Object.hasOwn(G.UNIVERSE.GLASS_GRADES, st.grade)) st.grade = "";
+const shipOf = () => SHIPS.find((q) => q.key === st.ship), isType = () => st.ship.startsWith("type:"), aShip = () => !shipOf().vehicle && !shipOf().capital; // a ship has a deck plan and a grade of glass to choose
+const optOf = () => { const o = { ...shipOf().opt, seed: st.seed || 1 }; if (isType() && st.livery) o.livery = st.livery; else if (isType() && st.faction) o.faction = st.faction; if (st.scale !== 1) o.scale = st.scale; if (st.tough) o.tough = st.tough; if (st.gear) o.gear = true; if (st.dither) o.dither = true; if (aShip() && st.layout) o.layout = st.layout; if (aShip() && st.grade) o.grade = st.grade; if (shipOf().vehicle) { if (st.view !== "side") o.view = st.view; if (st.wear) o.wear = st.wear; } return o; };
+const saveHash = () => { const d = { ship: "type:corvette", faction: "", livery: "", seed: 3, scale: 1, tough: 0, gear: false, dither: false, weapon: "gun", mark: 0, hit: "", peel: 0, view: "side", wear: 0, night: false, layout: 0, grade: "" }, p = new URLSearchParams(); for (const k of Object.keys(st)) if (st[k] !== d[k]) p.set(k, typeof st[k] === "boolean" ? "1" : st[k]); history.replaceState(null, "", p.toString() ? "#" + p : location.pathname + location.search); };
 
 // The game's own clock: 60 steps a second. A gun fires every 14, a missile every 42, the beam lands every other step along the
 // line it was dragged; her glow cools every 3 steps and her rooms are run every 6 (a tenth of a second).
@@ -202,12 +205,20 @@ const roundOf = () => (st.hit ? G.HITS[st.hit] : G.ROUNDS[st.weapon][st.mark]);
 const side = () => +$("angle").value === 90;
 const flat = () => !!shipOf().vehicle && st.view !== "side"; // a view from above or from an end: it is not turned
 
+const GLASS_SAYS = { plain: "a slug or two goes through it", laminated: "a little stronger than plain", armoured: "it takes several slugs on one spot", bulletproof: "no slug gets through, it leaves a scar: use a beam or a missile" };
+/** The deck plan and the glass in the Build tab, as she is now. */
+function planAndGlass() {
+  const ok = aShip(); $("layout").value = ok ? st.layout : 0; for (const id of ["layout", "replan", "ownplan"]) $(id).disabled = !ok;
+  for (const c of $("grades").children) { c.classList.toggle("on", c.dataset.v === (ok ? st.grade : "")); c.disabled = !ok; }
+  const grade = s.glass && s.glass.grade; $("gradeis").textContent = grade ? "Hers is " + grade + ": " + GLASS_SAYS[grade] + "." : "She has no graded glass.";
+}
+
 function build() {
   if (flat()) { $("angle").value = 90; $("adeg").textContent = "90"; } $("angle").disabled = flat();
   s = buildOf(shipOf(), optOf()); if (st.peel) G.peel(s, st.peel); rnd = G.mulberry(7 + (st.seed || 1)); nextShot = 0; cut = null; salvo = []; n = 0;
   const k = s.scale; W = s.w + PADX * 2 * k; H = s.h + (PADT + PADB) * k; scene.width = W; scene.height = H; fx.clear(); fx.view(W, H, PADX * k, PADT * k);
   cam.x = cam.y = -1; mapPic = null; turned = null;
-  saveHash(); head(); blowChips(); status(); panes(); code(); traffic(); $("last").innerHTML = "&nbsp;";
+  saveHash(); head(); planAndGlass(); blowChips(); status(); panes(); code(); traffic(); $("last").innerHTML = "&nbsp;";
 }
 // ---------- traffic: every ground vehicle of this seed and drive, in every view, at every wear ----------
 const TZ = 2, TGAP = 6; let lot = null;
@@ -347,7 +358,7 @@ const soft = (o) => { Object.assign(st, o); saveHash(); head(); }; // a weapon: 
 // A roll is a new ship altogether: which ship, who flies her (now and then in police paint), her armour and her seed.
 // How she is shown (scale, dither, landing gear) and the weapon in hand are left as they were.
 $("roll").onclick = () => { const any = (a) => a[(Math.random() * a.length) | 0], q = any(SHIPS), type = q.key.startsWith("type:"), police = type && Math.random() < 0.08;
-  pick({ ship: q.key, faction: type && !police ? any(["", ...Object.keys(G.FACTIONS)]) : "", livery: police ? any(Object.keys(G.LIVERIES)) : "", tough: any([0, 0, 0, 1, 2]), seed: 1 + ((Math.random() * 9998) | 0) });
+  pick({ ship: q.key, faction: type && !police ? any(["", ...Object.keys(G.FACTIONS)]) : "", livery: police ? any(Object.keys(G.LIVERIES)) : "", tough: any([0, 0, 0, 1, 2]), layout: Math.random() < 0.5 ? 0 : 1 + ((Math.random() * 9998) | 0), grade: "", seed: 1 + ((Math.random() * 9998) | 0) });
   const c = document.querySelector(".cardx.on"); if (c) c.scrollIntoView({ block: "nearest" }); };
 $("seed").onchange = () => pick({ seed: Math.max(1, +$("seed").value | 0) });
 $("repair").onclick = $("repair2").onclick = build;
@@ -366,6 +377,11 @@ $("tabs").onclick = (e) => { const v = e.target.dataset.v; if (!v) return; for (
 $("blow").onclick = (e) => { if (e.target.dataset.v) shootOut(s.rooms[+e.target.dataset.v]); };
 $("fire").onclick = lightFire; $("putout").onclick = () => { for (const r of s.rooms) if (r) r.fire = 0; };
 $("breach").onclick = breachNow; $("salvo").onclick = fireSalvo;
+// her deck plan and her glass
+const GRADES = G.UNIVERSE.GLASS_GRADES, replan = () => aShip() && pick({ layout: 1 + ((st.layout + ((Math.random() * 9997) | 0)) % 9998) });
+$("layout").onchange = () => pick({ layout: Math.max(0, +$("layout").value | 0) }); $("replan").onclick = replan; $("ownplan").onclick = () => pick({ layout: 0 });
+for (const [id, q] of [["", { name: "Her own" }], ...Object.entries(GRADES)]) { const c = el("button", "chip", q.name); c.dataset.v = id; $("grades").append(c); }
+$("grades").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ grade: c.dataset.v }); };
 $("copycode").onclick = () => copy($("code").textContent, "Code copied."); $("copylink").onclick = () => copy(location.href, "Link copied.");
 $("png1").onclick = () => png(1); $("png4").onclick = () => png(4);
 for (const [id, w] of Object.entries(G.HITS)) { const c = el("button", "chip", id); c.dataset.v = id; c.title = w.kind === "missile" ? "A warhead " + w.warhead + " px across" : w.kind === "beam" ? "A cut " + w.cut + " px wide" : "A hole " + w.hole + " px, punch " + w.punch; $("hits").append(c); }
@@ -376,7 +392,7 @@ $("hits").onclick = (e) => e.target.dataset.v && soft({ hit: st.hit === e.target
 $("factions").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ faction: c.dataset.v, livery: "" }); };
 $("liveries").onclick = (e) => { const c = e.target.closest(".chip"); if (c && !c.disabled) pick({ livery: c.dataset.v }); };
 addEventListener("keydown", (e) => { if (e.target.matches("input, select, textarea") || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
-  if (k === "1" || k === "2" || k === "3") soft({ weapon: ["gun", "beam", "missile"][+k - 1], hit: "" }); else if (k === "m") soft({ mark: (st.mark + 1) % 3, hit: "" }); else if (k === "r") build(); else if (k === "n") $("roll").click(); else if (k === "b") breachNow(); else if (k === "f") lightFire(); else if (k === "x") { const v = (st.peel + 1) % 3; G.peel(s, v); mapPic = null; soft({ peel: v }); }
+  if (k === "1" || k === "2" || k === "3") soft({ weapon: ["gun", "beam", "missile"][+k - 1], hit: "" }); else if (k === "m") soft({ mark: (st.mark + 1) % 3, hit: "" }); else if (k === "r") build(); else if (k === "n") $("roll").click(); else if (k === "p") replan(); else if (k === "b") breachNow(); else if (k === "f") lightFire(); else if (k === "x") { const v = (st.peel + 1) % 3; G.peel(s, v); mapPic = null; soft({ peel: v }); }
   else if (k.startsWith("arrow") && cam.on) { const d = (e.shiftKey ? 240 : 60) / Z; pan(k === "arrowleft" ? -d : k === "arrowright" ? d : 0, k === "arrowup" ? -d : k === "arrowdown" ? d : 0); } else return; e.preventDefault(); });
 
 // ---------- the hangar: a picture of every ship, drawn a few at a time so the page opens at once ----------

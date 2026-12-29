@@ -57,3 +57,9 @@ test("her glass is cockpit-gen's own windows: the fingerprint of the cuts is the
   const { createHash } = await import("node:crypto"), K = await import("../src/cuts.js");
   assert.equal(createHash("sha1").update(JSON.stringify([K.CUTS, K.COCKPIT_CUTS])).digest("hex").slice(0, 16), "36bccf6a12d069c4", "copy src/cuts.js from cockpit-gen, and change this in both");
 });
+
+test("the lab has the deck plan and the grade of glass as controls, and both go into the call it writes out", async () => {
+  const fs = await import("node:fs"), html = fs.readFileSync(new URL("../playground.html", import.meta.url), "utf8");
+  for (const id of ["layout", "replan", "ownplan", "grades", "gradeis"]) assert.ok(html.includes('id="' + id + '"'), "the lab has #" + id);
+  assert.match(html, /o\.layout = st\.layout/); assert.match(html, /o\.grade = st\.grade/);
+});

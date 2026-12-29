@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { createCanvas, ImageData } from "canvas";
-import { buildShip, buildCapital, buildVehicle, glowImage, small, GROUND, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, tickRooms, paint, project, peel, mulberry } from "../src/index.js";
+import { buildShip, buildCapital, buildVehicle, glowImage, small, GROUND, TYPES, FACTIONS, HULLS, punch, blast, shed, cool, tickRooms, paint, project, peel, mulberry, land, ROUNDS } from "../src/index.js";
 import { gif } from "./gif.mjs";
 
 const W = 640, H = 360, BG = "#070a12";
@@ -82,6 +82,21 @@ const SCENES = {
   /** Seed after seed with her plating off: the same ship, furnished another way each time. */
   seeds(seconds = 6, type = "corvette") { const ships = [3, 8, 11, 14, 21, 27].map((seed) => peel(buildShip({ type, seed, scale: 2 }), 1)), each = seconds * 60 / ships.length;
     return { frames: seconds * 60, frame(i) { const [cv, g] = stage(i), s = ships[Math.min(ships.length - 1, Math.floor(i / each))]; put(g, s, fit(s, 620, 340)); return cv; } }; },
+  /** One type, six plans: her modules change places, her guns, deckhouse and mast go with them; then the plating slides off and shows why. */
+  plans(seconds = 8, type = "frigate") { const ships = [0, 1, 2, 3, 5, 7].map((layout) => buildShip({ type, seed: 3, layout })), n = seconds * 60;
+    return { frames: n, frame(i) { const [cv, g] = stage(i);
+      ships.forEach((s, k) => { const a = Math.min(1, Math.max(0, (i - n * 0.3 - k * 8) / (n * 0.2))), xa = Math.floor(s.w * (1 - a));
+        if (a > 0) for (let y = 0; y < s.h; y++) for (let x = xa; x < s.w; x++) s.plate[y * s.w + x] = 0;
+        if (a > 0 || i === 0) paint(s, 0, 0, s.w, s.h); put(g, s, 1, 165 + (k % 2) * 310, 65 + ((k / 2) | 0) * 116); }); return cv; } }; },
+  /** Her cockpit glass from outside in each grade, the same slugs into all four: plain goes in a few, bulletproof is only scarred. */
+  grades(seconds = 7, type = "gunship") { const ids = ["plain", "laminated", "armoured", "bulletproof"], Z = 3, CW = 318, CH = 178, n = seconds * 60, rs = ids.map(() => mulberry(7)), ships = ids.map((grade) => buildShip({ type, seed: 3, scale: 2, grade }));
+    return { frames: n, frame(i) { const [cv, g] = stage(i);
+      ships.forEach((s, k) => { const X = (k % 2) * 322, Y = (k >> 1) * 182, gl = s.glass, ys = Math.round(gl.y0 ?? s.h * 0.3), ox = Math.round(gl.x1 + 14 - CW / Z), oy = Math.max(0, Math.min(s.h - Math.ceil(CH / Z), Math.round(s.h / 2 - CH / Z / 2)));
+        if (i > 40 && i < n - 60 && i % 14 === 0) { const l = []; for (let p = 0; p < gl.mask.length; p++) if (gl.mask[p] === 2) l.push(p); const p = l[(rs[k]() * l.length) | 0]; land(s, ROUNDS.gun[0], p % s.w, (p / s.w) | 0, rs[k]); shed(s); }
+        if (i % 6 === 0) cool(s); paint(s, 0, 0, s.w, s.h);
+        g.save(); g.beginPath(); g.rect(X, Y, CW, CH); g.clip(); g.drawImage(pic(s), X - ox * Z, Y - oy * Z, s.w * Z, s.h * Z); g.restore();
+        g.font = "bold 12px Consolas, monospace"; const t = ids[k].toUpperCase(); g.fillStyle = "#080a10"; g.fillRect(X + 6, Y + CH - 24, g.measureText(t).width + 14, 18); g.fillStyle = "#ffb030"; g.fillRect(X + 6, Y + CH - 24, 2, 18); g.fillStyle = "#ffffff"; g.fillText(t, X + 13, Y + CH - 11); });
+      g.fillStyle = "#1c2433"; g.fillRect(318, 0, 4, H); g.fillRect(0, 178, W, 4); return cv; } }; },
   /** The carrier: all of her at a quarter of her size, whole and then with her plating off, then a pass along her decks at true size, stern to bow. */
   carrier(seconds = 14) { const s = buildCapital("kestrel", { seed: 3 }), whole = pic(small(s, 4)); peel(s, 1); const off = pic(small(s, 4)), big = pic(s), n = seconds * 60, a = Math.round(n * 0.18), b = Math.round(n * 0.32);
     const y = -(s.h - H + 8), x0 = 60, x1 = s.w - W - 380; // her keel just over the foot of the stage: the supply, hangar and crew decks
@@ -124,7 +139,7 @@ const CUTS = {
   "ship-gen-main": [["inside", 5], ["shot", 5], ["carrier", 11], ["traffic", 5], ["yard", 5], ["turn", 4], ["apart", 5]],
   "ship-gen-shot": [["shot", 5]], "ship-gen-apart": [["apart", 5]], "ship-gen-turn": [["turn", 5]],
   "ship-gen-inside": [["inside", 6], ["rooms", 8], ["frame", 4]], "ship-gen-rooms": [["rooms", 8]], "ship-gen-peel": [["inside", 6]], "ship-gen-seeds": [["seeds", 6]], "ship-gen-carrier": [["carrier", 14]], "ship-gen-traffic": [["traffic", 7]],
-  "ship-gen-yard": [["yard", 5]], "ship-gen-factions": [["factions", 4]], "ship-gen-hulls": [["hulls", 5]], "ship-gen-frame": [["frame", 4]],
+  "ship-gen-plans": [["plans", 8]], "ship-gen-grades": [["grades", 7]], "ship-gen-yard": [["yard", 5]], "ship-gen-factions": [["factions", 4]], "ship-gen-hulls": [["hulls", 5]], "ship-gen-frame": [["frame", 4]],
 };
 
 if (process.argv[2] === "video") { const dir = process.argv[3]; if (!dir) throw new Error("usage: node scripts/film.mjs video <dir>"); fs.mkdirSync(dir, { recursive: true });

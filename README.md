@@ -31,11 +31,19 @@ One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/c
 
 ![One corvette whole, then with her plating off at three seeds: the same rooms, furnished another way each time](docs/inside.png)
 
+**A deck plan of her own.** One number moves her rooms about, and what stands on the hull above them moves too: her guns, her mast, her deckhouse and her windows. Two frigates are not the same ship in other paint.
+
+![Six frigates of one type, then the same six with their plating off: six deck plans](docs/plans.gif)
+
 **Damage, pixel by pixel.** A round wears the plating off, then breaks the room behind it, then chews the frame. Rooms lose their air and burn, and anything cut loose breaks away as a piece of its own.
 
 ![A frigate taken apart by heavy fire from both sides](docs/apart.gif)
 
 ![Every type, holed](docs/damage.png)
+
+**Glass from plain to bulletproof.** Her cockpit glass is as strong from outside as it is from the pilot's seat. The same slugs that break up plain and laminated glass only scar bulletproof.
+
+![A gunship's nose in plain, laminated, armoured and bulletproof glass under the same slugs](docs/grades.gif)
 
 **Ground vehicles.** A buggy, a ground car and a van, on wheels or on hover pads, beside the four that fly.
 
@@ -81,6 +89,7 @@ Open `playground.html` straight from disk, nothing to install. It is the lab: ev
 
 - **Shoot her.** Pick a weapon, click her to fire, hold to keep firing, drag the beam to cut. Rooms blow, guns die, fires burn, air jets out, the reactor breaches, pieces tumble away.
 - **Look inside.** Show over the stage takes her plating off, then her rooms, down to the frame.
+- **Lay her out another way.** The Build tab gives her another deck plan at a press (or press P), and another grade of glass.
 - **Turn her** with the slider, holes and all.
 - **Walk the carrier.** A ship longer than the stage is seen through a camera: the wheel, the arrow keys or a click on her map move it along her.
 - **Line up the traffic.** With a ground vehicle on the stage, a strip under it shows all three in every view and wear, and Night shows what the glow layer lights.
