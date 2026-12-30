@@ -15,7 +15,7 @@ import { buildShip } from "./ship-gen.mjs";
 const ship = buildShip({ type: "corvette", faction: "pirates", seed: 7 }); // ship.img is her picture: ship.w x ship.h, RGBA
 ```
 
-One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/cockpit-gen) draws the cockpits these ships are flown from and [avatar-gen](https://github.com/pradvan/avatar-gen) the people who fly them. All of them are on [radvangames.com/tools](https://radvangames.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme).
+One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/cockpit-gen) draws the cockpits these ships are flown from and [avatar-gen](https://github.com/pradvan/avatar-gen) the people who fly them. All of them are on [radvangames.com/tools](https://radvangames.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme). Or [play the games made with it](#games-made-with-ship-gen).
 
 ## What it draws
 
@@ -288,6 +288,18 @@ Nothing here is a sprite sheet. Every hull shape, palette and rule is hand-craft
 - `src/universe.mjs` is a copy of the shared list and is not edited here.
 
 Every picture on this page is drawn by the code from those hand-made rules: `npm run showcase` draws them again, and `node scripts/film.mjs video <dir>` renders the same scenes as videos.
+
+## Games made with ship-gen
+
+These are my own games, and every one runs on this kit. Play one to see what it does in a real game.
+
+| Game | What ship-gen does in it | Play |
+|---|---|---|
+| **[MultiPirates](https://multipirates.com/canopy-down?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme)** | The ships you meet and shoot apart, and the carrier | Free, in the browser |
+| **[Deckfire](https://multipirates.com/deckfire/about?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme)** | The ships whose decks you fight on | Free, in the browser |
+| **[Long Haul](https://multipirates.com/long-haul?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme)** | The ships you meet out there, turned into solid hulls | Coming |
+
+More games of mine: [Scrapship](https://multipirates.com/scrapship?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) (a multiplayer space battle), [Tidewar](https://multipirates.com/tidewar/about?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) (a multiplayer strategy game: take the map), [Hardstep](https://radvangames.com/hardstep?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) (a mech arena), [Crush Depth: Unknown](https://radvangames.com/crush-depth?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) (a WW2 submarine career from inside the boat) and [Landfall](https://multipirates.com/landfall?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme) (a strategy game of squads and islands, coming). All of them are on [radvangames.com/games](https://radvangames.com/games?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme).
 
 ## Why this exists
 
