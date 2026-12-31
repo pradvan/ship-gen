@@ -3,6 +3,10 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.12.1 (2026-12-30)
+
+- The shared list at version 23 (five more worlds, one for each side that has a home). Ships and pictures are as they were.
+
 ## 0.12.0 (2026-12-28)
 
 - **Cockpit glass has a grade**: `plain`, `laminated`, `armoured` or `bulletproof` (the shared list, version 21), the same as her

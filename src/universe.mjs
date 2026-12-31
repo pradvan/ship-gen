@@ -9,12 +9,13 @@
 // game prints capitals. Ids never change: saves and code key on them.
 
 /** Bumped by one on every change to this file's data. A copy says which it is. */
-export const VERSION = 21;
+export const VERSION = 23;
 
 /**
  * The six factions. colour: the one colour a side is known by everywhere (flags, names, standings). emblem: its sign in
  * words. mark: the shape it wears on the chest. home: its home station. family, glass, door: how it builds its ships
- * (rounded or straight hulls, the canopy's cut, how the airlock opens).
+ * (rounded or straight hulls, the canopy's cut, how the airlock opens). home is a word a banner prints, as it always
+ * was; the world a side calls home is HOMEWORLDS.
  */
 export const FACTIONS = {
   settlers: { name: "Settlers", short: "SET", colour: "#6ecf7a", emblem: "shield and sprout", mark: "leaf", motto: "WE CAME TO BUILD. WE STAY TO KEEP IT.", home: "Settlers Home", family: "round", glass: "bubble", door: "plug" },
@@ -300,6 +301,12 @@ export const PLACES = {
   tide: { name: "Tide", kind: "planet", in: null, system: "stormlight", owner: null, about: "A storm-wrapped sea world of islands: six fleets in orbit, the war fought below (Landfall)." },
   cinder: { name: "Cinder", kind: "planet", in: null, system: "hesper", owner: null, about: "A lava world close to its star: foundries on black rock, beside rivers of fire." },
   verdance: { name: "Verdance", kind: "planet", in: null, system: "hesper", owner: null, about: "A garden world of farms and fens, and the water the Reach drinks." },
+  // the worlds the sides call home (HOMEWORLDS): each is its side's, and has a town like any other world
+  hearth: { name: "Hearth", kind: "planet", in: null, system: "milenine", owner: "settlers", about: "The Settlers' home world: fields to the horizon, and the First Arks standing in them." },
+  principal: { name: "Principal", kind: "planet", in: null, system: "milenine", owner: "corp", about: "The Corp's home world: one city on a bare rock, every light on and every light metered." },
+  windfall: { name: "Windfall", kind: "planet", in: null, system: "stormlight", owner: "pirates", about: "The Pirates' home world: a city built of prize hulks on a plain of ash." },
+  vigil: { name: "Vigil", kind: "planet", in: null, system: "stormlight", owner: "cult", about: "The Cult's home world: a dark fen moon, where pilgrims wait to be called." },
+  cairn: { name: "Cairn", kind: "planet", in: null, system: "gravel", owner: "nomads", about: "The Nomads' one address: a well and a landing mark on a dry plain. The caravan waters here and does not stay." },
   // the decks: aboard Freeport
   hangar: { name: "Hangar Bay", kind: "deck", in: "freeport", owner: null, about: "Freeport's dock, where every ship is boarded." },
   arrivals: { name: "Arrivals Hall", kind: "deck", in: "freeport", owner: null, about: "Freeport's passenger hall." },
@@ -395,7 +402,25 @@ export const WORLDS = {
   tide: { type: "water", air: "rain", hour: 11, set: "tide", tech: 2, settlement: "city", wildlife: "patchy" },
   cinder: { type: "volcanic", air: "embers", hour: 19.5, set: "cinder", tech: 2, settlement: "town", wildlife: "barren" },
   verdance: { type: "jungle", air: "spores", hour: 9, set: "verdance", tech: 2, settlement: "village", wildlife: "teeming" },
+  hearth: { type: "temperate", air: "rain", hour: 9.5, set: "verdance", tech: 2, settlement: "town", wildlife: "lush" },
+  principal: { type: "rocky", air: "none", hour: 21, set: "frost", tech: 3, settlement: "megacity", wildlife: "barren" },
+  windfall: { type: "ash", air: "embers", hour: 17.5, set: "cinder", tech: 1, settlement: "city", wildlife: "sparse" },
+  vigil: { type: "swamp", air: "spores", hour: 4.5, set: "verdance", tech: 1, settlement: "village", wildlife: "teeming" },
+  cairn: { type: "savanna", air: "dust", hour: 6.5, set: "dust", tech: 1, settlement: "settlement", wildlife: "patchy" },
 };
+
+/**
+ * The world each side calls home, by side: a planet of PLACES with its row in WORLDS, so a town, its houses, its people
+ * and its doors follow as for any world. The Mercenaries' is their station: Freeport is a place of decks and has no
+ * row in WORLDS. The Nomads say they have no home; Cairn is where the caravan can be written to.
+ */
+export const HOMEWORLDS = { settlers: "hearth", corp: "principal", pirates: "windfall", cult: "vigil", nomads: "cairn", independent: "freeport" };
+
+/** A side's home as a place: { id, ...its PLACES row }, by any id or alias of the side; null when there is no such side. */
+export function homeOf(side) {
+  const id = HOMEWORLDS[factionId(side)];
+  return id ? { id, ...PLACES[id] } : null;
+}
 
 /** What a planet is: { id, name, about, system, owner, type, air, hour, set, decks }; null when the atlas has no such planet. */
 export function worldOf(key) {
@@ -789,7 +814,8 @@ export const BERTH_KINDS = ["planet", "station"];
  * The places a big ship can stand at, her home first: the planet she is at home over (PLACES over), then every
  * world and every station of her own universe (BERTH_KINDS), in atlas order. She can travel anywhere: a world needs
  * no map of her game for her to stand over it (there is then a dock and no drop). [] for what is no big ship with a
- * place. stationsOf("kestrel") is ["dust", "freeport", "frost", "tide", "cinder", "verdance"].
+ * place. stationsOf("kestrel") begins ["dust", "freeport", "frost", "tide", "cinder", "verdance"], and the sides' home
+ * worlds follow: a mission can take her to one, though her round does not (cruiseOf).
  */
 export function stationsOf(capital) {
   if (!own(CAPITALS, capital) || !own(PLACES, capital)) return [];
@@ -852,12 +878,14 @@ export const dayAt = (ms) => (ms - EPOCH_MS) / DAY_MS;
  * cycle, the first drawn by her own seed and each next one the nearest left, then she comes home; the cycle ends when
  * every station has been called at. A passage follows the jump links (route()) and takes a day a jump, one day at
  * least; a stay is two to four days, at home three to five. Every number is drawn from seedOf(her address, n), so
- * there is no clock and no die in it. null for what is no big ship with a place.
+ * there is no clock and no die in it. She keeps off a world that a side holds (a planet with an owner): a carrier with
+ * walkers in her hangar does not lie over a capital unasked, so only a mission takes her there. null for what is no big
+ * ship with a place.
  */
 export function cruiseOf(capital) {
   const all = stationsOf(capital);
   if (!all.length) return null;
-  const her = addressOf(capital), home = all[0], legs = [], left = all.slice(1).filter((w) => route(home, w));
+  const her = addressOf(capital), home = all[0], legs = [], left = all.slice(1).filter((w) => route(home, w) && !(PLACES[w].kind === "planet" && PLACES[w].owner));
   let n = 0, day = 0, at = home;
   const roll = (sides) => seedOf(her, ++n) % sides, jumps = (a, b) => route(a, b).length;
   const stay = (days) => { legs.push({ at, day, days }); day += days; };
@@ -1001,8 +1029,9 @@ export function doorsOver(capital, mission) {
 /**
  * What crosses a door: the pilot, and nothing else. name: the callsign. face: { seed, picks }, as the face kit reads
  * it. side: a FACTIONS id, or null for none yet. record: { stamps: [address, ...], medals: [id, ...] }, where the
- * pilot has been and what was won. scrap: the shared money, a whole number. A ship, a weapon, a score or a save does
- * not cross: each game keeps its own.
+ * pilot has been and what was won. scrap: the shared money, a whole number. What the pilot wears and
+ * carries is on the player's account, where every game reads it; it is not said at a door. A ship, a score or a save
+ * does not cross: each game keeps its own.
  */
 export const PILOT_FIELDS = ["name", "face", "side", "record", "scrap"];
 
@@ -1027,6 +1056,82 @@ export function checkPilot(p) {
   if (!Number.isInteger(p.scrap) || p.scrap < 0) bad.push("scrap is not a whole number from 0");
   return bad;
 }
+
+// ---------- what people carry ----------
+
+/**
+ * The places on a person where something is worn or carried. holds: the item kinds that go there.
+ */
+export const ITEM_SLOTS = {
+  main: { name: "Main gun", holds: ["scattergun", "repeater", "rail", "launcher"] },
+  side: { name: "Sidearm", holds: ["blaster"] },
+  head: { name: "Head", holds: ["helmet"] },
+  body: { name: "Body", holds: ["armor"] },
+  feet: { name: "Feet", holds: ["boots"] },
+  shield: { name: "Shield", holds: ["shield"] },
+  pocket: { name: "Pocket", holds: ["medkit", "stim", "cell", "grenade"] },
+};
+
+/**
+ * What there is to carry. does: what it is for, in a line. An item is one of these with a level, a rarity, a maker and a
+ * seed; item-gen makes it from those, name, numbers and picture, and every game reads the same one from its code.
+ */
+export const ITEM_KINDS = {
+  blaster: { name: "Blaster", does: "The sidearm. Light, quick, and it never needs ammunition." },
+  scattergun: { name: "Scattergun", does: "A spread of pellets. Close is where it counts." },
+  repeater: { name: "Repeater", does: "A steady stream of fire from a deep magazine." },
+  rail: { name: "Rail", does: "One slug at a time, very far and very hard." },
+  launcher: { name: "Launcher", does: "A charge that bursts where it lands." },
+  helmet: { name: "Helmet", does: "Armor for the head, and head shots hurt less." },
+  armor: { name: "Armor", does: "Plates for the body. It takes the edge off every hit and slows you a little." },
+  boots: { name: "Boots", does: "A little armor and a faster step." },
+  shield: { name: "Shield", does: "A field that takes the first hits and comes back when you are left alone." },
+  medkit: { name: "Med pack", does: "Mends a wounded pilot." },
+  stim: { name: "Stim", does: "Faster for a few seconds." },
+  cell: { name: "Shield cell", does: "Fills a shield at once." },
+  grenade: { name: "Grenade", does: "Thrown, and it bursts." },
+};
+
+/** How rare a thing is, the plainest first, and the colour it is known by on every card. */
+export const RARITIES = {
+  common: { name: "Common", colour: "#9aa5b3" },
+  uncommon: { name: "Uncommon", colour: "#6ecf7a" },
+  rare: { name: "Rare", colour: "#4aa3ff" },
+  epic: { name: "Epic", colour: "#b46bff" },
+  legendary: { name: "Legendary", colour: "#ffb23c" },
+};
+
+/** Levels run from 1 to this. */
+export const ITEM_LEVELS = 30;
+
+/** Who makes what people carry: three houses a side. mark: the letters a model number starts with
+ * (Axiom AX-37). about: what is said of them. */
+export const MAKERS = {
+  homestead: { name: "Homestead", mark: "HS", side: "settlers", about: "Tools first, guns second. The receivers are cut on the same bench as the plough parts, and so are the repairs." },
+  greenfield: { name: "Greenfield", mark: "GF", side: "settlers", about: "A farm co-op with a lathe. Everything it sells has been carried across a field in the rain by somebody on the board." },
+  plough: { name: "Plough & Sons", mark: "PS", side: "settlers", about: "Family firm. There are four sons, two of them daughters, and all of them will tell you how to clean it." },
+  halden: { name: "Halden", mark: "HR", side: "corp", about: "Hulls, rails, boots and forms. Every Halden comes with a number, and the number has a department." },
+  axiom: { name: "Axiom", mark: "AX", side: "corp", about: "Quality assurance for quality assurance. An Axiom works as described, and the description is long." },
+  meridian: { name: "Meridian", mark: "MD", side: "corp", about: "The premium line. Pale metal, blue light, and a service plan that will outlive you." },
+  redhand: { name: "Redhand", mark: "RH", side: "pirates", about: "Made from what was taken, for taking more. No two match, and that is the serial number." },
+  gallows: { name: "Gallows", mark: "GW", side: "pirates", about: "Dark metal and a short warranty: until it goes off." },
+  bilge: { name: "Bilge Works", mark: "BW", side: "pirates", about: "Built below decks out of whatever was down there. The smell goes away, or you stop noticing." },
+  vesper: { name: "Vesper", mark: "VS", side: "cult", about: "Violet lamps in old brass. The makers sing while they work and will not say to whom." },
+  ninthbell: { name: "Ninth Bell", mark: "NB", side: "cult", about: "There are eight bells in the workshop. Asking about the ninth is how people come to join." },
+  censer: { name: "Censer", mark: "CN", side: "cult", about: "Smokes a little when it is happy. The Cult says it is always happy." },
+  longroad: { name: "Longroad", mark: "LR", side: "nomads", about: "Made to be mended at the roadside with one tool, which comes in the grip." },
+  dunewright: { name: "Dunewright", mark: "DW", side: "nomads", about: "Sand gets into everything except a Dunewright. They will show you the bucket." },
+  caravel: { name: "Caravel", mark: "CV", side: "nomads", about: "Traded so often that most of them have crossed more systems than their owners." },
+  freeportarms: { name: "Freeport Arms", mark: "FA", side: "independent", about: "The shop on the lane that sells to all six sides, on the condition that they queue." },
+  karsk: { name: "Karsk", mark: "KK", side: "independent", about: "Heavy, plain and hard to argue with, like the family." },
+  dockside: { name: "Dockside", mark: "DK", side: "independent", about: "Bought by the crate, sold by the each, returned by nobody." },
+};
+
+/** The makers of a side, by id. */
+export const makersOf = (side) => Object.keys(MAKERS).filter((id) => MAKERS[id].side === factionId(side));
+
+/** The slot a kind of item goes in, or null. */
+export const slotOf = (kind) => Object.keys(ITEM_SLOTS).find((id) => ITEM_SLOTS[id].holds.includes(kind)) || null;
 
 // ---------- the people who are in ----------
 
@@ -1061,8 +1166,10 @@ export const KEEPERS = {
 };
 const GUEST_TITLES = [["Dockworker", "miner"], ["Retired Hauler", "trader"], ["Street Preacher", "trader"], ["Off-duty Medic", "pilot"], ["Cargo Inspector", "trader"], ["Ex-Navy", "pilot"], ["Local Fixer", "smuggler"], ["Tinkerer", "miner"], ["Rat-catcher", "miner"], ["Courier", "pilot"], ["Union Rep", "miner"], ["Greenhouse Keeper", "trader"]];
 const CAST = 21320; // the salt the cast is rolled from: chosen so that no two people of the list's towns share a name (a test holds it)
+const HOME_CAST = 33490; // the same for a world that a side holds: its people have surnames of their own (HOME_LAST), so nobody already in a town was renamed when those worlds came
 const FIRST = "Vera Moss Adelia Bix Corin Dree Elba Fenn Gusta Harlan Ilsa Juno Kess Lomo Mirren Nook Ottla Pell Quill Rasa Soren Tibb Ursa Vint Wren Yara Zeph".split(" ");
 const LAST = "Ashdown Bellows Cardamon Dyer Ecker Farrow Grieves Hollis Ipsum Jasker Krill Loam Marrow Nettle Oduya Pemberton Quist Rooke Sallow Tarn Umber Vetch Wickers Yale Zonn".split(" ");
+const HOME_LAST = /* @__PURE__ */ "Alder Brack Coppice Dunmow Eddow Fallow Garth Hask Inch Jessop Kimber Lathe Mallow Nash Orrin Pike Quarrel Reeve Stoat Thresh Underhill Vane Wethers Yarrow Zorn".split(" ");
 
 /**
  * The people of a building, the same ones every visit: its keeper first, then its guests. { id (address#keeper,
@@ -1074,11 +1181,12 @@ export function residentsOf(address) {
   const e = entryOf(address);
   if (!e || e.kind !== "building" || !own(KEEPERS, e.thing)) return [];
   const house = KEEPERS[e.thing], at = parseAddress(address).address, taken = new Set(), tempers = Object.keys(TEMPERS), many = house.guests[0] + seedOf(at, 700) % (house.guests[1] - house.guests[0] + 1);
+  const held = !!(e.world && PLACES[e.world.id].owner), cast = held ? HOME_CAST : CAST, last = held ? HOME_LAST : LAST;
   return Array.from({ length: 1 + many }, (_, i) => {
-    const roll = (n) => seedOf(at, CAST + i * 10 + n);
-    let k = roll(0) % (FIRST.length * LAST.length); while (taken.has(k % FIRST.length)) k = (k + 1) % (FIRST.length * LAST.length); taken.add(k % FIRST.length);
+    const roll = (n) => seedOf(at, cast + i * 10 + n);
+    let k = roll(0) % (FIRST.length * last.length); while (taken.has(k % FIRST.length)) k = (k + 1) % (FIRST.length * last.length); taken.add(k % FIRST.length);
     const [title, job] = i ? GUEST_TITLES[roll(1) % GUEST_TITLES.length] : [house.title, house.job];
-    return { id: at + (i ? "#guest-" + i : "#keeper"), role: i ? "guest" : "keeper", name: FIRST[k % FIRST.length] + (i ? " " + "ABCDEFGHIJKLMNOPRSTVWZ"[roll(5) % 22] + ". " : " ") + LAST[Math.floor(k / FIRST.length)], title, job, temper: tempers[roll(2) % tempers.length], seed: (roll(3) % 0x7ffffffe) + 1, floor: i && roll(4) % 100 < 35 ? 1 : 0 };
+    return { id: at + (i ? "#guest-" + i : "#keeper"), role: i ? "guest" : "keeper", name: FIRST[k % FIRST.length] + (i ? " " + "ABCDEFGHIJKLMNOPRSTVWZ"[roll(5) % 22] + ". " : " ") + last[Math.floor(k / FIRST.length)], title, job, temper: tempers[roll(2) % tempers.length], seed: (roll(3) % 0x7ffffffe) + 1, floor: i && roll(4) % 100 < 35 ? 1 : 0 };
   });
 }
 
@@ -1088,5 +1196,140 @@ export function manners(address) {
   return e && e.kind === "building" && own(KEEPERS, e.thing) ? (!(e.thing === "cantina" && e.n < 2) && seedOf(parseAddress(address).address, 690) % 100 < KEEPERS[e.thing].rough ? "rough" : "calm") : null;
 }
 
+/**
+ * How rough each part of the universe is, as an item level from 1 to 30: what its people carry, what its shops sell and
+ * what falls there. A deck, a town or a house has the level of the place it stands in.
+ */
+export const PLACE_LEVELS = { dust: 3, hearth: 4, freeport: 5, principal: 6, lane: 7, verdance: 8, kestrel: 9, depot: 10, belt: 11, cairn: 12, frost: 13, yard: 15, tide: 17, vigil: 19, cinder: 20, windfall: 22, field: 23, deep: 26 };
+
+/** The item level of an address: its place's, one up or down by its own seed, and three more in a rough house. Null for no address. */
+export function levelAt(address) {
+  const e = entryOf(address);
+  if (!e) return null;
+  let at = e.place;
+  while (at && !own(PLACE_LEVELS, at)) at = PLACES[at].in;
+  return Math.max(1, Math.min(ITEM_LEVELS, (at ? PLACE_LEVELS[at] : 1) + (seedOf(e.address, 691) % 3) - 1 + (manners(address) === "rough" ? 3 : 0)));
+}
+
+/** What a person does, as item-gen's kitFor asks it, from the job the list gives them. A keeper is a keeper, but the clone lab's is a medic. */
+const CARRIES = { bounty_hunter: "guard", smuggler: "raider", trader: "trader" };
+
+/**
+ * Everybody in a house as item-gen's kitFor wants them: { id, seed, role, side, level }. What they wear and carry follows
+ * from that, so a keeper has the same gun under the counter on every visit and in every game, and nothing is stored.
+ */
+export function outfitsOf(address) {
+  const level = levelAt(address), trade = (entryOf(address) || {}).thing, sides = Object.keys(FACTIONS);
+  return residentsOf(address).map((p) => ({ id: p.id, seed: p.seed, role: p.role === "keeper" ? (trade === "clonelab" ? "medic" : "keeper") : p.title === "Off-duty Medic" ? "medic" : CARRIES[p.job] || "civilian", side: sides[p.seed % sides.length], level }));
+}
+
+// ---------- the frontier: worlds that are a survey record and not yet a place ----------
+
+/**
+ * How far along a world of the frontier is, in order: each step knows everything the one before it knew, and one thing
+ * more. step: its number, 0 to 4. A world only ever moves up.
+ */
+export const SURVEY_STATES = {
+  sighted: { step: 0, name: "Sighted", about: "Seen from a passing ship and given a number. Nobody has been closer." },
+  surveyed: { step: 1, name: "Surveyed", about: "Mapped from orbit: the kind of world, its air, how much lives on it. Nobody has landed." },
+  landed: { step: 2, name: "Landed", about: "Somebody has stood on it, given it a name and written down what was found." },
+  claimed: { step: 3, name: "Claimed", about: "A side has filed for it. When two sides have, it is contested." },
+  settled: { step: 4, name: "Settled", about: "People live there: a first Settlement, a few huts and a landing mark." },
+};
+
+/**
+ * What a survey can find of each kind of world (WORLD_TYPES): airs, what may be in its air (AIRS); life, the least and
+ * the most that grows and lives wild there (WILDLIFE levels). Nobody lands on a world of gas.
+ */
+export const SURVEY_TYPES = {
+  temperate: { airs: ["none", "rain"], life: [2, 4] }, gas_giant: { airs: ["none"], life: [0, 0] }, rocky: { airs: ["none", "dust"], life: [0, 1] },
+  water: { airs: ["rain", "none"], life: [1, 3] }, desert: { airs: ["sand", "dust", "none"], life: [0, 2] }, ice: { airs: ["snow", "none"], life: [0, 1] },
+  jungle: { airs: ["rain", "spores"], life: [3, 4] }, toxic: { airs: ["toxic_rain", "spores"], life: [0, 2] }, volcanic: { airs: ["embers", "dust"], life: [0, 0] },
+  swamp: { airs: ["rain", "spores"], life: [2, 4] }, tundra: { airs: ["snow", "none"], life: [1, 2] }, savanna: { airs: ["dust", "none"], life: [1, 3] }, ash: { airs: ["embers", "dust"], life: [0, 1] },
+};
+
+/** Who sights a new world and who lands on one first, as often as each is named: the Nomads most, who map and move on. */
+const SCOUTS = ["nomads", "nomads", "nomads", "settlers", "settlers", "corp", "corp", "pirates", "cult", "independent"];
+/** Who files for a world, as often as each is named. The Nomads file for nothing: no home but the way. */
+const FILERS = ["corp", "corp", "corp", "settlers", "settlers", "settlers", "pirates", "pirates", "cult", "cult", "independent"];
+
+/**
+ * The frontier: worlds of the home universe that are known as a survey record and are not places yet, by id. An id is
+ * its catalogue number in small letters: the letters of its galaxy (CATALOGUE), a number, and a letter for which world
+ * of its star it is; surveyOf prints it as the survey does ("DR-412b"). galaxy: where it is. system: its star, where
+ * that is a star of the list (a world of a star the list does not hold has none). state: a SURVEY_STATES id, set by
+ * hand, and the only thing here that changes. name: what it was called by whoever landed; a world nobody has stood on
+ * has only its number. Everything else a survey says of it is worked out from its seed (surveyOf), so it was always
+ * true and is only found out: moving a world up a state adds to what is known and changes nothing that was.
+ */
+export const UNCHARTED = {
+  // The Drift
+  "dr-20d": { galaxy: "drift", system: "ochre", state: "surveyed" },
+  "dr-467c": { galaxy: "drift", system: "gravel", state: "sighted" },
+  "dr-91e": { galaxy: "drift", system: null, state: "settled", name: "Lot 91" },
+  "dr-667b": { galaxy: "drift", system: null, state: "landed", name: "Far Well" },
+  "dr-750e": { galaxy: "drift", system: null, state: "sighted" },
+  // The Homestead
+  "hs-34a": { galaxy: "homestead", system: null, state: "settled", name: "Newfield" },
+  "hs-339e": { galaxy: "homestead", system: null, state: "surveyed" },
+  "hs-451a": { galaxy: "homestead", system: null, state: "sighted" },
+  // The Crossing
+  "cr-31a": { galaxy: "crossing", system: "pilotlight", state: "surveyed" },
+  "cr-201d": { galaxy: "crossing", system: null, state: "claimed", name: "Half Now" },
+  "cr-300b": { galaxy: "crossing", system: null, state: "sighted" },
+  "cr-802a": { galaxy: "crossing", system: null, state: "sighted" },
+  // The Front
+  "fr-15b": { galaxy: "front", system: "lastberth", state: "surveyed" },
+  "fr-42c": { galaxy: "front", system: "sixnames", state: "surveyed" },
+  "fr-100a": { galaxy: "front", system: null, state: "claimed", name: "Seventh Name" },
+  "fr-513d": { galaxy: "front", system: null, state: "landed", name: "Hum" },
+  "fr-900c": { galaxy: "front", system: null, state: "sighted" },
+  // The Red Shoals
+  "rs-37a": { galaxy: "shoals", system: null, state: "claimed", name: "Stillwater" },
+  "rs-74e": { galaxy: "shoals", system: null, state: "claimed", name: "The Overlap" },
+  "rs-139b": { galaxy: "shoals", system: null, state: "landed", name: "Free Lunch" },
+  "rs-250c": { galaxy: "shoals", system: null, state: "surveyed" },
+  "rs-402b": { galaxy: "shoals", system: null, state: "sighted" },
+  "rs-600e": { galaxy: "shoals", system: null, state: "sighted" },
+};
+
+/** The letters a galaxy's worlds are catalogued under. */
+export const CATALOGUE = { front: "FR", crossing: "CR", homestead: "HS", drift: "DR", shoals: "RS" };
+
+/**
+ * The address a world of the frontier is surveyed under: its star's id where the list holds its star, else its
+ * galaxy's, then its own ("ochre/dr-88d", "drift/dr-412b"). It is no address of the atlas (parseAddress reads none):
+ * the world is not a place. Its seed is seedOf of this, and never changes. null for what is no world of the frontier.
+ */
+export const surveyAddress = (id) => (own(UNCHARTED, id) ? (UNCHARTED[id].system || UNCHARTED[id].galaxy) + "/" + id : null);
+
+/**
+ * What the survey holds of a world of the frontier: { id, code (its catalogue number as printed), name (given by who
+ * landed, or null), galaxy, system (or null), address, seed, state, step, sighted (the side whose ship saw it first),
+ * type, air, wildlife (from surveyed on: a WORLD_TYPES word, an AIRS word, a WILDLIFE id), landed (from landed on: the
+ * side who stood on it first), ruins, relics (from landed on: true or false. ruins: walls or workings that none of the
+ * six sides built. relics: something made, working or not, that nobody can account for; the survey writes down that it
+ * is there and nothing more), claims (from claimed on: the sides who have filed, the first to file first; one, or
+ * two), contested (two have filed), settlement (once settled: "settlement", a SETTLEMENTS id; whoever filed first
+ * lives there) }. What a state does not know yet is null (claims: []). All of it but the state and the name comes
+ * from the seed, with no clock and no die: the same in every game. null for what is no world of the frontier.
+ */
+export function surveyOf(key) {
+  const id = String(key || "").toLowerCase();
+  if (!own(UNCHARTED, id)) return null;
+  const u = UNCHARTED[id], address = surveyAddress(id), roll = (n, of) => seedOf(address, n) % of, step = SURVEY_STATES[u.state].step, at = (from, v) => (step >= from ? v : null);
+  const type = WORLD_TYPES[roll(1, WORLD_TYPES.length)], t = SURVEY_TYPES[type], first = FILERS[roll(6, FILERS.length)], rest = FILERS.filter((f, i) => f !== first && FILERS.indexOf(f) === i);
+  const claims = step < 3 ? [] : roll(7, 3) ? [first] : [first, rest[roll(8, rest.length)]];
+  return { id, code: CATALOGUE[u.galaxy] + id.slice(id.indexOf("-")), name: u.name || null, galaxy: u.galaxy, system: u.system || null, address, seed: seedOf(address), state: u.state, step,
+    sighted: SCOUTS[roll(0, SCOUTS.length)], type: at(1, type), air: at(1, t.airs[roll(2, t.airs.length)]), wildlife: at(1, wildlifeOf(t.life[0] + roll(3, t.life[1] - t.life[0] + 1)).id),
+    landed: at(2, SCOUTS[roll(9, SCOUTS.length)]), ruins: at(2, roll(4, 4) === 0), relics: at(2, roll(5, 6) === 0), claims, contested: claims.length > 1, settlement: at(4, "settlement") };
+}
+
+/** The ids of the worlds of the frontier in a galaxy or round a star of the list, in list order; every one of them when nothing is named. */
+export const unchartedIn = (where) => Object.keys(UNCHARTED).filter((id) => where == null || UNCHARTED[id].galaxy === where || UNCHARTED[id].system === where);
+
+/** Every world of the frontier as the survey holds it (surveyOf), in list order: for a caller that reads the data and runs no code. */
+export const SURVEYS = /* @__PURE__ */ Object.keys(UNCHARTED).map(surveyOf);
+
 /** Everything in one object, for a caller that wants to walk it. */
-export const UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, GLASS_GRADES, GLASS_STAGES, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, KEEPERS, TEMPERS, GOSSIP, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS, VIEWS, DOOR_KINDS, BERTH_KINDS, EPOCH_MS, DAY_MS, DOORWAYS, PILOT_FIELDS };
+export const UNIVERSE = { VERSION, UNIVERSES, GALAXIES, SYSTEMS, LINKS, WORMHOLES, FACTIONS, FACTION_ALIAS, LIVERIES, ROLES, GLASS, GLASS_GRADES, GLASS_STAGES, DOORS, FAMILIES, TRIMS, ROOMS, COCKPITS, COCKPIT_PAINT, SHIP_COCKPITS, SHIP_TYPES, SHIP_IDS, SHIP_PAINT, TYPE_COCKPITS, CABIN_STEEL, CABIN_FACE, PLACE_KINDS, PLACES, WORLD_TYPES, AIRS, TECHS, TRADES, KEEPERS, TEMPERS, GOSSIP, SETTLEMENTS, WILDLIFE, WORLDS, VEHICLES, BIG_ROOMS, CAPITALS, FIXTURES, BUILDINGS, PARKED, MAPS, SEED, MODEL_KINDS, VIEWS, DOOR_KINDS, BERTH_KINDS, EPOCH_MS, DAY_MS, DOORWAYS, PILOT_FIELDS, ITEM_SLOTS, ITEM_KINDS, RARITIES, ITEM_LEVELS, MAKERS, PLACE_LEVELS, HOMEWORLDS, SURVEY_STATES, SURVEY_TYPES, CATALOGUE, UNCHARTED, SURVEYS };
