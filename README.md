@@ -15,7 +15,11 @@ import { buildShip } from "./ship-gen.mjs";
 const ship = buildShip({ type: "corvette", faction: "pirates", seed: 7 }); // ship.img is her picture: ship.w x ship.h, RGBA
 ```
 
-One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/cockpit-gen) draws the cockpits these ships are flown from and [avatar-gen](https://github.com/pradvan/avatar-gen) the people who fly them. All of them are on [radvangames.com/tools](https://radvangames.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme). Or [play the games made with it](#games-made-with-ship-gen).
+[![Watch the film: a destroyer is blown apart, runs backwards until she is whole, opens up to her rooms and her frame, then ship after ship by seed and a 275 m carrier](docs/video.jpg)](https://youtu.be/lOZFtfZrLOY)
+
+Every frame of that film is drawn by the kit itself.
+
+One of my open-source pixel art kits: [cockpit-gen](https://github.com/pradvan/cockpit-gen) draws the cockpits these ships are flown from, [avatar-gen](https://github.com/pradvan/avatar-gen) the people who fly them and [item-gen](https://github.com/pradvan/item-gen) the guns and gear they carry. All of them are on [radvangames.com/tools](https://radvangames.com/tools?utm_source=github&utm_medium=referral&utm_campaign=ship-gen-readme). Or [play the games made with it](#games-made-with-ship-gen).
 
 ## What it draws
 
