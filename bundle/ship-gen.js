@@ -447,8 +447,8 @@ var ShipGen = (() => {
   function cabinPaint(type, side) {
     const id = paintId(type, side);
     if (!id) return null;
-    const rgb4 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-    const mix3 = (a, b, t) => "#" + rgb4(a).map((v, i) => Math.round(v + (rgb4(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+    const rgb5 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const mix3 = (a, b, t) => "#" + rgb5(a).map((v, i) => Math.round(v + (rgb5(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
     const p = SHIP_PAINT[id], tint = TYPE_COCKPITS[type].tint, walls = SHIP_PAINT[LIVERIES[id] ? LIVERIES[id].base : id].plating;
     const d = walls.map((c) => tint ? mix3(c, mix3(tint[0], "#000000", 0.6), tint[1] * 0.4) : c);
     return {
@@ -1221,7 +1221,7 @@ var ShipGen = (() => {
     }
     if (bot < 0) return;
     const rw = xb - xa + 1, rh = bot - top + 1, ic = s.ic;
-    const put = (x, y, c, hp = 3) => {
+    const put2 = (x, y, c, hp = 3) => {
       x |= 0;
       y |= 0;
       if (!own2(x, y)) return;
@@ -1271,7 +1271,7 @@ var ShipGen = (() => {
           const open = (x === xa ? doorL : doorR) && y < f && y >= f - door;
           c = open ? y === f - door ? STEEL[4] : T2.wall[0] : x === xa ? STEEL[2] : STEEL[3];
         }
-        put(x, y, c, 2);
+        put2(x, y, c, 2);
       }
     }
     const nl = Math.max(1, Math.round(rw / (18 * U))), lamps = [];
@@ -1294,17 +1294,17 @@ var ShipGen = (() => {
     for (const lx of lamps) {
       const sp = span(lx - U, lx + U);
       if (!sp) continue;
-      for (let i = -U; i <= U; i++) put(lx + i, sp.c + U, i === 0 || U > 1 ? [255, 255, 255] : T2.lamp, 2);
-      for (let i = -U - 1; i <= U + 1; i++) put(lx + i, sp.c + U - 1, STEEL[2], 2);
+      for (let i = -U; i <= U; i++) put2(lx + i, sp.c + U, i === 0 || U > 1 ? [255, 255, 255] : T2.lamp, 2);
+      for (let i = -U - 1; i <= U + 1; i++) put2(lx + i, sp.c + U - 1, STEEL[2], 2);
     }
     const box = (x, y, bw, bh, R, hp = 3) => {
-      for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) put(x + i, y + j, i === 0 || j === 0 || i === bw - 1 || j === bh - 1 ? R[0] : j === 1 ? R[3] : j === bh - 2 || i === bw - 2 ? R[1] : R[2], hp);
+      for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) put2(x + i, y + j, i === 0 || j === 0 || i === bw - 1 || j === bh - 1 ? R[0] : j === 1 ? R[3] : j === bh - 2 || i === bw - 2 ? R[1] : R[2], hp);
     };
     const tube = (x, y, bw, bh, R, across, hp = 3) => {
       for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
         const t = across ? (j + 0.5) / bh : (i + 0.5) / bw, e = i === 0 || j === 0 || i === bw - 1 || j === bh - 1, cut = (i === 0 || i === bw - 1) && (j === 0 || j === bh - 1) && bw > 3 && bh > 3;
         if (cut) continue;
-        put(x + i, y + j, e ? R[0] : t < 0.3 ? R[3] : t < 0.42 ? R[4] || R[3] : t < 0.7 ? R[2] : R[1], hp);
+        put2(x + i, y + j, e ? R[0] : t < 0.3 ? R[3] : t < 0.42 ? R[4] || R[3] : t < 0.7 ? R[2] : R[1], hp);
       }
     };
     const disc = (cx2, cy2, rad, f, hp = 3) => {
@@ -1312,7 +1312,7 @@ var ShipGen = (() => {
         const d = Math.hypot(x + 0.5 - cx2, y + 0.5 - cy2) / rad;
         if (d <= 1) {
           const c = f(d, x, y);
-          if (c) put(x, y, c, hp);
+          if (c) put2(x, y, c, hp);
         }
       }
     };
@@ -1324,13 +1324,13 @@ var ShipGen = (() => {
         tone(x, y, 1 + a * 0.5, c, a * 0.35);
       }
     };
-    const lit = (x, y, i) => put(x, y, LIGHTS[D.lights[i % D.lights.length]], 3);
+    const lit = (x, y, i) => put2(x, y, LIGHTS[D.lights[i % D.lights.length]], 3);
     const stripes = (x, y, bw, bh, hp = 3) => {
-      for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) put(x + i, y + j, ((i + j) / U | 0) % 2 ? C("#f0cc30") : C("#18180c"), hp);
+      for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) put2(x + i, y + j, ((i + j) / U | 0) % 2 ? C("#f0cc30") : C("#18180c"), hp);
     };
     const line2 = (xA, yA, xB, yB, c, hp = 3) => {
       const n = Math.max(Math.abs(xB - xA), Math.abs(yB - yA), 1);
-      for (let i = 0; i <= n; i++) put(Math.round(xA + (xB - xA) * i / n), Math.round(yA + (yB - yA) * i / n), c, hp);
+      for (let i = 0; i <= n; i++) put2(Math.round(xA + (xB - xA) * i / n), Math.round(yA + (yB - yA) * i / n), c, hp);
     };
     const screen = (x, y, bw, bh, col, what) => {
       box(x, y, bw, bh, [STEEL[0], C("#0a1220"), C("#0c1a2c"), C("#12263c")]);
@@ -1340,17 +1340,17 @@ var ShipGen = (() => {
         for (let i = 0; i < n; i++) {
           const nx = x + 2 + Math.round(D.dots[i] * (bw - 5)), ny = y + 2 + Math.round(D.dots[i + 9] * (bh - 5));
           if (i < 4) line2(px, py, nx, ny, C("#1e5a78"));
-          put(nx, ny, i % 3 ? col : [255, 255, 255]);
+          put2(nx, ny, i % 3 ? col : [255, 255, 255]);
           px = nx;
           py = ny;
         }
       } else if (what === 1) for (let i = 2; i < bw - 2; i += 2) {
         const bhh = 1 + Math.round(D.dots[i % 40] * (bh - 5));
-        for (let j = 0; j < bhh; j++) put(x + i, y + bh - 3 - j, j === bhh - 1 ? [255, 255, 255] : LIGHTS[D.lights[i % 24] % 3]);
+        for (let j = 0; j < bhh; j++) put2(x + i, y + bh - 3 - j, j === bhh - 1 ? [255, 255, 255] : LIGHTS[D.lights[i % 24] % 3]);
       }
       else {
-        for (let i = 2; i < bw - 2; i++) put(x + i, y + (bh >> 1) + Math.round(Math.sin(i * 0.9 + D.a * 6) * (bh - 5) * 0.4), col);
-        for (let j = 2; j < bh - 2; j += 2) put(x + 2, y + j, C("#1e5a78"));
+        for (let i = 2; i < bw - 2; i++) put2(x + i, y + (bh >> 1) + Math.round(Math.sin(i * 0.9 + D.a * 6) * (bh - 5) * 0.4), col);
+        for (let j = 2; j < bh - 2; j += 2) put2(x + 2, y + j, C("#1e5a78"));
       }
       glow(x + bw / 2, y + bh / 2, Math.max(bw, bh) * 0.9, col, 0.5);
     };
@@ -1360,7 +1360,7 @@ var ShipGen = (() => {
         const nn = Math.max(Math.abs(xB - xA), Math.abs(yB - yA), 1);
         for (let i = 0; i <= nn; i++) {
           const px = Math.round(xA + (xB - xA) * i / nn), py = Math.round(yA + (yB - yA) * i / nn);
-          for (let a = -t; a <= t; a++) put(px + a, py, Math.abs(a) === t ? Rl[0] : a < 0 ? Rl[3] : Rl[1]);
+          for (let a = -t; a <= t; a++) put2(px + a, py, Math.abs(a) === t ? Rl[0] : a < 0 ? Rl[3] : Rl[1]);
         }
       };
       for (const [o, far] of [[-g(8), 1], [g(7), 0]]) {
@@ -1372,12 +1372,12 @@ var ShipGen = (() => {
       }
       box(cx2 - g(12), fy - g(48), g(24), g(9), R);
       box(cx2 - g(16), fy - g(72), g(32), g(25), R);
-      for (let j = 0; j < g(9); j++) for (let i = 0; i < g(11); i++) put(cx2 + g(4) + i, fy - g(68) + j, i === 0 || j === 0 || j === g(9) - 1 ? R[0] : j < g(3) ? [255, 255, 255] : GL);
-      for (let i = 0; i < g(26); i++) put(cx2 - g(13) + i, fy - g(54), C("#f0cc30"));
+      for (let j = 0; j < g(9); j++) for (let i = 0; i < g(11); i++) put2(cx2 + g(4) + i, fy - g(68) + j, i === 0 || j === 0 || j === g(9) - 1 ? R[0] : j < g(3) ? [255, 255, 255] : GL);
+      for (let i = 0; i < g(26); i++) put2(cx2 - g(13) + i, fy - g(54), C("#f0cc30"));
       box(cx2 - g(19), fy - g(82), g(17), g(11), R);
-      for (let j = 2; j < g(11) - 2; j += 3) put(cx2 - g(3), fy - g(82) + j, C("#e04a30"));
+      for (let j = 2; j < g(11) - 2; j += 3) put2(cx2 - g(3), fy - g(82) + j, C("#e04a30"));
       box(cx2 + g(6), fy - g(58), g(22), g(6), [R[0], STEEL[1], STEEL[2], STEEL[4]]);
-      put(cx2 + g(28), fy - g(55), C("#06070c"));
+      put2(cx2 + g(28), fy - g(55), C("#06070c"));
       glow(cx2 + g(9), fy - g(64), g(12), GL, 0.5);
     };
     const make = {
@@ -1387,19 +1387,19 @@ var ShipGen = (() => {
         if (Hh < 44 * U || sp.wide < bw) return 0;
         const y0 = sp.f - 1, cat = y0 - Math.round(Hh * 0.62);
         for (const px of [x, x + bw - 2]) for (let j = 0; j < Hh; j++) {
-          put(px, y0 - j, STEEL[3], 2);
-          put(px + 1, y0 - j, STEEL[1], 2);
-          if (j % (6 * U) === 0) put(px + (px === x ? 2 : -1), y0 - j, STEEL[2], 2);
+          put2(px, y0 - j, STEEL[3], 2);
+          put2(px + 1, y0 - j, STEEL[1], 2);
+          if (j % (6 * U) === 0) put2(px + (px === x ? 2 : -1), y0 - j, STEEL[2], 2);
         }
         for (let i = 0; i < bw; i++) {
-          put(x + i, y0 - Hh, STEEL[3], 2);
-          put(x + i, y0 - Hh + 1, STEEL[0], 2);
+          put2(x + i, y0 - Hh, STEEL[3], 2);
+          put2(x + i, y0 - Hh + 1, STEEL[0], 2);
         }
         for (const [a, b] of [[x + 2, x + 8 * U], [x + bw - 8 * U, x + bw - 2]]) for (let i = a; i < b; i++) {
-          put(i, cat, STEEL[4], 2);
-          put(i, cat + 1, STEEL[0], 2);
-          put(i, cat - 3 * U, STEEL[2], 2);
-          if ((i - a) % (3 * U) === 0) for (let j = 1; j < 3 * U; j++) put(i, cat - j, STEEL[2], 2);
+          put2(i, cat, STEEL[4], 2);
+          put2(i, cat + 1, STEEL[0], 2);
+          put2(i, cat - 3 * U, STEEL[2], 2);
+          if ((i - a) % (3 * U) === 0) for (let j = 1; j < 3 * U; j++) put2(i, cat - j, STEEL[2], 2);
         }
         stripes(x + 2, y0 - Hh + 2, bw - 4, U, 2);
         lit(x + 3, y0 - Hh + 2 + U, n);
@@ -1415,7 +1415,7 @@ var ShipGen = (() => {
         for (let i = 0; i < rows; i++) {
           const R = CRATES[(D.crates[n % 3] + i * 2 + n) % 5], y = sp.f - (i + 1) * bh, sh = i && D.piles[(n + i * 7) % 40] < 0.25 ? 4 * U : 0;
           box(x + sh, y, bw - sh, bh, R);
-          for (let q = 3 * U; q < bw - sh - 2; q += 3 * U) for (let j = 2; j < bh - 2; j++) put(x + sh + q, y + j, R[1]);
+          for (let q = 3 * U; q < bw - sh - 2; q += 3 * U) for (let j = 2; j < bh - 2; j++) put2(x + sh + q, y + j, R[1]);
           for (let j = 0; j < bh; j++) for (let q = 0; q < bw - sh; q++) if (own2(x + sh + q, y + j)) s.flag[(y + j) * w + x + sh + q] |= 8;
           lit(x + sh + 2, y + 2, n + i);
         }
@@ -1426,12 +1426,12 @@ var ShipGen = (() => {
         if (sp.h < 7 * U || sp.wide < bw) return 0;
         box(x, sp.f - 4 * U, bw, 4 * U, [STEEL[0], C("#5a6270"), C("#8a94a4"), C("#dfe6ee")]);
         for (let i = 2 * U; i < bw - U; i += 3 * U) {
-          put(x + i, sp.f - 4 * U - 1, C("#c8ccd4"));
-          put(x + i + 1, sp.f - 4 * U - 1, C("#8a8e98"));
-          put(x + i, sp.f - 4 * U - 2, D.dots[(n + i) % 40] < 0.5 ? C("#e04a30") : C("#58c070"));
+          put2(x + i, sp.f - 4 * U - 1, C("#c8ccd4"));
+          put2(x + i + 1, sp.f - 4 * U - 1, C("#8a8e98"));
+          put2(x + i, sp.f - 4 * U - 2, D.dots[(n + i) % 40] < 0.5 ? C("#e04a30") : C("#58c070"));
         }
-        for (let i = U; i < bw - U; i++) put(x + i, sp.c + 3 * U, i % 2 ? STEEL[2] : STEEL[3]);
-        put(x + (bw >> 1), sp.c + 3 * U + 1, LIGHTS[4]);
+        for (let i = U; i < bw - U; i++) put2(x + i, sp.c + 3 * U, i % 2 ? STEEL[2] : STEEL[3]);
+        put2(x + (bw >> 1), sp.c + 3 * U + 1, LIGHTS[4]);
         return bw + U;
       },
       bed: (x, sp, n) => {
@@ -1439,19 +1439,19 @@ var ShipGen = (() => {
         if (sp.h < 9 * U || sp.wide < bw) return 0;
         const y = sp.f - 3 * U, used = D.dots[(n * 3 + 1) % 40] < 0.6;
         for (let i = 0; i < bw; i++) {
-          put(x + i, y, C("#aab4bc"));
-          put(x + i, y - 1, i < 3 * U ? [255, 255, 255] : used ? C("#7fc8c0") : C("#e6eef0"));
-          if (i >= 3 * U && used) put(x + i, y - 2, C("#a8e0d8"));
+          put2(x + i, y, C("#aab4bc"));
+          put2(x + i, y - 1, i < 3 * U ? [255, 255, 255] : used ? C("#7fc8c0") : C("#e6eef0"));
+          if (i >= 3 * U && used) put2(x + i, y - 2, C("#a8e0d8"));
         }
         for (let j = 1; j < 3 * U; j++) {
-          put(x + 1, y + j, STEEL[1]);
-          put(x + bw - 2, y + j, STEEL[1]);
+          put2(x + 1, y + j, STEEL[1]);
+          put2(x + bw - 2, y + j, STEEL[1]);
         }
         box(x + 3 * U, y - 9 * U, 6 * U, 4 * U, [STEEL[0], C("#0a1a12"), C("#0c2218"), C("#143424")]);
-        for (let i = 1; i < 6 * U - 1; i++) put(x + 3 * U + i, y - 7 * U - (i % 5 === 2 ? 1 : i % 5 === 3 ? -1 : 0), used ? LIGHTS[0] : C("#1e5a30"));
-        for (let j = 0; j < 7 * U; j++) put(x + bw, y + 2 * U - j, STEEL[3]);
-        put(x + bw - 1, y - 5 * U + 1, C("#bfe8ff"));
-        put(x + bw - 1, y - 5 * U + 2, C("#7fc8e0"));
+        for (let i = 1; i < 6 * U - 1; i++) put2(x + 3 * U + i, y - 7 * U - (i % 5 === 2 ? 1 : i % 5 === 3 ? -1 : 0), used ? LIGHTS[0] : C("#1e5a30"));
+        for (let j = 0; j < 7 * U; j++) put2(x + bw, y + 2 * U - j, STEEL[3]);
+        put2(x + bw - 1, y - 5 * U + 1, C("#bfe8ff"));
+        put2(x + bw - 1, y - 5 * U + 2, C("#7fc8e0"));
         return bw + 3 * U;
       },
       cabinet: (x, sp) => {
@@ -1460,8 +1460,8 @@ var ShipGen = (() => {
         box(x, sp.f - bh, bw, bh, [STEEL[0], C("#8a96a0"), C("#c4ced6"), C("#f4f8fa")]);
         const mx = x + (bw >> 1), my = sp.f - bh + 3 * U;
         for (let i = -U; i <= U; i++) {
-          put(mx + i, my, C("#e03a30"));
-          put(mx, my + i, C("#e03a30"));
+          put2(mx + i, my, C("#e03a30"));
+          put2(mx, my + i, C("#e03a30"));
         }
         return bw + U;
       },
@@ -1469,40 +1469,40 @@ var ShipGen = (() => {
         const bw = 6 * U, bh = Math.min(sp.h - 3 * U, 9 * U);
         if (bh < 5 * U) return 0;
         box(x, sp.f - bh, bw, bh - U, [STEEL[0], C("#7c8c94"), C("#b4c4cc"), C("#e8f0f4")]);
-        for (let j = 2; j < bh - U - 1; j++) put(x + bw - 2, sp.f - bh + j, C("#5c6c74"));
-        put(x + 2, sp.f - (bh >> 1), STEEL[4]);
+        for (let j = 2; j < bh - U - 1; j++) put2(x + bw - 2, sp.f - bh + j, C("#5c6c74"));
+        put2(x + 2, sp.f - (bh >> 1), STEEL[4]);
         return bw;
       },
       sink: (x, sp) => {
         if (sp.h < 8 * U) return 0;
         const bw = 5 * U;
         for (let i = 0; i < bw; i++) {
-          put(x + i, sp.f - 3 * U, C("#f4f8fa"));
-          put(x + i, sp.f - 3 * U + 1, C("#8a96a0"));
+          put2(x + i, sp.f - 3 * U, C("#f4f8fa"));
+          put2(x + i, sp.f - 3 * U + 1, C("#8a96a0"));
         }
-        for (let j = 2; j < 3 * U; j++) put(x + (bw >> 1), sp.f - 3 * U + j, STEEL[2]);
+        for (let j = 2; j < 3 * U; j++) put2(x + (bw >> 1), sp.f - 3 * U + j, STEEL[2]);
         box(x, sp.f - 8 * U, bw, 4 * U, [STEEL[0], C("#3a6a88"), C("#7fc8e0"), C("#e0f8ff")]);
         return bw + U;
       },
       shower: (x, sp, n) => {
         if (sp.h < 8 * U) return 0;
         const bw = 5 * U, hy = sp.c + 3 * U;
-        for (let j = sp.c + U + 1; j <= hy; j++) put(x + 1, j, STEEL[3]);
-        for (let i = 1; i < 4 * U; i++) put(x + i, hy, STEEL[4]);
-        for (let j = hy + 2; j < sp.f - 1; j += 2) for (let i = 2; i < 4 * U; i += 2) if (D.dots[(i + j + n) % 40] < 0.6) put(x + i, j, C("#7fc8e0"));
-        for (let i = 0; i < bw; i++) put(x + i, sp.f - 1, C("#5c8ca0"));
+        for (let j = sp.c + U + 1; j <= hy; j++) put2(x + 1, j, STEEL[3]);
+        for (let i = 1; i < 4 * U; i++) put2(x + i, hy, STEEL[4]);
+        for (let j = hy + 2; j < sp.f - 1; j += 2) for (let i = 2; i < 4 * U; i += 2) if (D.dots[(i + j + n) % 40] < 0.6) put2(x + i, j, C("#7fc8e0"));
+        for (let i = 0; i < bw; i++) put2(x + i, sp.f - 1, C("#5c8ca0"));
         return bw + U;
       },
       booth: (x, sp, n) => {
         const bw = 13 * U;
         if (sp.h < 10 * U || sp.wide < bw) return 0;
         const aw = AWNINGS[D.blankets[(n * 5 + 2) % 12] % AWNINGS.length], ay = sp.f - 9 * U;
-        for (const px of [x, x + bw - 1]) for (let j = 0; j < 9 * U; j++) put(px, sp.f - 1 - j, STEEL[2]);
-        for (let i = -U; i < bw + U; i++) for (let j = 0; j < 2 * U; j++) put(x + i, ay + j, ((i + U) / (2 * U) | 0) % 2 ? aw[0] : aw[1]);
-        for (let i = -U; i < bw + U; i += 2 * U) put(x + i, ay + 2 * U, aw[0]);
+        for (const px of [x, x + bw - 1]) for (let j = 0; j < 9 * U; j++) put2(px, sp.f - 1 - j, STEEL[2]);
+        for (let i = -U; i < bw + U; i++) for (let j = 0; j < 2 * U; j++) put2(x + i, ay + j, ((i + U) / (2 * U) | 0) % 2 ? aw[0] : aw[1]);
+        for (let i = -U; i < bw + U; i += 2 * U) put2(x + i, ay + 2 * U, aw[0]);
         box(x + 1, sp.f - 4 * U, bw - 2, 4 * U, CRATES[D.crates[n % 3]]);
-        for (let i = 2; i < bw - 2; i += 2) put(x + i, sp.f - 4 * U - 1, LIGHTS[D.lights[(n * 3 + i) % 24]]);
-        put(x + (bw >> 1), ay + 2 * U + 1, LIGHTS[4]);
+        for (let i = 2; i < bw - 2; i += 2) put2(x + i, sp.f - 4 * U - 1, LIGHTS[D.lights[(n * 3 + i) % 24]]);
+        put2(x + (bw >> 1), ay + 2 * U + 1, LIGHTS[4]);
         glow(x + bw / 2, ay + 3 * U, 5 * U, LIGHTS[4], 0.5);
         return bw + 3 * U;
       },
@@ -1513,10 +1513,10 @@ var ShipGen = (() => {
         box(x, y - 2 * U, bw, 2 * U + 1, STEEL);
         for (let i = 1; i < bw - 1; i++) {
           const t = i / bw, hgt = Math.round((1.5 + 3.5 * Math.sin(Math.min(1, t * 1.25) * 3.14) ** 0.6) * U);
-          for (let j = 0; j < hgt; j++) put(x + i, y - 2 * U - 1 - j, j === hgt - 1 ? STEEL[0] : i < 3 * U ? STEEL[2] : j > hgt * 0.45 ? dith(x + i, j) < 0.7 ? col : [255, 255, 255] : C("#101826"));
+          for (let j = 0; j < hgt; j++) put2(x + i, y - 2 * U - 1 - j, j === hgt - 1 ? STEEL[0] : i < 3 * U ? STEEL[2] : j > hgt * 0.45 ? dith(x + i, j) < 0.7 ? col : [255, 255, 255] : C("#101826"));
         }
-        for (let i = 5 * U; i < 10 * U; i++) put(x + i, y - 3 * U - 1, C("#d8b090"));
-        for (let j = sp.c + U + 1; j < y - 6 * U; j++) put(x + 2 * U, j, j & 3 ? STEEL[1] : STEEL[3]);
+        for (let i = 5 * U; i < 10 * U; i++) put2(x + i, y - 3 * U - 1, C("#d8b090"));
+        for (let j = sp.c + U + 1; j < y - 6 * U; j++) put2(x + 2 * U, j, j & 3 ? STEEL[1] : STEEL[3]);
         glow(x + bw / 2, y - 4 * U, 7 * U, col, 0.6);
         lit(x + bw - 2, y - U, n);
         return bw + 2 * U;
@@ -1525,19 +1525,19 @@ var ShipGen = (() => {
         const bw = 10 * U;
         if (sp.h < 6 * U) return 0;
         const col = BLANKETS[D.blankets[(n * 7 + 1) % 12]], hi = [Math.min(255, col[0] * 1.35), Math.min(255, col[1] * 1.35), Math.min(255, col[2] * 1.35)];
-        for (let i = 0; i < bw; i++) for (let j = 0; j < 2 * U; j++) put(x + i, sp.f - 1 - U - j, j === 2 * U - 1 ? hi : col);
+        for (let i = 0; i < bw; i++) for (let j = 0; j < 2 * U; j++) put2(x + i, sp.f - 1 - U - j, j === 2 * U - 1 ? hi : col);
         for (let j = 0; j < 4 * U; j++) {
-          put(x, sp.f - 1 - U - j, j === 4 * U - 1 ? hi : col);
-          put(x + 1, sp.f - 1 - U - j, col);
+          put2(x, sp.f - 1 - U - j, j === 4 * U - 1 ? hi : col);
+          put2(x + 1, sp.f - 1 - U - j, col);
         }
-        for (const i of [1, bw - 2]) put(x + i, sp.f - 1, STEEL[1]);
+        for (const i of [1, bw - 2]) put2(x + i, sp.f - 1, STEEL[1]);
         return bw + 2 * U;
       },
       suit: (x, sp, n) => {
         if (sp.h < 10 * U) return 0;
         const col = D.lights[n * 5 % 24] % 2 ? C("#e8e4d8") : C("#e08a3c"), y = sp.f - 2 * U;
         disc(x + 2.5 * U, y - 6.4 * U, 1.7 * U, (d) => d > 0.7 ? STEEL[0] : C("#7fc8e0"), 2);
-        for (let j = 0; j < 5 * U; j++) for (let i = 0; i < 5 * U; i++) if (!(j > 3 * U && i === 2 * U)) put(x + i, y - 5 * U + j, i === 0 || i === 5 * U - 1 ? STEEL[0] : j === 0 ? [255, 255, 255] : col, 2);
+        for (let j = 0; j < 5 * U; j++) for (let i = 0; i < 5 * U; i++) if (!(j > 3 * U && i === 2 * U)) put2(x + i, y - 5 * U + j, i === 0 || i === 5 * U - 1 ? STEEL[0] : j === 0 ? [255, 255, 255] : col, 2);
         return 7 * U;
       },
       bench: (x, sp, n) => {
@@ -1545,26 +1545,26 @@ var ShipGen = (() => {
         if (sp.h < 8 * U || sp.wide < bw) return 0;
         const y = sp.f - 4 * U;
         for (let i = 0; i < bw; i++) {
-          put(x + i, y, C("#c8a070"));
-          put(x + i, y + 1, C("#5a4028"));
+          put2(x + i, y, C("#c8a070"));
+          put2(x + i, y + 1, C("#5a4028"));
         }
-        for (const i of [1, bw - 2]) for (let j = 2; j < 4 * U; j++) put(x + i, y + j, STEEL[2]);
+        for (const i of [1, bw - 2]) for (let j = 2; j < 4 * U; j++) put2(x + i, y + j, STEEL[2]);
         box(x + U, y - 2 * U, 2 * U + 1, 2 * U, STEEL);
         box(x + 5 * U, y - 3 * U, 5 * U, 3 * U, [STEEL[0], C("#3a4458"), C("#66728c"), C("#a4b0c8")]);
         if (D.dots[(n * 3 + 5) % 40] < 0.6) {
-          put(x + 5 * U, y - 3 * U - 1, [255, 255, 255]);
+          put2(x + 5 * U, y - 3 * U - 1, [255, 255, 255]);
           glow(x + 5 * U, y - 3 * U - 1, 4 * U, C("#9fe6ff"), 0.9);
         }
         for (let i = U; i < bw; i += 2 * U) {
-          put(x + i, sp.c + 3 * U + i % 3, STEEL[3]);
-          put(x + i, sp.c + 3 * U + 1 + i % 3, LIGHTS[D.lights[(n + i) % 24] % 3 + 1]);
+          put2(x + i, sp.c + 3 * U + i % 3, STEEL[3]);
+          put2(x + i, sp.c + 3 * U + 1 + i % 3, LIGHTS[D.lights[(n + i) % 24] % 3 + 1]);
         }
         return bw + 2 * U;
       },
       mirror: (x, sp) => {
         if (sp.h < 9 * U) return 0;
         box(x, sp.f - 9 * U, 4 * U, 6 * U, [C("#c8a050"), C("#5a90a8"), C("#9fd4e8"), C("#f0fcff")]);
-        for (let i = 0; i < 4 * U; i++) put(x + i, sp.f - 2 * U, C("#8a6a48"));
+        for (let i = 0; i < 4 * U; i++) put2(x + i, sp.f - 2 * U, C("#8a6a48"));
         return 5 * U;
       },
       // ----- crew: bunks with their blankets, lockers, a mess table, something green -----
@@ -1573,17 +1573,17 @@ var ShipGen = (() => {
         if (sp.h < 5 * U) return 0;
         const tiers = Math.max(1, Math.min(3, (sp.h - 2 * U) / (4 * U) | 0)), hgt = tiers * 4 * U;
         for (let j = 0; j <= hgt; j++) {
-          put(x, sp.f - 1 - j, STEEL[1]);
-          put(x + bw - 1, sp.f - 1 - j, STEEL[1]);
+          put2(x, sp.f - 1 - j, STEEL[1]);
+          put2(x + bw - 1, sp.f - 1 - j, STEEL[1]);
         }
         for (let t = 0; t < tiers; t++) {
           const y = sp.f - 1 - t * 4 * U - U;
           for (let i = 0; i < bw; i++) {
-            put(x + i, y, STEEL[0]);
-            for (let j = 1; j <= U; j++) put(x + i, y - j, i < 3 * U ? C("#f4f0e6") : j === U ? C("#d8d2c8") : C("#b4aea8"), 2);
+            put2(x + i, y, STEEL[0]);
+            for (let j = 1; j <= U; j++) put2(x + i, y - j, i < 3 * U ? C("#f4f0e6") : j === U ? C("#d8d2c8") : C("#b4aea8"), 2);
           }
           const bl = BLANKETS[D.blankets[(n * 3 + t) % 12]];
-          for (let i = 4 * U; i < bw - 1; i++) for (let j = 1; j <= U + 1; j++) put(x + i, y - j, j === U + 1 ? [Math.min(255, bl[0] * 1.35), Math.min(255, bl[1] * 1.35), Math.min(255, bl[2] * 1.35)] : bl, 2);
+          for (let i = 4 * U; i < bw - 1; i++) for (let j = 1; j <= U + 1; j++) put2(x + i, y - j, j === U + 1 ? [Math.min(255, bl[0] * 1.35), Math.min(255, bl[1] * 1.35), Math.min(255, bl[2] * 1.35)] : bl, 2);
         }
         return bw + U;
       },
@@ -1593,10 +1593,10 @@ var ShipGen = (() => {
         const R = [STEEL[0], ...[["#2a5a56", "#3c7e78", "#62aea4"], ["#3a4458", "#56627e", "#8090b0"], ["#5a3424", "#804a30", "#b06c48"]][D.blankets[n % 12] % 3].map(C)];
         box(x, sp.f - bh, bw, bh, R);
         for (let i = 1; i < bw - 1; i++) {
-          put(x + i, sp.f - bh + 2 * U, STEEL[0]);
-          put(x + i, sp.f - bh + 2 * U + 2, STEEL[0]);
+          put2(x + i, sp.f - bh + 2 * U, STEEL[0]);
+          put2(x + i, sp.f - bh + 2 * U + 2, STEEL[0]);
         }
-        put(x + bw - 2, sp.f - (bh >> 1), STEEL[4]);
+        put2(x + bw - 2, sp.f - (bh >> 1), STEEL[4]);
         return bw;
       },
       table: (x, sp) => {
@@ -1604,18 +1604,18 @@ var ShipGen = (() => {
         if (sp.h < 6 * U) return 0;
         const y = sp.f - 3 * U;
         for (let i = 0; i < bw; i++) {
-          put(x + i, y, C("#c8a070"));
-          put(x + i, y + 1, C("#5a4028"));
+          put2(x + i, y, C("#c8a070"));
+          put2(x + i, y + 1, C("#5a4028"));
         }
-        for (let j = 2; j < 3 * U; j++) put(x + (bw >> 1), y + j, STEEL[1]);
-        for (const sx of [x - U, x + bw - U]) for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 2 * U; i++) put(sx + i, sp.f - 1 - j, j === 2 * U - 1 ? C("#8a96aa") : STEEL[1]);
-        put(x + 2 * U, y - 1, [255, 255, 255]);
-        for (let j = 1; j <= 2 * U; j++) put(x + bw - 2 * U, y - j, j > U ? C("#3c8a50") : C("#58c070"));
+        for (let j = 2; j < 3 * U; j++) put2(x + (bw >> 1), y + j, STEEL[1]);
+        for (const sx of [x - U, x + bw - U]) for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 2 * U; i++) put2(sx + i, sp.f - 1 - j, j === 2 * U - 1 ? C("#8a96aa") : STEEL[1]);
+        put2(x + 2 * U, y - 1, [255, 255, 255]);
+        for (let j = 1; j <= 2 * U; j++) put2(x + bw - 2 * U, y - j, j > U ? C("#3c8a50") : C("#58c070"));
         return bw + 2 * U;
       },
       plant: (x, sp) => {
         if (sp.h < 6 * U) return 0;
-        for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 2 * U; i++) put(x + U + i, sp.f - 1 - j, j === 2 * U - 1 ? C("#d08050") : C("#9a5030"));
+        for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 2 * U; i++) put2(x + U + i, sp.f - 1 - j, j === 2 * U - 1 ? C("#d08050") : C("#9a5030"));
         disc(x + 2 * U, sp.f - 4 * U, 2.2 * U, (d, px, py) => dith(px, py) < 0.25 && d > 0.5 ? null : d > 0.75 ? C("#1e5a30") : dith(px, py) < 0.5 ? C("#3c9a50") : C("#62c870"), 2);
         return 4 * U;
       },
@@ -1624,13 +1624,13 @@ var ShipGen = (() => {
         const bw = 8 * U;
         if (sp.h < 6 * U) return 0;
         for (let j = 0; j < 3 * U; j++) {
-          put(x + U, sp.f - 1 - j, STEEL[1]);
+          put2(x + U, sp.f - 1 - j, STEEL[1]);
         }
-        for (let i = 0; i < 2 * U + 1; i++) put(x + i, sp.f - 1 - 2 * U, STEEL[3]);
+        for (let i = 0; i < 2 * U + 1; i++) put2(x + i, sp.f - 1 - 2 * U, STEEL[3]);
         box(x + 4 * U, sp.f - 3 * U, 4 * U, 3 * U, STEEL);
         for (let i = 1; i < 4 * U - 1; i++) lit(x + 4 * U + i, sp.f - 3 * U + 1, n * 5 + i);
         const sc = LIGHTS[D.lights[n % 24] % 2 ? 3 : 0];
-        for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 3 * U; i++) put(x + 5 * U + i, sp.f - 4 * U - 1 - j, i === 0 || j === 2 * U - 1 ? STEEL[0] : (i + j) % 3 ? sc : [255, 255, 255]);
+        for (let j = 0; j < 2 * U; j++) for (let i = 0; i < 3 * U; i++) put2(x + 5 * U + i, sp.f - 4 * U - 1 - j, i === 0 || j === 2 * U - 1 ? STEEL[0] : (i + j) % 3 ? sc : [255, 255, 255]);
         return bw + U;
       },
       rack: (x, sp, n) => {
@@ -1645,10 +1645,10 @@ var ShipGen = (() => {
       chair: (x, sp) => {
         const bw = 5 * U;
         if (sp.h < 7 * U) return 0;
-        for (let i = 0; i < bw; i++) for (let j = 0; j < U; j++) put(x + i, sp.f - 1 - j, STEEL[2]);
-        for (let j = 0; j < 4 * U; j++) put(x + U, sp.f - 1 - U - j, j > 3 * U - 1 ? C("#c05038") : C("#7a2c20"));
-        for (let i = 0; i < 3 * U; i++) put(x + U + i, sp.f - 1 - 2 * U, C("#c05038"));
-        put(x + 4 * U - 1, sp.f - 2 - 2 * U, LIGHTS[3]);
+        for (let i = 0; i < bw; i++) for (let j = 0; j < U; j++) put2(x + i, sp.f - 1 - j, STEEL[2]);
+        for (let j = 0; j < 4 * U; j++) put2(x + U, sp.f - 1 - U - j, j > 3 * U - 1 ? C("#c05038") : C("#7a2c20"));
+        for (let i = 0; i < 3 * U; i++) put2(x + U + i, sp.f - 1 - 2 * U, C("#c05038"));
+        put2(x + 4 * U - 1, sp.f - 2 - 2 * U, LIGHTS[3]);
         return bw + U;
       },
       // ----- cargo: crates, drums -----
@@ -1664,8 +1664,8 @@ var ShipGen = (() => {
             const px = x + (bw - cw >> 1) + q, py = y - bh + j;
             if (own2(px, py)) s.flag[py * w + px] |= 8;
           }
-          if (cw > 4 * U) for (let j = 1; j < bh - 1; j++) put(x + (bw - cw >> 1) + (cw >> 1), y - bh + j, Rc[1]);
-          else put(x + (bw >> 1), y - (bh >> 1) - 1, Rc[3]);
+          if (cw > 4 * U) for (let j = 1; j < bh - 1; j++) put2(x + (bw - cw >> 1) + (cw >> 1), y - bh + j, Rc[1]);
+          else put2(x + (bw >> 1), y - (bh >> 1) - 1, Rc[3]);
           y -= bh;
           cw = Math.max(3 * U, cw - 2 * U * Math.round(D.piles[(n + i + 20) % 40]));
           i++;
@@ -1677,7 +1677,7 @@ var ShipGen = (() => {
         const cnt = 1 + Math.round(D.piles[(n + 30) % 40] * 2), R = TANKS[(D.tint + n) % 4];
         for (let i = 0; i < cnt; i++) {
           tube(x + i * 3 * U, sp.f - 4 * U, 3 * U, 4 * U, R, false, 2);
-          for (let q = 0; q < 3 * U; q++) put(x + i * 3 * U + q, sp.f - 3 * U, R[0], 2);
+          for (let q = 0; q < 3 * U; q++) put2(x + i * 3 * U + q, sp.f - 3 * U, R[0], 2);
         }
         return cnt * 3 * U + U;
       },
@@ -1687,15 +1687,15 @@ var ShipGen = (() => {
         if (sp.h < 6 * U || bw < 6 * U) return 0;
         const tip = D.kind2 ? C("#e04a30") : C("#f0cc30");
         for (let y = sp.f - 1; y - 4 * U > sp.c + U; y -= 4 * U) {
-          for (let i = 0; i < bw; i++) put(x + i, y, STEEL[1]);
+          for (let i = 0; i < bw; i++) put2(x + i, y, STEEL[1]);
           for (let i = U; i < bw - U; i += 2 * U) for (let q = 0; q < U; q++) {
-            for (let j = 1; j <= 2 * U; j++) put(x + i + q, y - j, j === 1 ? C("#7a5a1c") : q === 0 ? C("#f0cc50") : C("#b08a30"));
-            for (let j = 0; j < U; j++) put(x + i + q, y - 2 * U - 1 - j, tip);
+            for (let j = 1; j <= 2 * U; j++) put2(x + i + q, y - j, j === 1 ? C("#7a5a1c") : q === 0 ? C("#f0cc50") : C("#b08a30"));
+            for (let j = 0; j < U; j++) put2(x + i + q, y - 2 * U - 1 - j, tip);
           }
         }
         for (let y = sp.c + 2 * U; y < sp.f; y++) {
-          put(x, y, STEEL[3]);
-          put(x + bw - 1, y, STEEL[1]);
+          put2(x, y, STEEL[3]);
+          put2(x + bw - 1, y, STEEL[1]);
         }
         return bw + U;
       },
@@ -1705,27 +1705,27 @@ var ShipGen = (() => {
         for (let y = sp.f - 1; y - 3 * U > sp.c + U; y -= 3 * U) {
           for (let j = 0; j < 2 * U; j++) for (let i = U; i < bw - U; i++) {
             const nose = i >= bw - 3 * U, tail = i < 2 * U;
-            put(x + i, y - 1 - j, nose ? j === 2 * U - 1 ? C("#ff7a5a") : C("#c8382a") : tail ? STEEL[1] : j === 2 * U - 1 ? C("#f2f4f8") : j === 0 ? C("#7c8698") : C("#c2c8d4"));
+            put2(x + i, y - 1 - j, nose ? j === 2 * U - 1 ? C("#ff7a5a") : C("#c8382a") : tail ? STEEL[1] : j === 2 * U - 1 ? C("#f2f4f8") : j === 0 ? C("#7c8698") : C("#c2c8d4"));
           }
-          for (let i = 0; i < bw; i += 4 * U) put(x + i, y, STEEL[3]);
+          for (let i = 0; i < bw; i += 4 * U) put2(x + i, y, STEEL[3]);
         }
-        for (let y = sp.c + 2 * U; y < sp.f; y++) put(x, y, STEEL[2]);
+        for (let y = sp.c + 2 * U; y < sp.f; y++) put2(x, y, STEEL[2]);
         return bw + U;
       },
       cells: (x, sp, n) => {
         const bw = 4 * U, bh = Math.min(sp.h - 2 * U, 8 * U);
         if (bh < 5 * U) return 0;
         box(x, sp.f - bh, bw, bh, STEEL);
-        for (let j = 2; j < bh - 2; j++) for (let q = 0; q < Math.max(1, 2 * U - 2); q++) put(x + U + q + (U > 1 ? 0 : 0), sp.f - bh + j, j % (2 * U) === 0 ? C("#1e5a78") : q ? C("#7fe0ff") : C("#d0f8ff"));
-        put(x + (bw >> 1), sp.f - bh - 1, C("#c88a48"));
+        for (let j = 2; j < bh - 2; j++) for (let q = 0; q < Math.max(1, 2 * U - 2); q++) put2(x + U + q + (U > 1 ? 0 : 0), sp.f - bh + j, j % (2 * U) === 0 ? C("#1e5a78") : q ? C("#7fe0ff") : C("#d0f8ff"));
+        put2(x + (bw >> 1), sp.f - bh - 1, C("#c88a48"));
         if (n % 2 === 0) glow(x + bw / 2, sp.f - bh / 2, bh * 0.9, C("#7fe0ff"), 0.45);
         return bw + U;
       },
       hoist: (x, sp) => {
         if (sp.h < 7 * U) return 0;
         for (let y = sp.c + U + 1; y < sp.f; y++) {
-          put(x + U, y, STEEL[3]);
-          put(x + U + 1, y, STEEL[1]);
+          put2(x + U, y, STEEL[3]);
+          put2(x + U + 1, y, STEEL[1]);
         }
         box(x, sp.f - 5 * U, 3 * U + 1, 3 * U, [STEEL[0], C("#6a5a1c"), C("#b0942c"), C("#f0cc50")]);
         return 4 * U + 1;
@@ -1787,7 +1787,7 @@ var ShipGen = (() => {
           const y = mid.f - (i + 1) * (th + U);
           tube(xa + 3 * U, y, rw - 6 * U, th, R, true, 2);
           stripes(xa + 3 * U + Math.round((rw - 6 * U) * (0.2 + 0.5 * D.a)), y + 1, 2 * U, th - 2, 2);
-          for (const sx of [xa + 5 * U, xb - 6 * U]) for (let j = 0; j < U; j++) for (let q = 0; q < 2 * U; q++) put(sx + q, y + th + j, STEEL[2], 2);
+          for (const sx of [xa + 5 * U, xb - 6 * U]) for (let j = 0; j < U; j++) for (let q = 0; q < 2 * U; q++) put2(sx + q, y + th + j, STEEL[2], 2);
         }
       } else if (kind === 2 && rh >= 10 * U) {
         const rad = Math.min(rh * 0.4, 9 * U), cnt = Math.max(1, (rw - 2 * U) / (rad * 2 + 2 * U) | 0), gap = (rw - cnt * rad * 2) / (cnt + 1);
@@ -1797,7 +1797,7 @@ var ShipGen = (() => {
             const lx = (px - sx) / rad, ly = (py - sy) / rad, t = lx * 0.5 + ly * 0.7;
             return d > 0.9 ? R[0] : Math.abs(py + 0.5 - sy) < U * 0.6 ? R[1] : t < -0.45 ? R[4] : t < -0.1 ? R[3] : t < 0.4 ? R[2] : R[1];
           }, 2);
-          for (let j = 0; j < 2 * U; j++) for (let q = -2 * U; q <= 2 * U; q++) if (Math.abs(q) > 2 * U - 2 - j || j === 2 * U - 1) put(sx + q, sp.f - 1 - j, STEEL[2], 2);
+          for (let j = 0; j < 2 * U; j++) for (let q = -2 * U; q <= 2 * U; q++) if (Math.abs(q) > 2 * U - 2 - j || j === 2 * U - 1) put2(sx + q, sp.f - 1 - j, STEEL[2], 2);
         }
       } else {
         const cnt = Math.max(1, Math.round(rw / (12 * U))), tw = Math.max(4, Math.min(10 * U, ((rw - 2 * U) / cnt | 0) - 2 * U)), gap = (rw - cnt * tw) / (cnt + 1);
@@ -1807,12 +1807,12 @@ var ShipGen = (() => {
           const y = sp.c + 3 * U, bh = sp.f - y;
           tube(x, y, tw, bh, R, false, 2);
           if (bh > 8 * U) stripes(x + 1, y + Math.round(bh * 0.3), tw - 2, 2 * U, 2);
-          for (let j = 0; j < Math.min(bh - 4, 6 * U); j++) put(x + tw - 2, sp.f - 2 - j, j < Math.round(D.dots[i] * 6 * U) ? LIGHTS[0] : STEEL[0], 2);
+          for (let j = 0; j < Math.min(bh - 4, 6 * U); j++) put2(x + tw - 2, sp.f - 2 - j, j < Math.round(D.dots[i] * 6 * U) ? LIGHTS[0] : STEEL[0], 2);
           for (let j = sp.c + U + 1; j < y; j++) {
-            put(x + (tw >> 1), j, STEEL[3], 2);
-            put(x + (tw >> 1) + 1, j, STEEL[1], 2);
+            put2(x + (tw >> 1), j, STEEL[3], 2);
+            put2(x + (tw >> 1) + 1, j, STEEL[1], 2);
           }
-          put(x + 1, sp.f - 2, C("#e04a30"), 2);
+          put2(x + 1, sp.f - 2, C("#e04a30"), 2);
         }
       }
     } else if (look === "reactor") {
@@ -1821,28 +1821,28 @@ var ShipGen = (() => {
         glow(sx, sy, R * 2.6, hot[1], 1);
         for (const [dx, dy] of [[1, 0], [-1, 0]]) for (let i = R * 1.1; i < rw; i++) {
           const x = Math.round(sx + dx * i);
-          put(x, sy - 1, C("#2a5a6a"));
-          put(x, sy, (x & 3) === 0 ? C("#d0f8ff") : C("#7fe0ff"));
-          put(x, sy + 1, C("#1c3c4a"));
-          if ((x - xa) % (6 * U) === 0) for (let j = -2; j <= 2; j++) put(x, sy + j, STEEL[3]);
+          put2(x, sy - 1, C("#2a5a6a"));
+          put2(x, sy, (x & 3) === 0 ? C("#d0f8ff") : C("#7fe0ff"));
+          put2(x, sy + 1, C("#1c3c4a"));
+          if ((x - xa) % (6 * U) === 0) for (let j = -2; j <= 2; j++) put2(x, sy + j, STEEL[3]);
         }
-        for (let y = Math.round(sy + R); y < mid.f; y++) for (let q = -U; q <= U; q++) put(sx + q, y, q < 0 ? STEEL[3] : STEEL[1]);
+        for (let y = Math.round(sy + R); y < mid.f; y++) for (let q = -U; q <= U; q++) put2(sx + q, y, q < 0 ? STEEL[3] : STEEL[1]);
         for (let y = mid.c + U + 1; y < sy - R; y++) {
-          put(sx - 1, y, STEEL[3]);
-          put(sx, y, STEEL[1]);
+          put2(sx - 1, y, STEEL[3]);
+          put2(sx, y, STEEL[1]);
         }
         disc(sx, sy, R * 1.2, (d, px, py) => {
           const up = px + py < sx + sy;
           return d > 0.9 ? STEEL[0] : d > 0.74 ? up ? STEEL[4] : STEEL[2] : d > 0.68 ? STEEL[0] : d > 0.5 ? dith(px, py) < 0.5 ? hot[0] : hot[1] : d > 0.3 ? dith(px, py) < 0.4 ? hot[1] : hot[2] : hot[3];
         }, 5);
-        for (let a = 0; a < 8; a++) put(sx + Math.cos(a * 0.785 + 0.39) * R * 0.98, sy + Math.sin(a * 0.785 + 0.39) * R * 0.98, STEEL[0], 5);
+        for (let a = 0; a < 8; a++) put2(sx + Math.cos(a * 0.785 + 0.39) * R * 0.98, sy + Math.sin(a * 0.785 + 0.39) * R * 0.98, STEEL[0], 5);
       };
       if (kind === 1 && rh >= 12 * U) {
         const x = Math.round(cx), y0 = mid.c + 3 * U, y1 = mid.f - 2 * U;
         glow(cx, cy, rh * 0.9, hot[1], 1);
         for (let y = y0; y <= y1; y++) for (let q = -2 * U; q <= 2 * U; q++) {
           const a = Math.abs(q) / (2 * U), band = (y - y0) % (4 * U) === 0;
-          put(x + q, y, band ? q < 0 ? STEEL[4] : STEEL[2] : a > 0.8 ? STEEL[0] : a > 0.5 ? hot[1] : a > 0.2 ? hot[2] : hot[3], 5);
+          put2(x + q, y, band ? q < 0 ? STEEL[4] : STEEL[2] : a > 0.8 ? STEEL[0] : a > 0.5 ? hot[1] : a > 0.2 ? hot[2] : hot[3], 5);
         }
         for (const y of [y0 - 2 * U, y1 + 1]) box(x - 4 * U, y, 8 * U + 1, 2 * U, STEEL, 4);
         for (const sx of [x - 7 * U, x + 5 * U]) for (let y = y0 + U; y < y1 - 2 * U; y += 3 * U) box(sx, y, 3 * U, 2 * U, [STEEL[0], C("#6a3a1c"), C("#b06a30"), C("#e8a860")], 4);
@@ -1852,7 +1852,7 @@ var ShipGen = (() => {
         core(Math.round(cx + rw * 0.22), Math.round(cy), R);
       } else core(Math.round(cx), Math.round(cy), Math.max(2, Math.min(rw, rh) * 0.34));
       if (!small2) {
-        for (let x = xa + 1; x < xb; x++) if (own2(x, fl[x - X0])) put(x, fl[x - X0], ((x - xa) / (2 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
+        for (let x = xa + 1; x < xb; x++) if (own2(x, fl[x - X0])) put2(x, fl[x - X0], ((x - xa) / (2 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
         const at = D.order < 0.5 ? xa + 2 * U : xb - 6 * U, sp = span(at, at + 3 * U);
         if (sp && rw > 22 * U) make.console(at, sp, 3);
       }
@@ -1861,19 +1861,19 @@ var ShipGen = (() => {
       if (block) {
         const y0 = top + 3 * U, bh = mid.f - y0 - U;
         box(xa + 2 * U, y0, x1 - xa - 2 * U, bh, R, 3);
-        for (let x = xa + 3 * U; x < x1 - U; x += 2) for (let y = y0 + 2; y < y0 + bh * 0.45; y++) put(x, y, R[x % 4 ? 3 : 1]);
+        for (let x = xa + 3 * U; x < x1 - U; x += 2) for (let y = y0 + 2; y < y0 + bh * 0.45; y++) put2(x, y, R[x % 4 ? 3 : 1]);
         const sy = Math.round(y0 + bh * 0.7);
         glow((xa + x1) / 2, sy, bh * 0.6, C("#4fd8ff"), 0.8);
-        for (let x = xa + 4 * U; x < x1 - 2 * U; x++) for (let j = -U; j <= U; j++) put(x, sy + j, j === 0 ? C("#e0fbff") : Math.abs(j) === U ? STEEL[0] : x & 3 ? C("#4fd8ff") : C("#b8f4ff"), 4);
+        for (let x = xa + 4 * U; x < x1 - 2 * U; x++) for (let j = -U; j <= U; j++) put2(x, sy + j, j === 0 ? C("#e0fbff") : Math.abs(j) === U ? STEEL[0] : x & 3 ? C("#4fd8ff") : C("#b8f4ff"), 4);
       } else for (let i = 0; i < rows; i++) {
         const y = Math.round(top + U + 1 + (i + 0.5) * (rh - U) / rows - th / 2);
         tube(xa + U, y, x1 - xa - U, th, R, true, 3);
         for (let x = xa + U + 3 * U; x < x1 - 1; x += 6 * U) for (let j = 0; j < th; j++) {
-          put(x, y + j, R[0]);
-          put(x + 1, y + j, j < th * 0.4 ? R[4] : R[2]);
+          put2(x, y + j, R[0]);
+          put2(x + 1, y + j, j < th * 0.4 ? R[4] : R[2]);
         }
         for (let x = xa + U; x < x1; x++) {
-          put(x, y + th + (U > 1 ? 1 : 0), (x - xa) % (3 * U) ? C("#4fd8ff") : C("#e0fbff"), 3);
+          put2(x, y + th + (U > 1 ? 1 : 0), (x - xa) % (3 * U) ? C("#4fd8ff") : C("#e0fbff"), 3);
           tone(x, y + th + 1 + (U > 1 ? 1 : 0), 1.3, C("#4fd8ff"), 0.2);
         }
       }
@@ -1883,35 +1883,35 @@ var ShipGen = (() => {
       }
     } else if (look === "hangar") {
       for (let x = xa + 1; x < xb; x++) {
-        put(x, top + 5 * U, STEEL[3], 2);
-        put(x, top + 5 * U + 1, STEEL[0], 2);
-        if ((x - xa) % (4 * U) === 0) put(x, top + 5 * U - 1, STEEL[1], 2);
+        put2(x, top + 5 * U, STEEL[3], 2);
+        put2(x, top + 5 * U + 1, STEEL[0], 2);
+        if ((x - xa) % (4 * U) === 0) put2(x, top + 5 * U - 1, STEEL[1], 2);
       }
       for (let i = 0, x = xa + 30 * U; x < xb - 20 * U; x += (70 + Math.round(D.piles[i % 40] * 60)) * U, i++) {
         const drop = (6 + Math.round(D.dots[i % 40] * 14)) * U, y = top + 5 * U + 2;
         box(x - 3 * U, y, 7 * U, 3 * U, [STEEL[0], C("#6a5a1c"), C("#b0942c"), C("#f0cc50")], 2);
-        for (let j = 0; j < drop; j++) put(x, y + 3 * U + j, STEEL[3], 2);
-        put(x - 1, y + 3 * U + drop, STEEL[4], 2);
-        put(x + 1, y + 3 * U + drop, STEEL[4], 2);
-        put(x, y + 3 * U + drop + 1, STEEL[4], 2);
+        for (let j = 0; j < drop; j++) put2(x, y + 3 * U + j, STEEL[3], 2);
+        put2(x - 1, y + 3 * U + drop, STEEL[4], 2);
+        put2(x + 1, y + 3 * U + drop, STEEL[4], 2);
+        put2(x, y + 3 * U + drop + 1, STEEL[4], 2);
       }
       furnish(D.order < 0.5 ? ["gantry", "gantry", "crates", "gantry", "gantry", "drums", "gantry"] : ["gantry", "crates", "gantry", "gantry", "gantry", "ammo", "gantry"], xa + 6 * U, xb - 6 * U);
-      for (let x = xa + 1; x < xb; x++) if (own2(x, fl[x - X0])) put(x, fl[x - X0], ((x - xa) / (3 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
+      for (let x = xa + 1; x < xb; x++) if (own2(x, fl[x - X0])) put2(x, fl[x - X0], ((x - xa) / (3 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
     } else if (look === "well") {
       for (let y = top; y <= bot; y++) for (let x = xa; x <= xb; x++) {
         const e = Math.min(x - xa, xb - x);
-        put(x, y, e < 2 * U ? ((y - top) / (2 * U) | 0) % 2 ? C("#d6a828") : C("#221e18") : (x - xa) % (8 * U) === 0 ? STEEL[0] : (y - top) % (10 * U) === 0 ? STEEL[2] : C("#161a24"), 2);
+        put2(x, y, e < 2 * U ? ((y - top) / (2 * U) | 0) % 2 ? C("#d6a828") : C("#221e18") : (x - xa) % (8 * U) === 0 ? STEEL[0] : (y - top) % (10 * U) === 0 ? STEEL[2] : C("#161a24"), 2);
       }
       stripes(xa + 3 * U, bot - 2 * U, rw - 6 * U, 2 * U, 2);
       for (const lx of [xa + 4 * U, xb - 4 * U]) for (let y = top + 3 * U; y < bot - U; y += 8 * U) {
-        put(lx, y, LIGHTS[1]);
+        put2(lx, y, LIGHTS[1]);
         glow(lx, y, 5 * U, LIGHTS[1], 0.5);
       }
       if (rw > 60 * U && rh > 50 * U) walker(Math.round(cx), bot - 2 * U, Math.min(rh - 12 * U, 80 * U), WALKERS[D.tint], 2);
     } else if (look === "hold") {
       for (let x = xa + 1; x < xb; x++) {
-        put(x, top + 4 * U, STEEL[3], 2);
-        put(x, top + 4 * U + 1, STEEL[0], 2);
+        put2(x, top + 4 * U, STEEL[3], 2);
+        put2(x, top + 4 * U + 1, STEEL[0], 2);
       }
       furnish(D.order < 0.5 ? ["container", "container", "crates", "container", "drums", "container"] : ["container", "drums", "container", "container", "crates", "container"], xa + 3 * U, xb - 3 * U);
     } else if (look === "mess") {
@@ -1935,7 +1935,7 @@ var ShipGen = (() => {
         const wx = xa + 5 * U, ww = rw - 10 * U, wy = top + 3 * U, wh = Math.min(rh - 12 * U, 30 * U);
         for (let j = 0; j < wh; j++) for (let i = 0; i < ww; i++) {
           const fr = i === 0 || j === 0 || i === ww - 1 || j === wh - 1 || i % (14 * U) === 0, d = Math.hypot(i - ww * (0.3 + 0.4 * D.a), j - wh * 2.3) / (wh * 1.9);
-          put(wx + i, wy + j, fr ? STEEL[3] : d < 1 ? d > 0.965 ? C("#bfe8ff") : dith(i + (j * 3 >> 2), j) < 0.3 + D.b * 0.3 ? C("#2e7a84") : C("#1e4a78") : (i * 7 + j * 13 + (D.c * 50 | 0)) % 61 === 0 ? [255, 255, 255] : C("#04060c"), 2);
+          put2(wx + i, wy + j, fr ? STEEL[3] : d < 1 ? d > 0.965 ? C("#bfe8ff") : dith(i + (j * 3 >> 2), j) < 0.3 + D.b * 0.3 ? C("#2e7a84") : C("#1e4a78") : (i * 7 + j * 13 + (D.c * 50 | 0)) % 61 === 0 ? [255, 255, 255] : C("#04060c"), 2);
         }
       }
       furnish([["sofa", "plant", "table", "sofa", "plant"], ["table", "sofa", "sofa", "plant", "table"], ["plant", "sofa", "table", "plant", "sofa"]][D.kind]);
@@ -1949,7 +1949,7 @@ var ShipGen = (() => {
       furnish(["station", "rack", "station", "station"], xa + 3 * U, hx - Math.round(R * 1.5));
       furnish(["station", "station", "rack", "chair"], hx + Math.round(R * 1.5), xb - 3 * U);
       box(hx - Math.round(R * 1.2), ty, Math.round(R * 2.4), 4 * U, STEEL, 4);
-      for (let i = -R; i <= R; i += 2) put(hx + i, ty, LIGHTS[3]);
+      for (let i = -R; i <= R; i += 2) put2(hx + i, ty, LIGHTS[3]);
       for (let j = 1; j < R * 2.3; j++) for (let i = -R; i <= R; i++) if (dith(hx + i, ty - j) < 0.2 * (1 - j / (R * 2.3))) tone(hx + i, ty - j, 1.3, LIGHTS[3], 0.3);
       disc(hx, wy, R * 0.85, (d, px, py) => d > 0.9 ? LIGHTS[3] : (px + py) % 5 === 0 || Math.abs(py + 0.5 - wy) < 0.6 || Math.abs(px + 0.5 - hx) < 0.6 ? C("#3aa0d0") : dith(px, py) < 0.3 ? C("#1e5a78") : null, 2);
       glow(hx, wy, R * 1.9, LIGHTS[3], 0.7);
@@ -1958,47 +1958,47 @@ var ShipGen = (() => {
       for (let x = xa + 1; x < xb; x++) {
         const f = fl[x - X0];
         if (f < 0) continue;
-        put(x, top + 2 * U + 1, (x - xa) % (13 * U) === 0 ? STEEL[4] : P1, 2);
-        put(x, top + 2 * U + 2, P2, 2);
-        if ((x - xa) % (8 * U) === 4 * U && rh > 6 * U) put(x, f - 1, T2.lamp, 2);
+        put2(x, top + 2 * U + 1, (x - xa) % (13 * U) === 0 ? STEEL[4] : P1, 2);
+        put2(x, top + 2 * U + 2, P2, 2);
+        if ((x - xa) % (8 * U) === 4 * U && rh > 6 * U) put2(x, f - 1, T2.lamp, 2);
       }
       if (rh >= 12 * U) for (let i = 0, x = xa + (8 + Math.round(D.a * 14)) * U; x < xb - 10 * U; x += (26 + Math.round(D.piles[i % 40] * 22)) * U, i++) {
         const sp = span(x, x + 7 * U);
         if (!sp) continue;
         const dh = Math.min(sp.h - 5 * U, 9 * U);
         box(x, sp.f - dh, 7 * U, dh, [STEEL[0], T2.wall[0], T2.wall[1], STEEL[3]], 2);
-        for (let j = 2; j < dh - 1; j++) put(x + 3 * U, sp.f - dh + j, STEEL[0], 2);
-        put(x + 8 * U, sp.f - (dh >> 1) - 1, LIGHTS[D.lights[i % 24] % 3]);
+        for (let j = 2; j < dh - 1; j++) put2(x + 3 * U, sp.f - dh + j, STEEL[0], 2);
+        put2(x + 8 * U, sp.f - (dh >> 1) - 1, LIGHTS[D.lights[i % 24] % 3]);
       }
     } else if (look === "airlock") {
       const dh = Math.max(6 * U, Math.min(rh - 6 * U, 30 * U)), dw = 9 * U;
       box(xa + 3 * U, mid.f - dh, dw, dh, [C("#ffb030"), C("#0c0e14"), C("#141822"), C("#1c2230")], 4);
-      for (let j = 2; j < dh - 1; j++) put(xa + 3 * U + (dw >> 1), mid.f - dh + j, STEEL[0], 4);
+      for (let j = 2; j < dh - 1; j++) put2(xa + 3 * U + (dw >> 1), mid.f - dh + j, STEEL[0], 4);
       furnish(["suit", "suit", "locker", "console"], xa + 15 * U, xb - 12 * U);
-      for (let x = xa + 1; x <= xb; x++) if (x > xb - 16 * U && own2(x, fl[x - X0])) put(x, fl[x - X0], ((x - xa) / (2 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
+      for (let x = xa + 1; x <= xb; x++) if (x > xb - 16 * U && own2(x, fl[x - X0])) put2(x, fl[x - X0], ((x - xa) / (2 * U) | 0) % 2 ? C("#f0cc30") : C("#18180c"), 2);
       glow(xb - 6 * U, cy, rh * 0.7, LIGHTS[1], 0.6);
     } else if (look === "lift") {
-      for (let y = top; y <= bot; y++) for (let x = xa; x <= xb; x++) put(x, y, x === xa || x === xb ? STEEL[2] : (y - top) % (10 * U) === 0 ? STEEL[1] : C("#0b0d14"), 2);
+      for (let y = top; y <= bot; y++) for (let x = xa; x <= xb; x++) put2(x, y, x === xa || x === xb ? STEEL[2] : (y - top) % (10 * U) === 0 ? STEEL[1] : C("#0b0d14"), 2);
       const r1 = xa + Math.round(rw * 0.2), r2 = xb - Math.round(rw * 0.2), mx = Math.round(cx);
       for (let y = top + 1; y < bot; y++) {
-        put(r1, y, STEEL[3]);
-        put(r2, y, STEEL[3]);
+        put2(r1, y, STEEL[3]);
+        put2(r2, y, STEEL[3]);
         if ((y - top) % (5 * U) === 0) {
-          put(r1 + 1, y, STEEL[4]);
-          put(r2 - 1, y, STEEL[4]);
+          put2(r1 + 1, y, STEEL[4]);
+          put2(r2 - 1, y, STEEL[4]);
         }
       }
       for (const sy of r.stopsY || []) {
         for (let j = 0; j < 9 * U; j++) {
-          put(xa, sy - j, C("#ffb030"));
-          put(xb, sy - j, C("#ffb030"));
+          put2(xa, sy - j, C("#ffb030"));
+          put2(xb, sy - j, C("#ffb030"));
         }
-        for (let x = xa; x <= xb; x++) put(x, sy + 1, STEEL[4]);
-        put(xa + 1, sy - 10 * U, LIGHTS[0]);
-        put(xb - 1, sy - 10 * U, LIGHTS[0]);
+        for (let x = xa; x <= xb; x++) put2(x, sy + 1, STEEL[4]);
+        put2(xa + 1, sy - 10 * U, LIGHTS[0]);
+        put2(xb - 1, sy - 10 * U, LIGHTS[0]);
       }
       const ch = Math.min(22 * U, rh >> 1), cw = r2 - r1 - 3, stops = r.stopsY || [], at = stops.length ? stops[D.a * stops.length | 0] - ch : top + 4 * U + Math.round(D.a * (rh - ch - 8 * U)), cyT = Math.max(top + 2 * U, at);
-      for (let y = top + 1; y < cyT; y++) put(mx, y, y & 1 ? STEEL[1] : STEEL[3]);
+      for (let y = top + 1; y < cyT; y++) put2(mx, y, y & 1 ? STEEL[1] : STEEL[3]);
       box(r1 + 2, cyT, cw, ch, [STEEL[0], C("#56627e"), C("#7482a0"), C("#c4d0e8")], 4);
       box(r1 + 4, cyT + 3 * U, cw - 4, Math.max(3, Math.min(9 * U, ch - 8 * U)), [STEEL[0], C("#806a30"), C("#ffdf9a"), C("#fff6d0")], 3);
       stripes(r1 + 3, cyT + ch - 2 * U - 1, cw - 2, U);
@@ -2013,15 +2013,15 @@ var ShipGen = (() => {
         for (let i = 0; i < 3; i++) {
           const tx = xb - (6 + i * 9) * U, tyc = mid.f - 6 * U;
           if (tx < xa + 30 * U) break;
-          for (let j = 0; j < 4 * U; j++) put(tx, mid.f - 1 - j, STEEL[2]);
+          for (let j = 0; j < 4 * U; j++) put2(tx, mid.f - 1 - j, STEEL[2]);
           disc(tx + 0.5, tyc, 2.6 * U, (d) => d > 0.8 ? STEEL[0] : d > 0.55 ? [240, 240, 232] : d > 0.3 ? C("#e04a30") : [255, 255, 255], 2);
         }
-        for (let x = xa + 19 * U; x < xb - 10 * U; x += 3) put(x, mid.f - 6 * U, x % 9 ? C("#5a4a1c") : C("#ffd24a"));
+        for (let x = xa + 19 * U; x < xb - 10 * U; x += 3) put2(x, mid.f - 6 * U, x % 9 ? C("#5a4a1c") : C("#ffd24a"));
       }
     } else if (look === "engineering") {
       for (let x = xa + 1; x < xb; x++) {
-        put(x, top + 2 * U + 1, (x & 3) === 0 ? C("#d0f8ff") : C("#7fe0ff"), 2);
-        put(x, top + 2 * U + 2, C("#1c3c4a"), 2);
+        put2(x, top + 2 * U + 1, (x & 3) === 0 ? C("#d0f8ff") : C("#7fe0ff"), 2);
+        put2(x, top + 2 * U + 2, C("#1c3c4a"), 2);
       }
       furnish(D.order < 0.5 ? ["console", "rack", "console", "cells", "rack"] : ["rack", "cells", "console", "console", "rack"]);
     } else if (look === "ready") {
@@ -2031,9 +2031,9 @@ var ShipGen = (() => {
     if (r.ladder && rh >= 8 * U && rw > 16 * U) {
       const lx = D.b < 0.5 ? xa + 3 * U : xb - 5 * U;
       for (let y = top; y < bot; y++) {
-        put(lx, y, STEEL[3], 2);
-        put(lx + 2 * U, y, STEEL[1], 2);
-        if ((y - top) % (3 * U) === U) for (let i = 1; i < 2 * U; i++) put(lx + i, y, STEEL[4], 2);
+        put2(lx, y, STEEL[3], 2);
+        put2(lx + 2 * U, y, STEEL[1], 2);
+        if ((y - top) % (3 * U) === U) for (let i = 1; i < 2 * U; i++) put2(lx + i, y, STEEL[4], 2);
       }
     }
   }
@@ -2931,7 +2931,7 @@ var ShipGen = (() => {
         for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (part[P(x, y)]) s.room[P(x, y)] = r.id;
       }
     });
-    const H = fac.hull.map(rgb), A = fac.accent.map(rgb), WIN = rgb(fac.win), put = (arr, p, c) => {
+    const H = fac.hull.map(rgb), A = fac.accent.map(rgb), WIN = rgb(fac.win), put2 = (arr, p, c) => {
       arr[p * 3] = c[0];
       arr[p * 3 + 1] = c[1];
       arr[p * 3 + 2] = c[2];
@@ -2972,7 +2972,7 @@ var ShipGen = (() => {
       if (pt === 6) {
         c = v >= 2 ? [150, 235, 255] : v >= 1.5 ? [30, 34, 42] : v > 0.55 ? y > 0 && part[P(x, y - 1)] === 6 && v < 0.85 ? [34, 34, 40] : [18, 18, 22] : v > 0.25 ? A[1] : A[2];
         if (v >= 2) s.flag[p] = 2;
-        put(s.pc, p, c);
+        put2(s.pc, p, c);
         s.plate[p] = s.plate0[p] = 1;
         continue;
       }
@@ -3043,7 +3043,7 @@ var ShipGen = (() => {
       if (keep[p]) {
       } else if (edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1)) c = H[0];
       else if (edge(x, y - 2) && pt !== 4 && !s.flag[p]) c = H[6];
-      put(s.pc, p, c);
+      put2(s.pc, p, c);
       s.plate[p] = s.plate0[p] = hp;
     }
     const clear = (x0, y0, x1, y1) => (!gl || x1 < gl.x0 - 3 * k) && (!hatch || x1 < hatch.x - 2 * k || x0 > hatch.x + hatch.w + 2 * k || y1 < hatch.y - 2 * k || y0 > hatch.y + hatch.h + 2 * k);
@@ -3064,10 +3064,10 @@ var ShipGen = (() => {
         if (!ok) continue;
         for (let j = 0; j < port; j++) for (let i = 0; i < port; i++) if (inPort(i, j)) {
           const q = P(x + i, y + j);
-          put(s.pc, q, j < port / 3 ? WIN : [WIN[0] * 0.75, WIN[1] * 0.75, WIN[2] * 0.75]);
+          put2(s.pc, q, j < port / 3 ? WIN : [WIN[0] * 0.75, WIN[1] * 0.75, WIN[2] * 0.75]);
           s.flag[q] = 1;
         }
-        for (let i = 0; i < port; i++) if (inPort(i, 0)) put(s.pc, P(x + i, y - 1), H[1]);
+        for (let i = 0; i < port; i++) if (inPort(i, 0)) put2(s.pc, P(x + i, y - 1), H[1]);
       }
     }
     if (!sp.car && !sp.wheels) {
@@ -3091,16 +3091,16 @@ var ShipGen = (() => {
           const q = P(x, y);
           if (s.flag[q]) {
             s.flag[q] = 0;
-            put(s.pc, q, H[3]);
+            put2(s.pc, q, H[3]);
           }
         }
         for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
           const c = rows[Math.floor(y / k)][Math.floor(x / k)], q = P(x0 + x, my + y);
           if (c === ".") continue;
           if (c === "*") {
-            put(s.pc, q, [255, 150, 60]);
+            put2(s.pc, q, [255, 150, 60]);
             s.flag[q] = 1;
-          } else put(s.pc, q, c >= "a" ? A[c.charCodeAt(0) - 97] : H[+c]);
+          } else put2(s.pc, q, c >= "a" ? A[c.charCodeAt(0) - 97] : H[+c]);
         }
       }
     }
@@ -3112,7 +3112,7 @@ var ShipGen = (() => {
     for (const [lx, ly, lc] of lamps) {
       const p = P(lx, ly);
       if (part[p] !== 3) continue;
-      put(s.pc, p, lc);
+      put2(s.pc, p, lc);
       s.flag[p] = 3;
     }
     const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb).map((c, i) => {
@@ -3140,8 +3140,8 @@ var ShipGen = (() => {
     }
     const nearRib = (x) => NR[x], lines = (x) => LN[x];
     const frameAt = (x, y, r) => {
-      const ring = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || k > 1 && (edge(x - k, y) || edge(x + k, y) || edge(x, y - k) || edge(x, y + k));
-      if (ring) return [3, y > botY[x] - 2 * k ? FR[1] : FR[2]];
+      const ring2 = edge(x - 1, y) || edge(x + 1, y) || edge(x, y - 1) || edge(x, y + 1) || k > 1 && (edge(x - k, y) || edge(x + k, y) || edge(x, y - k) || edge(x, y + k));
+      if (ring2) return [3, y > botY[x] - 2 * k ? FR[1] : FR[2]];
       if (part[P(x, y)] === 2) return ribX[x] >= 0 ? [3, FR[2]] : null;
       const L2 = lines(x);
       let band = 0;
@@ -3192,13 +3192,13 @@ var ShipGen = (() => {
       if (wall) c = ST[3];
       if (part[p] === 4) c = ST[(x & 1) + 1];
       if (wall || part[p] > 2 || deckY.includes(y)) skin[p] = 1;
-      put(s.ic, p, c);
+      put2(s.ic, p, c);
       s.inner[p] = part[p] === 3 || part[p] === 5 ? 1 : 2;
       if (part[p] === 1 || part[p] === 2) {
         const f = frameAt(x, y, r);
         if (f) {
           s.frame[p] = f[0];
-          put(s.fc, p, f[1]);
+          put2(s.fc, p, f[1]);
         }
       }
     }
@@ -3313,14 +3313,14 @@ var ShipGen = (() => {
       }
     }
     if (C2.grid) {
-      const ring = [];
+      const ring2 = [];
       for (let y = 1; y < h - 1; y++) for (let x = Math.max(1, gx0 - k); x <= Math.min(w - 2, nx + k); x++) {
         if (zone[P(x, y)] !== -2 || !hull(x, y) || !hull(x - 1, y) || !hull(x + 1, y) || !hull(x, y - 1) || !hull(x, y + 1)) continue;
         let near = false;
         for (let j = -k; j <= k && !near; j++) for (let i = -k; i <= k && !near; i++) near = x + i >= 0 && x + i < w && y + j >= 0 && y + j < h && zone[P(x + i, y + j)] >= 0;
-        if (near) ring.push(P(x, y));
+        if (near) ring2.push(P(x, y));
       }
-      for (const p of ring) zone[p] = -1;
+      for (const p of ring2) zone[p] = -1;
     }
     const inZ = (x, y) => x >= 0 && y >= 0 && x < w && y < h && zone[P(x, y)] > -2;
     let n = 0;
@@ -3362,7 +3362,7 @@ var ShipGen = (() => {
     return { grade: s.glass.grade, stage: open > 0.5 ? 3 : left < 0.6 ? 2 : left < 1 ? 1 : 0, left, open };
   }
   function paintGlass(s, gl, H, WIN, seed, thick = 1) {
-    const { w, scale: k } = s, q = 2 / k, at = (x, y) => x < gl.x0 || x > gl.x1 || y < 0 || y >= s.h ? 0 : gl.kind[y * w + x], put = (p, c) => {
+    const { w, scale: k } = s, q = 2 / k, at = (x, y) => x < gl.x0 || x > gl.x1 || y < 0 || y >= s.h ? 0 : gl.kind[y * w + x], put2 = (p, c) => {
       s.pc[p * 3] = c[0];
       s.pc[p * 3 + 1] = c[1];
       s.pc[p * 3 + 2] = c[2];
@@ -3381,7 +3381,7 @@ var ShipGen = (() => {
           c2 = up >= 0 && dn >= 0 && up % 8 !== dn % 8 ? H[5] : H[4];
         }
         if (k > 1 && c2 === H[4] && (x * 3 + y * 5) % 13 === 0) c2 = H[6];
-        put(p, c2);
+        put2(p, c2);
         continue;
       }
       const sx = (x - gl.seat) * q, sy = (gl.sill - y) * q, f = (gl.sill - y) / Math.max(1, gl.sill - gl.top[x]);
@@ -3394,13 +3394,13 @@ var ShipGen = (() => {
         } else c = sy > 6 ? dim : COWL;
       } else if (sx >= 8 && sx <= 10 && sy < 13) c = COWL;
       else if (k > 1 && hash(gl.zone[p], 7, seed) < 0.5 && ((x + y) % (16 * k) === 0 || (x + y) % (16 * k) === 3)) c = [96, 132, 176];
-      put(p, c);
+      put2(p, c);
       s.plate[p] = s.plate0[p] = thick;
       s.flag[p] = lit ? 1 : 4;
     }
     for (let x = gl.x0; x <= gl.x1; x++) if (at(x, gl.sill)) for (const [dy, c] of [[1, H[0]], [2, H[5]]]) {
       const p = (gl.sill + dy) * w + x;
-      if (s.plate0[p] && !gl.kind[p]) put(p, c);
+      if (s.plate0[p] && !gl.kind[p]) put2(p, c);
     }
   }
   function hatchAt(s, part, P, gl, kind) {
@@ -3441,7 +3441,7 @@ var ShipGen = (() => {
   }
   var IVORY = ["#3a362e", "#6a6456", "#9a927e", "#c4bca4", "#e2dac4", "#f8f2e2", "#ffffff"].map(rgb);
   function carTrim(s, part, P, gl, topY, bot, A, BELL, wheeled) {
-    const { w, h, scale: k } = s, put = (x, y, c) => {
+    const { w, h, scale: k } = s, put2 = (x, y, c) => {
       if (x < 0 || y < 0 || x >= w || y >= h) return;
       const p = P(x, y);
       if (part[p] !== 1 || !s.plate0[p]) return;
@@ -3456,7 +3456,7 @@ var ShipGen = (() => {
     if (gl && !s.type.plainRoof) for (let x = gl.x0 - k; x <= gl.x1; x++) {
       if (topY[x] < 0) continue;
       let y = topY[x];
-      for (; y < gl.sill && part[P(x, y)] === 1 && !(gl.kind[P(x, y)] > 0); y++) if (!outline(x, y)) put(x, y, IVORY[y - topY[x] <= k ? 6 : y - topY[x] <= 2 * k ? 5 : 4]);
+      for (; y < gl.sill && part[P(x, y)] === 1 && !(gl.kind[P(x, y)] > 0); y++) if (!outline(x, y)) put2(x, y, IVORY[y - topY[x] <= k ? 6 : y - topY[x] <= 2 * k ? 5 : 4]);
     }
     const L = w - BELL, at = (u) => Math.round(BELL + u * L), R = 3 * k;
     if (!wheeled) for (const u of [0.22, 0.82]) {
@@ -3465,13 +3465,13 @@ var ShipGen = (() => {
         const d = Math.hypot((x - cx) / (R + k), (y - by) / R);
         if (d > 1.05 || outline(x, y)) continue;
         const p = P(x, y);
-        put(x, y, d > 0.8 ? [s.pc[p * 3] * 0.55, s.pc[p * 3 + 1] * 0.55, s.pc[p * 3 + 2] * 0.55] : [s.pc[p * 3] * 0.85, s.pc[p * 3 + 1] * 0.85, s.pc[p * 3 + 2] * 0.85]);
+        put2(x, y, d > 0.8 ? [s.pc[p * 3] * 0.55, s.pc[p * 3 + 1] * 0.55, s.pc[p * 3 + 2] * 0.55] : [s.pc[p * 3] * 0.85, s.pc[p * 3 + 1] * 0.85, s.pc[p * 3 + 2] * 0.85]);
       }
     }
     for (const [u0, u1] of [[0.96, 1.01], [0, 0.07]]) for (let x = at(u0); x < Math.min(w, at(u1)); x++) {
       const by = bot[x];
       if (by < 0) continue;
-      for (let y = by - 2 * k + 1; y <= by; y++) if (!outline(x, y) || y === by) put(x, y, y === by - 2 * k + 1 ? A[2] : A[1]);
+      for (let y = by - 2 * k + 1; y <= by; y++) if (!outline(x, y) || y === by) put2(x, y, y === by - 2 * k + 1 ? A[2] : A[1]);
     }
   }
   var doorShape = (type, d, k) => {
@@ -3489,7 +3489,7 @@ var ShipGen = (() => {
     };
   };
   function paintHatch(s, d, H, A) {
-    const { w, scale: k } = s, put = (x, y, c) => {
+    const { w, scale: k } = s, put2 = (x, y, c) => {
       const p = y * w + x;
       if (!s.plate0[p]) return;
       s.pc[p * 3] = c[0];
@@ -3500,20 +3500,20 @@ var ShipGen = (() => {
     s.hatch = { x: d.x, y: d.y, w: d.w, h: d.h, kind: d.kind, side: d.side };
     if (d.kind === "hinged") {
       for (let y = d.y + k; y < d.y + d.h; y++) {
-        put(d.x, y, H[2]);
-        put(d.x + d.w - 1, y, H[2]);
+        put2(d.x, y, H[2]);
+        put2(d.x + d.w - 1, y, H[2]);
       }
       const hx = d.x + 2 * k, hy = d.y + Math.min(2 * k, d.h - 2);
       for (let i = 0; i < 2 * k; i++) {
-        put(hx + i, hy, A[2]);
-        put(hx + i, hy + 1, A[0]);
+        put2(hx + i, hy, A[2]);
+        put2(hx + i, hy + 1, A[0]);
       }
       return;
     }
     if (!d.side) {
       for (let x = d.x; x < d.x + d.w; x++) for (let y = d.y; y < d.top[x]; y++) {
         const j = y - d.y;
-        put(x, y, j === 0 || x === d.x || x === d.x + d.w - 1 ? H[0] : j === 1 && k > 1 ? H[6] : haz(x, 0));
+        put2(x, y, j === 0 || x === d.x || x === d.x + d.w - 1 ? H[0] : j === 1 && k > 1 ? H[6] : haz(x, 0));
       }
       return;
     }
@@ -3527,30 +3527,30 @@ var ShipGen = (() => {
         else if (!inD(x + 1, y, 0) || !inD(x, y + 1, 0)) c = H[5];
       } else if (inD(x, y, k)) c = H[0];
       else if (inD(x, y, 2 * k)) c = haz(x, y);
-      if (c) put(x, y, c);
+      if (c) put2(x, y, c);
     }
     if (d.kind === "blast") {
-      for (let y = L.y + 1; y < L.y + L.h - 1; y++) put(cx, y, H[0]);
+      for (let y = L.y + 1; y < L.y + L.h - 1; y++) put2(cx, y, H[0]);
       for (const yy of [L.y + Math.round(L.h * 0.28), L.y + Math.round(L.h * 0.7)]) for (let x = L.x + k; x < L.x + L.w - k; x++) if (x !== cx) {
-        put(x, yy, H[6]);
-        if (k > 1) put(x, yy + 1, H[1]);
+        put2(x, yy, H[6]);
+        if (k > 1) put2(x, yy + 1, H[1]);
       }
     }
     if (d.kind === "plug") {
       const py = L.y + 3 * k, R = 1.5 * k + 0.2;
       for (let j = -2 * k; j <= 2 * k; j++) for (let i = -2 * k; i <= 2 * k; i++) {
         const r = Math.hypot(i, j);
-        if (r <= R + 0.6) put(cx + i, py + j, r > R - 0.4 ? H[0] : j < 0 && i <= 0 ? [200, 230, 250] : [30, 50, 80]);
+        if (r <= R + 0.6) put2(cx + i, py + j, r > R - 0.4 ? H[0] : j < 0 && i <= 0 ? [200, 230, 250] : [30, 50, 80]);
       }
-      for (let x = cx - 2 * k; x <= cx + 2 * k; x++) put(x, cy + 2 * k, H[6]);
+      for (let x = cx - 2 * k; x <= cx + 2 * k; x++) put2(x, cy + 2 * k, H[6]);
     }
     if (d.kind === "iris") for (let a = 0; a < 8; a++) for (let r = 1; r < L.w / 2 - 1; r++) {
       const an = a * 0.785 + r * 0.14 / k, x = Math.round(cx + Math.cos(an) * r), y = Math.round(cy + Math.sin(an) * r * L.h / L.w);
-      if (inD(x, y, -1)) put(x, y, H[1]);
+      if (inD(x, y, -1)) put2(x, y, H[1]);
     }
     if (d.kind === "double") {
-      for (let y = L.y + 2 * k; y < L.y + L.h; y++) put(cx, y, H[0]);
-      for (const side of [-1, 1]) for (let y = L.y + 4 * k; y < L.y + 6 * k; y++) for (let i = 0; i < 2 * k; i++) put(cx + (side < 0 ? -1 - 2 * k : 1 + k) + i, y, [40, 60, 90]);
+      for (let y = L.y + 2 * k; y < L.y + L.h; y++) put2(cx, y, H[0]);
+      for (const side of [-1, 1]) for (let y = L.y + 4 * k; y < L.y + 6 * k; y++) for (let i = 0; i < 2 * k; i++) put2(cx + (side < 0 ? -1 - 2 * k : 1 + k) + i, y, [40, 60, 90]);
     }
   }
   var HOTC = [[138, 42, 20], [240, 112, 30], [255, 192, 64], [255, 246, 200]];
@@ -4035,459 +4035,538 @@ var ShipGen = (() => {
   }
 
   // src/blast.js
-  var BAYER3 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
-  var hyp = (x, y) => {
-    if (x < 0) x = -x;
-    if (y < 0) y = -y;
-    const max = x > y ? x : y;
-    if (max === 0) return 0;
-    let n = x / max, sum = n * n, comp = sum - 0 - sum;
-    n = y / max;
-    const add = n * n - comp, pre = sum + add;
-    return Math.sqrt(pre) * max;
-  };
+  var BAYER3 = [
+    [0, 8, 2, 10],
+    [12, 4, 14, 6],
+    [3, 11, 1, 9],
+    [15, 7, 13, 5]
+  ];
   var FLAVOURS = {
-    fuel: { pal: [[255, 255, 238], [255, 238, 160], [255, 196, 74], [244, 134, 38], [204, 74, 28], [138, 40, 24]], smoke: [[46, 42, 44], [26, 24, 26], [12, 11, 12]] },
-    oil: { pal: [[255, 232, 170], [252, 184, 70], [232, 112, 26], [196, 62, 14], [140, 32, 10], [84, 18, 8]], smoke: [[34, 28, 26], [18, 14, 13], [7, 5, 5]] },
-    reactor: { pal: [[255, 255, 255], [224, 250, 255], [150, 222, 255], [86, 156, 255], [240, 150, 70], [170, 72, 36]], smoke: [[238, 242, 248], [198, 206, 216], [150, 158, 172]] },
-    electric: { pal: [[255, 255, 255], [226, 238, 255], [164, 198, 255], [108, 138, 250], [68, 86, 208], [38, 46, 140]], smoke: [[152, 154, 162], [112, 114, 124], [76, 78, 88]] },
-    chemical: { pal: [[255, 255, 228], [238, 250, 146], [186, 218, 66], [126, 176, 38], [78, 126, 30], [42, 78, 22]], smoke: [[112, 126, 102], [80, 92, 74], [50, 60, 46]] }
+    fuel: {
+      pal: [16777198, 16772768, 16761930, 16025126, 13388316, 9054232],
+      smoke: [3025452, 1710106, 789260]
+    },
+    oil: {
+      pal: [16771242, 16562246, 15233050, 12860942, 9183242, 5509640],
+      smoke: [2235418, 1183245, 460037]
+    },
+    reactor: {
+      pal: [16777215, 14744319, 9887487, 5676287, 15767110, 11159588],
+      smoke: [15659768, 13029080, 9871020]
+    },
+    electric: {
+      pal: [16777215, 14872319, 10798847, 7113466, 4478672, 2502284],
+      smoke: [10001058, 7369340, 5000792]
+    },
+    chemical: {
+      pal: [16777188, 15661714, 12245570, 8302630, 5144094, 2772502],
+      smoke: [7372390, 5266506, 3292206]
+    }
   };
+  var FLAVOUR_NAMES = Object.keys(FLAVOURS);
+  var FLASH = 16776428;
+  function bayerAt(x, y) {
+    return (BAYER3[y & 3][x & 3] + 0.5) / 16;
+  }
+  var nextSprite = 1;
+  function newSprite(w, h) {
+    return { w, h, data: new Uint8ClampedArray(w * h * 4), id: nextSprite++ };
+  }
+  function put(s, x, y, c) {
+    let o = (y * s.w + x) * 4;
+    s.data[o] = c >> 16 & 255, s.data[o + 1] = c >> 8 & 255, s.data[o + 2] = c & 255, s.data[o + 3] = 255;
+  }
+  function mulberry3(a) {
+    return () => {
+      a |= 0, a = a + 1831565813 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      return t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t, ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  var hyp = (x, y) => Math.sqrt(x * x + y * y);
+  var PLAIN = /* @__PURE__ */ new Map();
+  function plainPuff(flav, r, density) {
+    let k = flav + ":" + r + ":" + density, s = PLAIN.get(k);
+    if (s) return s;
+    s = newSprite(2 * r + 1, 2 * r + 1);
+    let [lit, body, shadow] = FLAVOURS[flav].smoke;
+    for (let j = 0; j < s.h; j++)
+      for (let i = 0; i < s.w; i++) {
+        let dx = i - r, dy = j - r, e = hyp(dx, dy) / (r + 0.5);
+        e > 1 || BAYER3[j & 3][i & 3] >= density * 4 - (e > 0.7 ? 3 : 0) || put(s, i, j, dx + dy < -r * 0.5 ? lit : dx + dy > r * 0.6 ? shadow : body);
+      }
+    return PLAIN.set(k, s), s;
+  }
   var RADII = [8, 12, 16, 24, 32, 48, 64];
-  var snapR = (r) => RADII.reduce((b, v) => Math.abs(v - r) < Math.abs(b - r) ? v : b, RADII[0]);
+  function snapR(r) {
+    return RADII.reduce((b, v) => Math.abs(v - r) < Math.abs(b - r) ? v : b, RADII[0]);
+  }
   var variants = (R) => R >= 48 ? 2 : 3;
-  var shapeOf = (R, v) => (R >= 48 ? ["billow", "lopsided"] : R >= 24 ? ["round", "lopsided", "billow"] : ["burst", "round", "lopsided"])[v];
   var framesOf = (R) => R >= 48 ? 16 : R >= 24 ? 14 : 10;
-  var dz = (x, y) => (BAYER3[y & 3][x & 3] + 0.5) / 16;
-  var css = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
-  function painter(K, flav, R, v, f) {
-    const F = FLAVOURS[flav], shape = shapeOf(R, v), N = framesOf(R), seed = R * 7919 + v * 104729 + flav.length * 31 + flav.charCodeAt(0) * 977 | 0;
-    const r = mulberry2(seed), n = shape === "billow" ? 48 : shape === "burst" ? 14 : 24;
-    const rag = Array.from({ length: n }, (_, k) => shape === "burst" ? k % 2 ? 0.42 + r() * 0.2 : 0.86 + r() * 0.14 : 0.72 + r() * 0.28);
-    const lumps = shape === "billow" ? Array.from({ length: 9 }, () => [r() * 6.28, 0.3 + r() * 0.45, 0.18 + r() * 0.16]) : [];
-    const th = r() * 6.28, ct = Math.cos(th), st = Math.sin(th), lop = shape === "lopsided";
-    const t = f / (N - 1), rad = R * (0.35 + 0.65 * Math.sqrt(t)) * (lop ? 0.74 : 1), heat2 = 1 - t;
-    const reach = (rad * (lop ? 1.4 : 1.25)) ** 2, S = 2 * R + 1, nl = lumps.length, lx = new Float64Array(nl), ly = new Float64Array(nl), lw = new Float64Array(nl);
+  var shapeOf = (R, v) => (R >= 48 ? ["billow", "lopsided"] : R >= 24 ? ["round", "lopsided", "billow"] : ["burst", "round", "lopsided"])[v];
+  function fireballPainter(flav, R, v, f) {
+    let F = FLAVOURS[flav], shape = shapeOf(R, v), N = framesOf(R), seed = R * 7919 + v * 104729 + flav.length * 31 + flav.charCodeAt(0) * 977 | 0, r = mulberry3(seed), n = shape === "billow" ? 48 : shape === "burst" ? 14 : 24, rag = Array.from({ length: n }, (_, k) => shape === "burst" ? k % 2 ? 0.42 + r() * 0.2 : 0.86 + r() * 0.14 : 0.72 + r() * 0.28), lumps = shape === "billow" ? Array.from({ length: 9 }, () => [r() * 6.28, 0.3 + r() * 0.45, 0.18 + r() * 0.16]) : [], th = r() * 6.28, ct = Math.cos(th), st = Math.sin(th), lop = shape === "lopsided", t = f / (N - 1), rad = R * (0.35 + 0.65 * Math.sqrt(t)) * (lop ? 0.74 : 1), heat2 = 1 - t, reach = (rad * (lop ? 1.4 : 1.25)) ** 2, S = 2 * R + 1, nl = lumps.length, lx = new Float64Array(nl), ly = new Float64Array(nl), lw = new Float64Array(nl);
     lumps.forEach(([la, lr, ls], k) => {
-      lx[k] = Math.cos(la) * lr * rad;
-      ly[k] = Math.sin(la) * lr * rad;
-      lw[k] = ls * rad * 1.6;
+      lx[k] = Math.cos(la) * lr * rad, ly[k] = Math.sin(la) * lr * rad, lw[k] = ls * rad * 1.6;
     });
-    const ramp2 = [...F.pal, ...F.smoke], last = ramp2.length - 1, burnt = (t - 0.55) * 1.8;
-    const canvas = K.canvasOf(S, S), cx = canvas.getContext("2d"), im = cx.createImageData(S, S), px = im.data;
-    let y = 0;
-    return { canvas, rows(count) {
-      for (const y1 = Math.min(S, y + count); y < y1; y++) for (let x = 0; x < S; x++) {
-        let dx = x - R, dy = y - R;
-        if (dx * dx + dy * dy > reach) continue;
-        if (lop) {
-          const u = dx * ct + dy * st, w = -dx * st + dy * ct;
-          dx = u / 1.35 + rad * 0.12;
-          dy = w / 0.78;
-        }
-        const a = Math.atan2(dy, dx), k = (a + Math.PI) / 6.2832 * n, k0 = Math.floor(k), uu = k - k0, e0 = rag[k0 % n], e1 = rag[(k0 + 1) % n];
-        let d = hyp(dx, dy) / (rad * (e0 + (e1 - e0) * uu));
-        for (let q = 0; q < nl; q++) {
-          const ld = hyp(dx - lx[q], dy - ly[q]) / lw[q];
-          d = Math.min(d, 0.55 + ld * 0.5);
-        }
-        if (d > 1) continue;
-        const z = dz(x, y);
-        if (t > 0.55 && d < burnt && z < 0.9) continue;
-        if (t > 0.6 && z > 1.4 - t) continue;
-        const val = d * 0.7 + (1 - heat2) * 0.9 + (z - 0.5) * 0.3, c = ramp2[Math.max(0, Math.min(last, Math.floor(val * ramp2.length * 0.6)))], o = (y * S + x) * 4;
-        px[o] = c[0];
-        px[o + 1] = c[1];
-        px[o + 2] = c[2];
-        px[o + 3] = 255;
-      }
-      if (y >= S && count > 0) cx.putImageData(im, 0, 0);
-      return y >= S;
-    } };
-  }
-  function puffSprite(K, flav, r, lv) {
-    const S = 2 * r + 1, c = K.canvasOf(S, S), x = c.getContext("2d"), im = x.createImageData(S, S), d = im.data, sm = FLAVOURS[flav].smoke;
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const dx = i - r, dy = j - r, e = hyp(dx, dy) / (r + 0.5);
-      if (e > 1) continue;
-      if (BAYER3[j & 3][i & 3] >= lv * 4 - (e > 0.7 ? 3 : 0)) continue;
-      const col = dx + dy < -r * 0.5 ? sm[0] : dx + dy > r * 0.6 ? sm[2] : sm[1], o = (j * S + i) * 4;
-      d[o] = col[0];
-      d[o + 1] = col[1];
-      d[o + 2] = col[2];
-      d[o + 3] = 255;
-    }
-    x.putImageData(im, 0, 0);
-    return c;
-  }
-  function flashSprite(K, R, lv) {
-    const S = 2 * R + 1, c = K.canvasOf(S, S), x = c.getContext("2d"), im = x.createImageData(S, S), d = im.data;
-    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-      const e = hyp(i - R, j - R) / (R + 0.5);
-      if (e > 1 || BAYER3[j & 3][i & 3] >= [16, 9, 4][lv] - (e > 0.6 ? 2 : 0)) continue;
-      const o = (j * S + i) * 4;
-      d[o] = 255;
-      d[o + 1] = 252;
-      d[o + 2] = 236;
-      d[o + 3] = 255;
-    }
-    x.putImageData(im, 0, 0);
-    return c;
-  }
-  var PUFF_R = [2, 3, 4, 6, 8, 11];
-  var CACHE = /* @__PURE__ */ new WeakMap();
-  function createBlasts(K, onBlast) {
-    const C2 = K.envKey && CACHE.get(K.envKey) || { sets: /* @__PURE__ */ new Map(), puffs: /* @__PURE__ */ new Map(), flashes: /* @__PURE__ */ new Map(), queue: [], job: null };
-    if (K.envKey) CACHE.set(K.envKey, C2);
-    let list = [], puffs = [], frame = 0, lastPop = -99, lastRing = -99;
-    const setOf = (flav, R, v) => {
-      const k = flav + ":" + R + ":" + v;
-      let s = C2.sets.get(k);
-      if (!s) C2.sets.set(k, s = { flav, R, v, N: framesOf(R), frames: [] });
-      return s;
-    };
-    const frameOf = (s, f) => {
-      if (!s.frames[f]) {
-        const p = painter(K, s.flav, s.R, s.v, f);
-        p.rows(2 * s.R + 1);
-        s.frames[f] = p.canvas;
-      }
-      return s.frames[f];
-    };
-    const puffOf = (flav, si, lv) => {
-      const k = flav + si + ":" + lv;
-      let c = C2.puffs.get(k);
-      if (!c) C2.puffs.set(k, c = puffSprite(K, flav, PUFF_R[si], lv));
-      return c;
-    };
-    const flashOf = (R, lv) => {
-      const k = R + ":" + lv;
-      let c = C2.flashes.get(k);
-      if (!c) C2.flashes.set(k, c = flashSprite(K, R, lv));
-      return c;
-    };
-    function want(flav, R) {
-      for (let v = 0; v < variants(R); v++) {
-        const s = setOf(flav, R, v);
-        if (!s.queued) {
-          s.queued = true;
-          C2.queue.push(s);
-        }
-      }
-    }
-    function warm(budget) {
-      while (budget > 0) {
-        if (!C2.job) {
-          let q = null, f = -1;
-          while (C2.queue.length) {
-            q = C2.queue[0];
-            f = -1;
-            for (let i = 0; i < q.N; i++) if (!q.frames[i]) {
-              f = i;
-              break;
+    let ramp2 = [...F.pal, ...F.smoke], last = ramp2.length - 1, burnt = (t - 0.55) * 1.8, sprite = newSprite(S, S), y = 0;
+    return {
+      sprite,
+      rows(count) {
+        for (let y1 = Math.min(S, y + count); y < y1; y++)
+          for (let x = 0; x < S; x++) {
+            let dx = x - R, dy = y - R;
+            if (dx * dx + dy * dy > reach) continue;
+            if (lop) {
+              let u = dx * ct + dy * st, w = -dx * st + dy * ct;
+              dx = u / 1.35 + rad * 0.12, dy = w / 0.78;
             }
-            if (f >= 0) break;
-            C2.queue.shift();
-            q = null;
+            let k = (Math.atan2(dy, dx) + Math.PI) / 6.2832 * n, k0 = Math.floor(k), uu = k - k0, e0 = rag[k0 % n], e1 = rag[(k0 + 1) % n], d = hyp(dx, dy) / (rad * (e0 + (e1 - e0) * uu));
+            for (let q = 0; q < nl; q++) {
+              let ld = hyp(dx - lx[q], dy - ly[q]) / lw[q];
+              d = Math.min(d, 0.55 + ld * 0.5);
+            }
+            if (d > 1) continue;
+            let z = bayerAt(x, y);
+            if (t > 0.55 && d < burnt && z < 0.9 || t > 0.6 && z > 1.4 - t) continue;
+            let val = d * 0.7 + (1 - heat2) * 0.9 + (z - 0.5) * 0.3;
+            put(sprite, x, y, ramp2[Math.max(0, Math.min(last, Math.floor(val * ramp2.length * 0.6)))]);
           }
-          if (!q) return;
-          C2.job = { q, f, p: painter(K, q.flav, q.R, q.v, f) };
-        }
-        const j = C2.job, S = 2 * j.q.R + 1, n = Math.max(1, Math.min(S, Math.ceil(budget / S)));
-        budget -= n * S;
-        if (j.p.rows(n)) {
-          if (!j.q.frames[j.f]) j.q.frames[j.f] = j.p.canvas;
-          C2.job = null;
-        }
-      }
-    }
-    function ball(B, R, dx, dy, delay, rate, flav) {
-      const v = B.r() * variants(R) | 0;
-      B.balls.push({ s: setOf(flav || B.flav, R, v), dx: Math.round(dx), dy: Math.round(dy), delay: delay | 0, rate: rate || (R >= 48 ? 3 : 2), fl: B.r() < 0.5, tn: B.r() * 4 | 0, main: !B.balls.length });
-    }
-    function ring(B, kind, delay, sp, life) {
-      const r = B.r();
-      B.rings.push({ kind, delay: delay | 0, sp, life, ratio: kind === "ellipse" ? 0.35 + r * 0.25 : 1, rot: B.r() * 3.14, size: kind === "dust" ? 3 : B.R >= 32 ? 2 : 1 });
-    }
-    function tongues(B, n, delay, len) {
-      for (let k = 0; k < n; k++) {
-        const a = B.dir != null ? B.dir + (B.r() - 0.5) * 1.6 : B.r() * 6.28, v = len * (0.12 + B.r() * 0.1);
-        B.tongues.push({ delay: delay + B.r() * 4 | 0, a, v, x: 0, y: 0, life: 0, max: 14 + (B.r() * 12 | 0), trail: [] });
-      }
-    }
-    function sparks(B, n, sp) {
-      for (let k = 0; k < n; k++) {
-        const a = B.r() * 6.28, v = sp * (0.4 + B.r());
-        B.sparks.push({ x: 0, y: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 12 + B.r() * 24 });
-      }
-    }
-    const R_ = (B, f, lo = 8) => snapR(Math.max(lo, B.R * f));
-    const RECIPES = {
-      pop(B) {
-        ball(B, B.R, 0, 0, 0);
-        if (B.r() < 0.5) ball(B, R_(B, 0.6), (B.r() - 0.5) * B.R, (B.r() - 0.5) * B.R, 3 + B.r() * 6);
-        if (B.r() < 0.2) ring(B, "thin", 1, 3 + B.R * 0.1, 10);
-        sparks(B, 6, 2);
-        B.smoke = 1 + (B.r() * 2 | 0);
-        B.flash = B.R >= 16 ? 1 : 0;
-      },
-      burst(B) {
-        ball(B, B.R, 0, 0, 0);
-        const n = 2 + (B.r() * 2 | 0);
-        for (let k = 0; k < n; k++) {
-          const a = B.r() * 6.28, d = B.R * (0.5 + B.r() * 0.7);
-          ball(B, R_(B, 0.4 + B.r() * 0.3), Math.cos(a) * d, Math.sin(a) * d, 3 + B.r() * 18);
-        }
-        tongues(B, B.r() * 4 | 0, 0, B.R * 2);
-        if (B.r() < 0.7) ring(B, "thin", 1, 3 + B.R * 0.12, 14);
-        sparks(B, 12, 2.6);
-        B.smoke = 3 + (B.r() * 3 | 0);
-        B.flash = 2;
-      },
-      fuel(B) {
-        ball(B, B.R, 0, 0, 0, 0, B.r() < 0.5 ? "oil" : "fuel");
-        const n = 3 + (B.r() * 3 | 0);
-        for (let k = 0; k < n; k++) {
-          const a = B.r() * 6.28, d = B.R * (0.4 + B.r() * 0.9);
-          ball(B, R_(B, 0.35 + B.r() * 0.35), Math.cos(a) * d, Math.sin(a) * d, 4 + B.r() * 26, 0, B.r() < 0.4 ? "oil" : "fuel");
-        }
-        tongues(B, 3 + (B.r() * 4 | 0), 0, B.R * 2.2);
-        if (B.r() < 0.5) ring(B, B.r() < 0.5 ? "dust" : "thin", 2, 2 + B.R * 0.08, 24);
-        sparks(B, 16, 3);
-        B.smoke = 6 + (B.r() * 5 | 0);
-        B.flash = 2;
-        B.patch = 30 + (B.r() * 30 | 0);
-      },
-      string(B) {
-        const n = 4 + (B.r() * 5 | 0), a = B.dir != null ? B.dir : B.r() * 6.28, step2 = B.R * 0.8;
-        for (let k = 0; k < n; k++) ball(B, R_(B, k === 0 ? 1 : 0.5 + B.r() * 0.4), Math.cos(a) * step2 * k + (B.r() - 0.5) * 6, Math.sin(a) * step2 * k + (B.r() - 0.5) * 6, k * (3 + B.r() * 3));
-        sparks(B, 10, 2.4);
-        B.smoke = n;
-        B.flash = 1;
-      },
-      reactor(B) {
-        ball(B, B.R, 0, 0, 0, 0, "reactor");
-        for (let k = 0; k < 2; k++) {
-          const a = B.r() * 6.28, d = B.R * 0.7;
-          ball(B, R_(B, 0.35), Math.cos(a) * d, Math.sin(a) * d, 6 + B.r() * 14, 0, "electric");
-        }
-        ring(B, "double", 0, 5 + B.R * 0.14, 18);
-        tongues(B, 6 + (B.r() * 5 | 0), 0, B.R * 2.4);
-        sparks(B, 20, 3.4);
-        B.smoke = 6 + (B.r() * 3 | 0);
-        B.smokeFlav = "reactor";
-        B.flash = 3;
-      },
-      crackle(B) {
-        const n = 2 + (B.r() * 3 | 0);
-        for (let k = 0; k < n; k++) ball(B, B.r() < 0.6 ? 8 : 12, (B.r() - 0.5) * B.R * 1.6, (B.r() - 0.5) * B.R * 1.6, k * (2 + B.r() * 8), 2, "electric");
-        sparks(B, 18, 2.2);
-        B.smoke = 2;
-        B.smokeFlav = "electric";
-      },
-      rupture(B) {
-        tongues(B, 5 + (B.r() * 5 | 0), 0, B.R * 2.6);
-        ball(B, B.R, 0, 0, 4);
-        for (let k = 0; k < 2; k++) {
-          const a = (B.dir ?? B.r() * 6.28) + (B.r() - 0.5) * 1.2, d = B.R * (0.6 + B.r() * 0.6);
-          ball(B, R_(B, 0.45), Math.cos(a) * d, Math.sin(a) * d, 8 + B.r() * 12);
-        }
-        ring(B, "ellipse", 4, 4 + B.R * 0.12, 18);
-        sparks(B, 14, 3);
-        B.smoke = 4 + (B.r() * 3 | 0);
-        B.flash = 2;
+        return y >= S;
       }
     };
-    const STRENGTH = { pop: 0.5, burst: 1, fuel: 1.6, string: 1.1, reactor: 2, crackle: 0.35, rupture: 1.4 };
+  }
+  var FLASHES = /* @__PURE__ */ new Map();
+  function flashSprite(R, lv, c) {
+    let k = R + ":" + lv + ":" + c, s = FLASHES.get(k);
+    if (s) return s;
+    let S = 2 * R + 1;
+    s = newSprite(S, S);
+    for (let j = 0; j < S; j++)
+      for (let i = 0; i < S; i++) {
+        let e = hyp(i - R, j - R) / (R + 0.5);
+        e > 1 || BAYER3[j & 3][i & 3] >= [16, 9, 4][lv] - (e > 0.6 ? 2 : 0) || put(s, i, j, c);
+      }
+    return FLASHES.set(k, s), s;
+  }
+  var STRENGTH = {
+    pop: 0.5,
+    burst: 1,
+    fuel: 1.6,
+    string: 1.1,
+    reactor: 2,
+    crackle: 0.35,
+    rupture: 1.4
+  };
+  var PUFF_R = [2, 3, 4, 6, 8, 11];
+  var SETS = /* @__PURE__ */ new Map();
+  function setOf(flav, R, v) {
+    let k = flav + ":" + R + ":" + v, s = SETS.get(k);
+    return s || SETS.set(k, s = { flav, R, v, N: framesOf(R), frames: [] }), s;
+  }
+  function frameOf(s, f) {
+    let fr = s.frames[f];
+    if (!fr) {
+      let p = fireballPainter(s.flav, s.R, s.v, f);
+      p.rows(2 * s.R + 1), fr = s.frames[f] = p.sprite;
+    }
+    return fr;
+  }
+  var PaintAhead = class {
+    constructor(keep) {
+      this.keep = keep;
+      this.queue = [];
+      this.queued = /* @__PURE__ */ new Set();
+      this.job = null;
+    }
+    /** Queue every variant of these fireballs. */
+    want(flav, R) {
+      for (let v = 0; v < variants(R); v++) {
+        let s = setOf(flav, R, v);
+        this.queued.has(s) || (this.queued.add(s), this.queue.push(s));
+      }
+    }
+    /** Paint what is queued, `budget` pixels of it. */
+    warm(budget) {
+      for (; budget > 0; ) {
+        if (!this.job) {
+          let q = this.queue[0];
+          if (!q) return;
+          let f = 0;
+          for (; f < q.N && q.frames[f] && (!this.keep || this.keep.has(q.frames[f])); ) f++;
+          if (f >= q.N) {
+            this.queue.shift();
+            continue;
+          }
+          let S2 = 2 * q.R + 1;
+          if (q.frames[f]) {
+            this.keep.of(q.frames[f]), budget -= S2 * S2;
+            continue;
+          }
+          this.job = { q, f, p: fireballPainter(q.flav, q.R, q.v, f) };
+        }
+        let j = this.job, S = 2 * j.q.R + 1, n = Math.max(1, Math.min(S, Math.ceil(budget / S)));
+        if (budget -= n * S, !j.p.rows(n)) continue;
+        let s = j.q.frames[j.f] || (j.q.frames[j.f] = j.p.sprite);
+        this.keep && !this.keep.has(s) && this.keep.of(s), this.job = null;
+      }
+    }
+  };
+  var AHEAD = new PaintAhead();
+  function ball(B, R, dx, dy, delay, rate = 0, flav) {
+    let v = B.r() * variants(R) | 0;
+    B.balls.push({
+      s: setOf(flav || B.flav, R, v),
+      dx: Math.round(dx),
+      dy: Math.round(dy),
+      delay: delay | 0,
+      rate: rate || (R >= 48 ? 3 : 2),
+      fl: B.r() < 0.5,
+      tn: B.r() * 4 | 0,
+      main: !B.balls.length
+    });
+  }
+  function ring(B, kind, delay, sp, life) {
+    let r = B.r();
+    B.rings.push({
+      kind,
+      delay: delay | 0,
+      sp,
+      life,
+      ratio: kind === "ellipse" ? 0.35 + r * 0.25 : 1,
+      rot: B.r() * 3.14,
+      size: kind === "dust" ? 3 : B.R >= 32 ? 2 : 1
+    });
+  }
+  function tongues(B, n, delay, len) {
+    for (let k = 0; k < n; k++) {
+      let a = B.dir != null ? B.dir + (B.r() - 0.5) * 1.6 : B.r() * 6.28, v = len * (0.12 + B.r() * 0.1);
+      B.tongues.push({
+        delay: delay + B.r() * 4 | 0,
+        a,
+        v,
+        x: 0,
+        y: 0,
+        life: 0,
+        max: 14 + (B.r() * 12 | 0),
+        trail: []
+      });
+    }
+  }
+  function sparks(B, n, sp) {
+    for (let k = 0; k < n; k++) {
+      let a = B.r() * 6.28, v = sp * (0.4 + B.r());
+      B.sparks.push({
+        x: 0,
+        y: 0,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        life: 0,
+        max: 12 + B.r() * 24
+      });
+    }
+  }
+  var R_ = (B, f, lo = 8) => snapR(Math.max(lo, B.R * f));
+  var RECIPES = {
+    pop(B) {
+      ball(B, B.R, 0, 0, 0), B.r() < 0.5 && ball(B, R_(B, 0.6), (B.r() - 0.5) * B.R, (B.r() - 0.5) * B.R, 3 + B.r() * 6), B.r() < 0.2 && ring(B, "thin", 1, 3 + B.R * 0.1, 10), sparks(B, 6, 2), B.smoke = 1 + (B.r() * 2 | 0), B.flash = B.R >= 16 ? 1 : 0;
+    },
+    burst(B) {
+      ball(B, B.R, 0, 0, 0);
+      let n = 2 + (B.r() * 2 | 0);
+      for (let k = 0; k < n; k++) {
+        let a = B.r() * 6.28, d = B.R * (0.5 + B.r() * 0.7);
+        ball(B, R_(B, 0.4 + B.r() * 0.3), Math.cos(a) * d, Math.sin(a) * d, 3 + B.r() * 18);
+      }
+      tongues(B, B.r() * 4 | 0, 0, B.R * 2), B.r() < 0.7 && ring(B, "thin", 1, 3 + B.R * 0.12, 14), sparks(B, 12, 2.6), B.smoke = 3 + (B.r() * 3 | 0), B.flash = 2;
+    },
+    fuel(B) {
+      ball(B, B.R, 0, 0, 0, 0, B.r() < 0.5 ? "oil" : "fuel");
+      let n = 3 + (B.r() * 3 | 0);
+      for (let k = 0; k < n; k++) {
+        let a = B.r() * 6.28, d = B.R * (0.4 + B.r() * 0.9);
+        ball(B, R_(B, 0.35 + B.r() * 0.35), Math.cos(a) * d, Math.sin(a) * d, 4 + B.r() * 26, 0, B.r() < 0.4 ? "oil" : "fuel");
+      }
+      tongues(B, 3 + (B.r() * 4 | 0), 0, B.R * 2.2), B.r() < 0.5 && ring(B, B.r() < 0.5 ? "dust" : "thin", 2, 2 + B.R * 0.08, 24), sparks(B, 16, 3), B.smoke = 6 + (B.r() * 5 | 0), B.flash = 2, B.patch = 30 + (B.r() * 30 | 0);
+    },
+    string(B) {
+      let n = 4 + (B.r() * 5 | 0), a = B.dir != null ? B.dir : B.r() * 6.28, step = B.R * 0.8;
+      for (let k = 0; k < n; k++)
+        ball(
+          B,
+          R_(B, k === 0 ? 1 : 0.5 + B.r() * 0.4),
+          Math.cos(a) * step * k + (B.r() - 0.5) * 6,
+          Math.sin(a) * step * k + (B.r() - 0.5) * 6,
+          k * (3 + B.r() * 3)
+        );
+      sparks(B, 10, 2.4), B.smoke = n, B.flash = 1;
+    },
+    reactor(B) {
+      ball(B, B.R, 0, 0, 0, 0, "reactor");
+      for (let k = 0; k < 2; k++) {
+        let a = B.r() * 6.28, d = B.R * 0.7;
+        ball(B, R_(B, 0.35), Math.cos(a) * d, Math.sin(a) * d, 6 + B.r() * 14, 0, "electric");
+      }
+      ring(B, "double", 0, 5 + B.R * 0.14, 18), tongues(B, 6 + (B.r() * 5 | 0), 0, B.R * 2.4), sparks(B, 20, 3.4), B.smoke = 6 + (B.r() * 3 | 0), B.smokeFlav = "reactor", B.flash = 3;
+    },
+    crackle(B) {
+      let n = 2 + (B.r() * 3 | 0);
+      for (let k = 0; k < n; k++)
+        ball(B, B.r() < 0.6 ? 8 : 12, (B.r() - 0.5) * B.R * 1.6, (B.r() - 0.5) * B.R * 1.6, k * (2 + B.r() * 8), 2, "electric");
+      sparks(B, 18, 2.2), B.smoke = 2, B.smokeFlav = "electric";
+    },
+    rupture(B) {
+      tongues(B, 5 + (B.r() * 5 | 0), 0, B.R * 2.6), ball(B, B.R, 0, 0, 4);
+      for (let k = 0; k < 2; k++) {
+        let a = (B.dir ?? B.r() * 6.28) + (B.r() - 0.5) * 1.2, d = B.R * (0.6 + B.r() * 0.6);
+        ball(B, R_(B, 0.45), Math.cos(a) * d, Math.sin(a) * d, 8 + B.r() * 12);
+      }
+      ring(B, "ellipse", 4, 4 + B.R * 0.12, 18), sparks(B, 14, 3), B.smoke = 4 + (B.r() * 3 | 0), B.flash = 2;
+    }
+  };
+  function makeBlast(recipe, wx, wy, u, frame, o = {}) {
+    let R = snapR(o.R || 24), r = mulberry3(o.seed ?? Math.round(wx * 16) * 73856093 ^ Math.round(wy * 16) * 19349663 ^ frame * 83492791), flav = o.flav && FLAVOURS[o.flav] ? o.flav : "fuel", B = {
+      recipe,
+      wx,
+      wy,
+      u: Math.max(0.25, u),
+      R,
+      flav,
+      smokeFlav: null,
+      r,
+      t: -((o.delay ?? 0) | 0),
+      dir: o.dir,
+      balls: [],
+      rings: [],
+      tongues: [],
+      sparks: [],
+      smoke: 0,
+      flash: 0,
+      patch: 0,
+      fired: false,
+      strength: 1,
+      end: 40
+    };
+    return (RECIPES[recipe] || RECIPES.burst)(B), B.smokeFlav = B.smokeFlav || flav, B.strength = (STRENGTH[recipe] || 1) * (R / 24), B.end = Math.max(
+      ...B.balls.map((b) => b.delay + b.rate * b.s.N),
+      ...B.rings.map((g) => g.delay + g.life),
+      ...B.tongues.map((g) => g.delay + g.max),
+      40,
+      B.patch
+    ), B;
+  }
+  function stepParts(B, puff) {
+    B.fired = true;
+    for (let tg of B.tongues)
+      B.t < tg.delay || (tg.life++, tg.x += Math.cos(tg.a) * tg.v, tg.y += Math.sin(tg.a) * tg.v, tg.v *= 0.9, tg.trail.unshift([tg.x, tg.y]), tg.trail.length > 8 && tg.trail.pop(), tg.life === tg.max && puff(tg.x, tg.y, Math.cos(tg.a) * 0.3, Math.sin(tg.a) * 0.3 - 0.1, 1, 36 + B.r() * 24));
+    for (let s of B.sparks)
+      s.life++, s.x += s.vx, s.y += s.vy, s.vx *= 0.95, s.vy *= 0.95;
+    for (let b of B.balls) {
+      let age = B.t - b.delay, at = Math.round(b.rate * b.s.N * 0.55);
+      if (age !== at) continue;
+      let n = Math.max(2, Math.round(B.smoke * 1.6 * b.s.R / (B.R * (B.balls.length > 1 ? 1.4 : 1))));
+      for (let k = 0; k < n; k++) {
+        let a = B.r() * 6.28, d = b.s.R * (0.2 + B.r() * 0.5), si = Math.min(5, Math.max(1, Math.round(Math.log2(b.s.R / 4)) + (B.r() * 2 | 0)));
+        puff(
+          b.dx + Math.cos(a) * d,
+          b.dy + Math.sin(a) * d,
+          Math.cos(a) * (0.2 + B.r() * 0.5),
+          Math.sin(a) * (0.2 + B.r() * 0.5) - 0.12,
+          si,
+          36 + B.r() * 36
+        );
+      }
+    }
+  }
+  function paintAhead(list, budget = 2, ready) {
+    for (let B of list)
+      if (!(B.t < -8))
+        for (let b of B.balls) {
+          let age = B.t + 2 - b.delay;
+          if (age < 0) continue;
+          let f = age / b.rate | 0;
+          if (f >= b.s.N) continue;
+          let had = b.s.frames[f];
+          if (had) {
+            if (!ready || !ready(had)) continue;
+          } else {
+            let s = frameOf(b.s, f);
+            ready && ready(s);
+          }
+          if (--budget <= 0) return;
+        }
+  }
+  function drawRing(vx, B, g, cx, cy, ps, gx, gy) {
+    let t = B.t - g.delay;
+    if (t < 0 || t >= g.life) return;
+    let pal = FLAVOURS[B.flav].pal, sm = FLAVOURS[B.smokeFlav || B.flav].smoke, u = t / g.life, parts = g.kind === "double" ? [
+      [g.sp * 1.6, pal[0], 1, 0],
+      [g.sp, pal[2], 2, 3]
+    ] : [[g.sp, null, g.size, 0]];
+    for (let [sp, col0, size, lag] of parts) {
+      let tt = t - lag;
+      if (tt < 0) continue;
+      let R = 4 + tt * sp;
+      if (R > 260) continue;
+      let c = col0 ?? (g.kind === "dust" ? sm[(tt >> 2) % 2] : u < 0.25 ? pal[0] : u < 0.55 ? pal[2] : pal[4]), keep = (g.kind === "dust" ? 0.55 : 1) - u, ca = Math.cos(g.rot), sa = Math.sin(g.rot), stp = Math.max(0.012, 1.6 / R), lx = 1e9, ly = 1e9;
+      for (let a = 0; a < 6.283; a += stp) {
+        let ex = Math.cos(a) * R, ey = Math.sin(a) * R * g.ratio, x = Math.round(ex * ca - ey * sa), y = Math.round(ex * sa + ey * ca);
+        x === lx && y === ly || (lx = x, ly = y, bayerAt(x + gx, y + gy) < keep && vx.rect(cx + x * ps, cy + y * ps, size * ps, size * ps, c));
+      }
+    }
+  }
+  function drawBlast(vx, B, cx, cy, ps, calm, gx = 0, gy = 0, flash = !calm) {
+    if (B.t < 1) return;
+    let pal = FLAVOURS[B.flav].pal, blit = (s, ax, ay, fl, tn) => vx.sprite(s, cx + (ax - (s.w >> 1)) * ps, cy + (ay - (s.h >> 1)) * ps, ps, fl, tn);
+    if (!calm) for (let g of B.rings) drawRing(vx, B, g, cx, cy, ps, gx, gy);
+    for (let b of B.balls) {
+      let age = B.t - b.delay;
+      if (age < 0) continue;
+      let f = age / b.rate | 0;
+      f >= b.s.N || blit(frameOf(b.s, f), b.dx, b.dy, b.fl, b.tn);
+    }
+    if (B.patch && B.t > 10 && B.t < B.patch)
+      for (let k = 0; k < 3; k++) {
+        let s = setOf("fuel", 8, k % 3), f = 2 + (B.t + k * 3 >> 2) % 5, a = k * 2.1 + B.t * 0.05;
+        blit(frameOf(s, f), Math.round(Math.cos(a) * B.R * 0.4), Math.round(Math.sin(a) * B.R * 0.3 - (B.t & 3)), (k & 1) === 1, 0);
+      }
+    for (let tg of B.tongues) {
+      if (B.t < tg.delay || tg.life >= tg.max) continue;
+      let u = tg.life / tg.max;
+      for (let k = 0; k < tg.trail.length - 1; k++) {
+        let [x0, y0] = tg.trail[k], [x1, y1] = tg.trail[k + 1], n = Math.max(1, Math.ceil(hyp(x1 - x0, y1 - y0))), ci = Math.min(pal.length - 1, k + (u * 3 | 0)), w = k < 2 && u < 0.6 ? 2 : 1;
+        for (let q = 0; q < n; q++) {
+          let px = Math.round(x0 + (x1 - x0) * q / n), py = Math.round(y0 + (y1 - y0) * q / n);
+          u > 0.5 && bayerAt(px + gx, py + gy) > 1.5 - u || vx.rect(cx + px * ps, cy + py * ps, w * ps, w * ps, pal[ci]);
+        }
+      }
+    }
+    for (let s of B.sparks) {
+      if (s.life >= s.max) continue;
+      let u = s.life / s.max, c = u < 0.3 ? pal[0] : u < 0.6 ? pal[2] : pal[4], x = Math.round(s.x), y = Math.round(s.y);
+      if (vx.rect(cx + x * ps, cy + y * ps, ps, ps, c), u < 0.5) {
+        let sp = hyp(s.vx, s.vy) || 1;
+        vx.rect(cx + Math.round(x - s.vx / sp * 2) * ps, cy + Math.round(y - s.vy / sp * 2) * ps, ps, ps, c);
+      }
+    }
+    if (flash && B.flash && B.t <= B.flash + 2) {
+      let s = flashSprite(snapR(B.R * (0.45 + 0.1 * B.flash)), Math.max(0, Math.min(2, B.t - B.flash)), FLASH);
+      blit(s, 0, 0, false, 0);
+    }
+  }
+  var makeCanvas = (w, h) => {
+    if (typeof document > "u") return new OffscreenCanvas(w, h);
+    let c = document.createElement("canvas");
+    return c.width = w, c.height = h, c;
+  };
+  var SpriteCanvases = class {
+    constructor(make = makeCanvas) {
+      this.make = make;
+      this.kept = /* @__PURE__ */ new Map();
+    }
+    has(s) {
+      return this.kept.has(s.id);
+    }
+    of(s) {
+      let c = this.kept.get(s.id);
+      if (!c) {
+        c = this.make(s.w, s.h);
+        let x = c.getContext("2d"), im = x.createImageData(s.w, s.h);
+        im.data.set(s.data), x.putImageData(im, 0, 0), this.kept.set(s.id, c);
+      }
+      return c;
+    }
+  };
+  var MAX_PUFFS = 160;
+  var KEPT = /* @__PURE__ */ new WeakMap();
+  var css = (c) => "#" + c.toString(16).padStart(6, "0");
+  function createBlasts(K, onBlast) {
+    let shared = K.envKey && KEPT.get(K.envKey);
+    if (!shared) {
+      let kept = new SpriteCanvases((w, h) => K.canvasOf(w, h));
+      shared = { pics: kept, ahead: new PaintAhead(kept) }, K.envKey && KEPT.set(K.envKey, shared);
+    }
+    let { pics, ahead } = shared, ready = (s) => !pics.has(s) && !!pics.of(s), list = [], puffs = [], frame = 0, lastPop = -99, lastRing = -99, emit = (what, e) => K.emit && K.emit(what, e);
     function add(recipe, x, y, o = {}) {
-      const R = snapR(o.R || 24), r = mulberry2(o.seed ?? x * 73856093 ^ y * 19349663 ^ frame * 83492791 ^ list.length), flav = FLAVOURS[o.flav] ? o.flav : "fuel";
-      const B = { recipe, x: Math.round(x), y: Math.round(y), R, flav, smokeFlav: null, r, t: -(o.delay | 0), layer: o.layer || "in", dir: o.dir, balls: [], rings: [], tongues: [], sparks: [], smoke: 0, flash: 0, patch: 0, fired: false, quiet: !!o.quiet };
-      (RECIPES[recipe] || RECIPES.burst)(B);
-      B.smokeFlav = B.smokeFlav || flav;
-      B.strength = (STRENGTH[recipe] || 1) * (R / 24);
-      B.end = Math.max(...B.balls.map((b) => b.delay + b.rate * b.s.N), ...B.rings.map((g) => g.delay + g.life), ...B.tongues.map((g) => g.delay + g.max), 40, B.patch);
-      list.push(B);
-      return B;
+      let seed = o.seed ?? x * 73856093 ^ y * 19349663 ^ frame * 83492791 ^ list.length, B = makeBlast(recipe, x, y, 1, frame, { ...o, seed });
+      return B.x = Math.round(x), B.y = Math.round(y), B.layer = o.layer || "in", B.quiet = !!o.quiet, list.push(B), B;
     }
     function puff(x, y, flav, vx = 0, vy = 0, si = 1, max = 50, layer = "in") {
-      if (puffs.length > 160) return;
-      puffs.push({ x, y, vx, vy, flav: FLAVOURS[flav] ? flav : "fuel", si, s0: si, life: 0, max, layer });
+      puffs.length > MAX_PUFFS || puffs.push({ x, y, vx, vy, flav: FLAVOURS[flav] ? flav : "fuel", si, s0: si, life: 0, max, layer });
     }
     function step() {
       frame++;
-      for (const B of list) {
-        B.t++;
-        if (B.t < 1) continue;
-        if (!B.fired) {
-          B.fired = true;
-          if (onBlast) onBlast(B.x, B.y, B.strength, B.R * 3.2, B.flav, B.layer, B);
+      for (let B of list) {
+        if (B.t++, B.t < 1) continue;
+        let outside = B.layer === "out";
+        if (B.fired || (B.fired = true, onBlast && onBlast(B.x, B.y, B.strength, B.R * 3.2, B.flav, B.layer, B)), !B.quiet) {
+          for (let b of B.balls)
+            !b.main && B.t === Math.max(1, b.delay) && frame - lastPop >= 5 && (lastPop = frame, emit("pop", { x: B.x + b.dx, y: B.y + b.dy, size: +(b.s.R / 24).toFixed(2), flavour: b.s.flav, outside }));
+          for (let g of B.rings)
+            B.t === Math.max(1, g.delay) && frame - lastRing >= 6 && (lastRing = frame, emit("ring", { x: B.x, y: B.y, outside }));
         }
-        for (const b of B.balls) if (!b.main && B.t === Math.max(1, b.delay) && !B.quiet && frame - lastPop >= 5) {
-          lastPop = frame;
-          K.emit("pop", { x: B.x + b.dx, y: B.y + b.dy, size: +(b.s.R / 24).toFixed(2), flavour: b.s.flav, outside: B.layer === "out" });
-        }
-        for (const g of B.rings) if (B.t === Math.max(1, g.delay) && !B.quiet && frame - lastRing >= 6) {
-          lastRing = frame;
-          K.emit("ring", { x: B.x, y: B.y, outside: B.layer === "out" });
-        }
-        for (const tg of B.tongues) {
-          if (B.t < tg.delay) continue;
-          tg.life++;
-          tg.x += Math.cos(tg.a) * tg.v;
-          tg.y += Math.sin(tg.a) * tg.v;
-          tg.v *= 0.9;
-          tg.trail.unshift([tg.x, tg.y]);
-          if (tg.trail.length > 8) tg.trail.pop();
-          if (tg.life === tg.max) puff(B.x + tg.x, B.y + tg.y, B.smokeFlav, Math.cos(tg.a) * 0.3, Math.sin(tg.a) * 0.3 - 0.1, 1, 36 + B.r() * 24, B.layer);
-        }
-        for (const s of B.sparks) {
-          s.life++;
-          s.x += s.vx;
-          s.y += s.vy;
-          s.vx *= 0.95;
-          s.vy *= 0.95;
-        }
-        for (const b of B.balls) {
-          const age = B.t - b.delay, at = Math.round(b.rate * b.s.N * 0.55);
-          if (age !== at) continue;
-          const n = Math.max(2, Math.round(B.smoke * 1.6 * b.s.R / (B.R * (B.balls.length > 1 ? 1.4 : 1))));
-          for (let k = 0; k < n; k++) {
-            const a = B.r() * 6.28, d = b.s.R * (0.2 + B.r() * 0.5), si = Math.min(5, Math.max(1, Math.round(Math.log2(b.s.R / 4)) + (B.r() * 2 | 0)));
-            puff(B.x + b.dx + Math.cos(a) * d, B.y + b.dy + Math.sin(a) * d, B.smokeFlav, Math.cos(a) * (0.2 + B.r() * 0.5), Math.sin(a) * (0.2 + B.r() * 0.5) - 0.12, si, 36 + B.r() * 36, B.layer);
-          }
-        }
+        stepParts(B, (ax, ay, vx, vy, si, max) => puff(B.x + ax, B.y + ay, B.smokeFlav || B.flav, vx, vy, si, max, B.layer));
       }
-      list = list.filter((B) => B.t < B.end);
-      let ahead = 2;
-      for (const B of list) {
-        if (B.t < -8) continue;
-        for (const b of B.balls) {
-          const age = B.t + 2 - b.delay;
-          if (age < 0) continue;
-          const f = age / b.rate | 0;
-          if (f >= b.s.N || b.s.frames[f]) continue;
-          frameOf(b.s, f);
-          if (--ahead <= 0) break;
-        }
-        if (ahead <= 0) break;
-      }
-      for (const p of puffs) {
-        p.life++;
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vx *= 0.985;
-        p.vy *= 0.985;
-        p.si = Math.min(5, p.s0 + (p.life / p.max * 2.2 | 0));
-      }
+      list = list.filter((B) => B.t < B.end), paintAhead(list, 2, ready);
+      for (let p of puffs)
+        p.life++, p.x += p.vx, p.y += p.vy, p.vx *= 0.985, p.vy *= 0.985, p.si = Math.min(5, p.s0 + (p.life / p.max * 2.2 | 0));
       puffs = puffs.filter((p) => p.life < p.max);
     }
-    function blit(vx, c, x, y, fl, tn) {
-      const h = c.width >> 1;
-      if (!fl && !tn) {
-        vx.drawImage(c, x - h, y - h);
-        return;
-      }
-      vx.save();
-      vx.translate(x, y);
-      if (tn) vx.rotate(tn * 1.5707963267948966);
-      if (fl) vx.scale(-1, 1);
-      vx.drawImage(c, -h, -h);
-      vx.restore();
-    }
-    function drawRing(vx, B, g) {
-      const t = B.t - g.delay;
-      if (t < 0 || t >= g.life) return;
-      const pal = FLAVOURS[B.flav].pal, sm = FLAVOURS[B.smokeFlav].smoke, u = t / g.life;
-      const parts = g.kind === "double" ? [[g.sp * 1.6, pal[0], 1, 0], [g.sp, pal[2], 2, 3]] : [[g.sp, null, g.size, 0]];
-      for (const [sp, col0, size, lag] of parts) {
-        const tt = t - lag;
-        if (tt < 0) continue;
-        const R = 4 + tt * sp;
-        if (R > 260) continue;
-        const c = col0 || (g.kind === "dust" ? sm[(tt >> 2) % 2] : u < 0.25 ? pal[0] : u < 0.55 ? pal[2] : pal[4]), keep = (g.kind === "dust" ? 0.55 : 1) - u;
-        vx.fillStyle = css(c);
-        const ca = Math.cos(g.rot), sa = Math.sin(g.rot), stp = Math.max(0.012, 1.6 / R);
-        for (let a = 0; a < 6.283; a += stp) {
-          const ex = Math.cos(a) * R, ey = Math.sin(a) * R * g.ratio, x = Math.round(B.x + ex * ca - ey * sa), y = Math.round(B.y + ex * sa + ey * ca);
-          if (dz(x, y) < keep) vx.fillRect(x, y, size, size);
-        }
-      }
-    }
-    function draw(vx, layer, which = "all") {
-      const calm = K.calm && K.calm();
-      if (which !== "young") for (const p of puffs) {
-        if (p.layer !== layer) continue;
-        const lv = 4 - Math.floor(p.life / p.max * 4);
-        if (lv < 1) continue;
-        blit(vx, puffOf(p.flav, p.si, lv), Math.round(p.x), Math.round(p.y), false, 0);
-      }
-      for (const B of list) {
-        if (B.layer !== layer || B.t < 1) continue;
-        if (which === "young" && B.t >= 30) continue;
-        if (which === "old" && B.t < 30) continue;
-        const pal = FLAVOURS[B.flav].pal;
-        if (!calm) for (const g of B.rings) drawRing(vx, B, g);
-        for (const b of B.balls) {
-          const age = B.t - b.delay;
-          if (age < 0) continue;
-          const f = age / b.rate | 0;
-          if (f >= b.s.N) continue;
-          blit(vx, frameOf(b.s, f), B.x + b.dx, B.y + b.dy, b.fl, b.tn);
-        }
-        if (B.patch && B.t > 10 && B.t < B.patch) for (let k = 0; k < 3; k++) {
-          const s = setOf("fuel", 8, k % 3), f = 2 + (B.t + k * 3 >> 2) % 5, a = k * 2.1 + B.t * 0.05;
-          blit(vx, frameOf(s, f), Math.round(B.x + Math.cos(a) * B.R * 0.4), Math.round(B.y + Math.sin(a) * B.R * 0.3 - (B.t & 3)), k & 1, 0);
-        }
-        for (const tg of B.tongues) {
-          if (B.t < tg.delay || tg.life >= tg.max) continue;
-          const u = tg.life / tg.max;
-          for (let k = 0; k < tg.trail.length - 1; k++) {
-            const [x0, y0] = tg.trail[k], [x1, y1] = tg.trail[k + 1], n = Math.max(1, Math.ceil(hyp(x1 - x0, y1 - y0))), ci = Math.min(pal.length - 1, k + (u * 3 | 0)), w = k < 2 && u < 0.6 ? 2 : 1;
-            vx.fillStyle = css(pal[ci]);
-            for (let q = 0; q < n; q++) {
-              const px = Math.round(B.x + x0 + (x1 - x0) * q / n), py = Math.round(B.y + y0 + (y1 - y0) * q / n);
-              if (u > 0.5 && dz(px, py) > 1.5 - u) continue;
-              vx.fillRect(px, py, w, w);
-            }
+    function draw(ctx, layer, which = "all") {
+      let calm = !!(K.calm && K.calm()), surface = {
+        rect(x, y, w, h, c) {
+          ctx.fillStyle = css(c), ctx.fillRect(x, y, w, h);
+        },
+        sprite(s, x, y, ps, flip = false, turn = 0) {
+          let c = pics.of(s);
+          if (!flip && !turn) {
+            ctx.drawImage(c, x, y);
+            return;
           }
+          let h = s.w >> 1;
+          ctx.save(), ctx.translate(x + h, y + h), turn && ctx.rotate(turn * 1.5707963267948966), flip && ctx.scale(-1, 1), ctx.drawImage(c, -h, -h), ctx.restore();
         }
-        for (const s of B.sparks) {
-          if (s.life >= s.max) continue;
-          const u = s.life / s.max;
-          vx.fillStyle = css(u < 0.3 ? pal[0] : u < 0.6 ? pal[2] : pal[4]);
-          const x = Math.round(B.x + s.x), y = Math.round(B.y + s.y);
-          vx.fillRect(x, y, 1, 1);
-          if (u < 0.5) {
-            const sp = hyp(s.vx, s.vy) || 1;
-            vx.fillRect(Math.round(x - s.vx / sp * 2), Math.round(y - s.vy / sp * 2), 1, 1);
-          }
+      };
+      if (which !== "young")
+        for (let p of puffs) {
+          if (p.layer !== layer) continue;
+          let density = 4 - Math.floor(p.life / p.max * 4);
+          if (density < 1) continue;
+          let r = PUFF_R[p.si];
+          surface.sprite(plainPuff(p.flav, r, density), Math.round(p.x) - r, Math.round(p.y) - r, 1);
         }
-        if (B.flash && B.t <= B.flash + 2) blit(vx, flashOf(snapR(B.R * (0.45 + 0.1 * B.flash)), Math.max(0, Math.min(2, B.t - B.flash))), B.x, B.y, false, 0);
-      }
+      for (let B of list)
+        B.layer !== layer || B.t < 1 || (which === "young" ? B.t >= 30 : which === "old" && B.t < 30) || drawBlast(surface, B, B.x, B.y, 1, calm, B.x, B.y, true);
     }
     return {
       add,
       puff,
-      want,
-      warm,
       step,
       draw,
+      /** Queue these fireballs to be painted ahead; warm(budget) then paints that many pixels of them. */
+      want: (flav, R) => ahead.want(flav, R),
+      warm: (budget) => ahead.warm(budget),
       get count() {
         return list.length;
       },
       get smoke() {
         return puffs.length;
       },
-      /** Live blasts (tests and the host's own checks). */
+      /** The blasts going off now. */
       get list() {
         return list;
       },
       clear() {
-        list = [];
-        puffs = [];
+        list = [], puffs = [];
+      },
+      /** As when it was made: nothing burning, and its own count of frames from the start. */
+      fresh() {
+        list = [], puffs = [], frame = 0, lastPop = lastRing = -99;
       }
     };
   }
+  var rgb2 = (c) => [c >> 16, c >> 8 & 255, c & 255];
+  var FLAVOURS2 = Object.fromEntries(Object.entries(FLAVOURS).map(([k, v]) => [k, { pal: v.pal.map(rgb2), smoke: v.smoke.map(rgb2) }]));
 
   // src/fx.js
   var DT = 1 / 60;
@@ -4831,7 +4910,7 @@ var ShipGen = (() => {
         }
       }
     }
-    function stepParts() {
+    function stepParts2() {
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
         p.t += DT;
@@ -4919,7 +4998,7 @@ var ShipGen = (() => {
         if (c.t < 5 && rnd() < 0.2) add(rnd() < 0.5 ? "ember" : "smoke", c.x + rnd() * c.w, c.y + rnd() * c.h, -c.vx * 0.5 + (rnd() - 0.5) * 6, -c.vy * 0.5 + (rnd() - 0.5) * 6, 0.8 + rnd(), null);
       }
       if (chunks.length && (chunks[0].t > 40 || Math.abs(chunks[0].x - W / 2) > W)) chunks.shift();
-      stepParts();
+      stepParts2();
       for (let i = booms.length - 1; i >= 0; i--) if ((booms[i].t += DT) >= booms[i].life) booms.splice(i, 1);
       for (let i = rings.length - 1; i >= 0; i--) if ((rings[i].t += DT) >= rings[i].life) rings.splice(i, 1);
       for (let i = rays.length - 1; i >= 0; i--) if ((rays[i].t += DT) >= rays[i].life) rays.splice(i, 1);
@@ -5260,7 +5339,7 @@ var ShipGen = (() => {
   }
 
   // src/vehicle.js
-  var rgb2 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  var rgb3 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   var hex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
   var hash2 = (x, y, s = 0) => {
     let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177);
@@ -5312,7 +5391,7 @@ var ShipGen = (() => {
     // 4.4 m: a panel van, one box from her tail to her screen
     van: { w: 34, h: 19, deck: [0.2, 0.78], sec: [[0, 0.04, 0.2, 0.12, 0.74, 0.78], [0.04, 0.68, 0.12, 0.12, 0.78, 0.78], [0.68, 0.82, 0.12, 0.42, 0.78, 0.78], [0.82, 0.97, 0.42, 0.48, 0.78, 0.78], [0.97, 1, 0.48, 0.56, 0.78, 0.72]], rows: [[["engine", 0.14], ["cargo", 0.42], ["bridge", 0.26], ["reactor", 0.18]]], wheels: [[0.18, 3], [0.8, 3]], plainRoof: true, head: [0.52, 2], tail: [0.3, 2], wide: 2.05 }
   };
-  var CIVIL = ["#c8483a", "#d99a2b", "#3f7fbf", "#4f9a6a", "#8a8f98", "#d8d2c0", "#7a4fa0", "#2f8f96"].map(rgb2);
+  var CIVIL = ["#c8483a", "#d99a2b", "#3f7fbf", "#4f9a6a", "#8a8f98", "#d8d2c0", "#7a4fa0", "#2f8f96"].map(rgb3);
   var CHROME = ["#5a6068", "#aab2bc", "#eef2f6"];
   var ramp7 = (c) => [0.16, 0.34, 0.52, 0.72, 0.9, 1.08, 1.3].map((m, i) => hex(c.map((v) => i < 5 ? v * m : v + (255 - v) * (m - 1) * 1.6)));
   var GLS2 = [[9, 14, 26], [14, 24, 44], [22, 38, 66], [34, 58, 94]];
@@ -5324,7 +5403,7 @@ var ShipGen = (() => {
     const { part, P, gl, H, A, k } = c, { w, h } = s, T2 = s.type, wheeled = s.wheels.some((q) => !q.pad);
     const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] > 0, body = (x, y) => x >= 0 && y >= 0 && x < w && y < h && part[P(x, y)] === 1;
     const rim = (x, y) => !on(x - 1, y) || !on(x + 1, y) || !on(x, y - 1) || !on(x, y + 1);
-    const put = (x, y, col, fl) => {
+    const put2 = (x, y, col, fl) => {
       if (!body(x, y)) return false;
       const p = P(x, y);
       s.pc[p * 3] = col[0];
@@ -5360,16 +5439,16 @@ var ShipGen = (() => {
       }
       if (wheeled) for (const q of s.wheels) for (let y = q.y - q.r - 2 * k; y <= q.y + q.r; y++) for (let x = q.x - q.r - 2 * k; x <= q.x + q.r + 2 * k; x++) {
         const d = Math.hypot(x - q.x, y - q.y) - q.r - 0.3;
-        if (d > 0 && d <= k && y < q.y && body(x, y) && !rim(x, y)) put(x, y, H[1]);
+        if (d > 0 && d <= k && y < q.y && body(x, y) && !rim(x, y)) put2(x, y, H[1]);
       }
       if (T2.crease) {
         const y = row(T2.crease);
-        for (let x = at(0.04); x <= at(0.95); x++) if (body(x, y) && !rim(x, y) && !s.wheels.some((q) => !q.pad && Math.hypot(x - q.x, y - q.y) <= q.r + 0.3 + k)) put(x, y, H[2]);
+        for (let x = at(0.04); x <= at(0.95); x++) if (body(x, y) && !rim(x, y) && !s.wheels.some((q) => !q.pad && Math.hypot(x - q.x, y - q.y) <= q.r + 0.3 + k)) put2(x, y, H[2]);
       }
       const bar = T2.chrome ? [A[1], A[2]] : [TRIM[1], TRIM[2]];
       for (const [u0, u1] of [[0.94, 1.01], [0, 0.07]]) for (let x = at(u0); x <= Math.min(w - 1, at(u1)); x++) {
         const by = c.botY[x];
-        for (let y = by - 2 * k + 1; y <= by; y++) if (body(x, y) && (!rim(x, y) || y === by)) put(x, y, y === by - 2 * k + 1 ? bar[1] : bar[0]);
+        for (let y = by - 2 * k + 1; y <= by; y++) if (body(x, y) && (!rim(x, y) || y === by)) put2(x, y, y === by - 2 * k + 1 ? bar[1] : bar[0]);
       }
     }
     for (const [key, g] of [["head", 1], ["tail", 2]]) {
@@ -5381,7 +5460,7 @@ var ShipGen = (() => {
         if (e < 0) continue;
         for (let i = 0; i < k; i++) {
           const x = g === 1 ? e - 1 - i : e + 1 + i;
-          if (put(x, y, LAMP[key], 1)) s.glow[P(x, y)] = g;
+          if (put2(x, y, LAMP[key], 1)) s.glow[P(x, y)] = g;
         }
       }
     }
@@ -5700,7 +5779,7 @@ var ShipGen = (() => {
     const v = VEHICLES[id];
     if (!v) throw new Error("ship-gen: no vehicle " + id);
     if (!v.ground) return buildShip(v.ship === "car" ? { ...opt, cockpit: "car" } : { ...opt, type: v.ship });
-    const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tech = opt.tech || 1, paint2 = opt.paint ? rgb2(opt.paint) : CIVIL[mulberry2(seed ^ 20973)() * CIVIL.length | 0];
+    const seed = opt.seed ?? (opt.address ? seedOf(opt.address) & 2147483647 : 1), tech = opt.tech || 1, paint2 = opt.paint ? rgb3(opt.paint) : CIVIL[mulberry2(seed ^ 20973)() * CIVIL.length | 0];
     const wear = Math.max(0, Math.min(2, opt.wear | 0)), view = opt.view || "side";
     if (!VEHICLE_VIEWS.includes(view)) throw new Error("ship-gen: no view " + view);
     const G = GROUND[id], s = buildShip({ seed, scale: opt.scale, type: {
@@ -5729,7 +5808,7 @@ var ShipGen = (() => {
     s.wear = 0;
     if (view === "side") return wear ? wearDown(s, wear) : s;
     const k = s.scale, one = k === 1 ? s : buildVehicle(id, { ...opt, seed, scale: 1, view: "side", wear: wear > 1 ? 2 : 0 });
-    const t = asShip(drawView(id, view, G, SHAPE.get(one), { H: s.fac.hull.map(rgb2), A: s.fac.accent.map(rgb2) }, k, s.drive === "hover", wear > 1), s, view);
+    const t = asShip(drawView(id, view, G, SHAPE.get(one), { H: s.fac.hull.map(rgb3), A: s.fac.accent.map(rgb3) }, k, s.drive === "hover", wear > 1), s, view);
     t.wear = 0;
     return wear ? wearDown(t, wear) : t;
   }
@@ -5833,7 +5912,7 @@ var ShipGen = (() => {
   }
 
   // src/capital.js
-  var rgb3 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  var rgb4 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   var hash3 = (x, y, s = 0) => {
     let h = Math.imul(x * 374761393 + y * 668265263 + s * 2147483647, 1274126177);
     h ^= h >>> 13;
@@ -6081,7 +6160,7 @@ var ShipGen = (() => {
     };
     for (const r of lifts) claim(r);
     for (const r of s.rooms) if (r && !r.lift) claim(r);
-    const H = fac.hull.map(rgb3), A = fac.accent.map(rgb3), WIN = rgb3(fac.win), put = (arr, p, c) => {
+    const H = fac.hull.map(rgb4), A = fac.accent.map(rgb4), WIN = rgb4(fac.win), put2 = (arr, p, c) => {
       arr[p * 3] = c[0];
       arr[p * 3 + 1] = c[1];
       arr[p * 3 + 2] = c[2];
@@ -6263,28 +6342,28 @@ var ShipGen = (() => {
         lit = 0;
       } else if (edge(x, y - 2) && pt !== 4 && !lit) c = H[6];
       else if (pt !== 4 && !lit && tg && tg !== T.DARK && x > 0 && y > 0 && (part[p - 1] && tag[p - 1] !== tg && tag[p - 1] !== T.DARK || part[p + w] && tag[p + w] !== tg)) c = H[1];
-      put(s.pc, p, c);
+      put2(s.pc, p, c);
       s.plate[p] = s.plate0[p] = hp;
       s.flag[p] = lit;
     }
     {
       const p = P(X(9), Y(71.6));
       if (part[p]) {
-        put(s.pc, p, [255, 70, 50]);
+        put2(s.pc, p, [255, 70, 50]);
         s.flag[p] = 3;
       }
       const q = P(X(-12), Y(45) - 1);
       if (part[q + w]) {
         part[q] = 3;
-        put(s.pc, q, [255, 70, 50]);
+        put2(s.pc, q, [255, 70, 50]);
         s.plate[q] = s.plate0[q] = 1;
         s.flag[q] = 3;
       }
     }
-    const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb3).map((c, i) => {
+    const FR = ["#1c2029", "#3a4252", "#56617a", "#7482a0", "#a4b0c8"].map(rgb4).map((c, i) => {
       const hc = H[Math.min(6, i + 1)];
       return [Math.round(c[0] * 0.72 + hc[0] * 0.28), Math.round(c[1] * 0.72 + hc[1] * 0.28), Math.round(c[2] * 0.72 + hc[2] * 0.28)];
-    }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb3);
+    }), ST = ["#12141c", "#1e222e", "#2b3040", "#3d4458", "#5a6480"].map(rgb4);
     const WALL = { bridge: [0.8, 1.05, 1.3], reactor: [1.5, 1, 0.7], engine: [0.85, 1.1, 1.25], weapons: [1.25, 1.1, 0.8], fuel: [1.1, 1.2, 0.75], cargo: [1.3, 1.1, 0.85], crew: [1.35, 1.05, 1.05] };
     const RIB = 20, TIER = 30, deckRows = [Y(18), Y(8)];
     const frameAt = (x, y, p) => {
@@ -6323,13 +6402,13 @@ var ShipGen = (() => {
       if (wall) c = ST[3];
       if (part[p] === 4) c = ST[(x & 1) + 1];
       if (wall || part[p] > 2 || deck) skin[p] = 1;
-      put(s.ic, p, c);
+      put2(s.ic, p, c);
       s.inner[p] = part[p] === 3 ? 1 : 2;
       if (part[p] === 1 || part[p] === 2) {
         const f = frameAt(x, y, p);
         if (f) {
           s.frame[p] = f[0];
-          put(s.fc, p, f[1]);
+          put2(s.fc, p, f[1]);
         }
       }
     }

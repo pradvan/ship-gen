@@ -3,6 +3,11 @@
 What changed in ship-gen, newest first. A game takes a copy of `bundle/` (never a dependency): read the entry for the
 version you copy before you swap it in.
 
+## 0.12.2 (2027-01-01)
+
+- The explosions (`src/blast.js`) now come straight from the effects kit all my games share, and no longer by way of cockpit-gen.
+  Ships and pictures are as they were.
+
 ## 0.12.1 (2026-12-30)
 
 - The shared list at version 23 (five more worlds, one for each side that has a home). Ships and pictures are as they were.
